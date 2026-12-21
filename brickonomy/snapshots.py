@@ -14,6 +14,32 @@ from . import db as dbq
 from .compat import PriceAnalyzer
 
 
+# A sold "set" far below what the same set typically fetches is a piece of one:
+# the build without its figures, a few bags, an empty box. Sellers rarely say
+# so in a way the analyzer's word list catches, and its IQR fence goes negative
+# on a wide spread, so these slipped through and dragged the average down.
+PARTIAL_SALE_RATIO = 0.40
+MIN_SALES_TO_JUDGE = 5
+
+
+def drop_partial_sales(items):
+    """Sold listings minus those under 40% of the median sale.
+
+    For sets only: a minifigure has no "incomplete build" to sell cheaply, and
+    its price legitimately ranges wider. With under five sales the median is
+    itself too shaky to accuse anything, so the list is returned unchanged.
+    """
+    # Repeated until nothing more goes: removing partials lifts the median, and
+    # stopping early would give a different answer each time it is re-applied.
+    while len(items) >= MIN_SALES_TO_JUDGE:
+        floor = statistics.median(x["price"] for x in items) * PARTIAL_SALE_RATIO
+        kept = [x for x in items if x["price"] >= floor]
+        if len(kept) == len(items):
+            break
+        items = kept
+    return items
+
+
 def _stats(items):
     prices = [x["price"] for x in items if x.get("price", 0) > 0]
     if not prices:
@@ -94,12 +120,17 @@ def write_snapshots(conn, item_id, source, currency, data, scraped_at=None,
                     keep_raw=False, minifig_values=(0.0, 0.0)):
     """data: the {meta, new:{sold,stock}, used:{sold,stock}} dict.
     Returns the PriceAnalyzer result. Commits."""
+    from .importer import item_type_for      # importer imports this module
+
     full = PriceAnalyzer(data).analyze(*minifig_values)
     analysis = _pricing_analysis(source, data, minifig_values, full)
+    is_set = item_type_for(item_id) == "S"
 
     for condition in ("new", "used"):
         cond = analysis[condition]
         sold_clean = cond["stats"]["sold"]["clean_items"]
+        if is_set:
+            sold_clean = drop_partial_sales(sold_clean)
         # Live listings always come from the unmodified analysis: even when a
         # source is priced off sold data alone, its current offers still feed
         # the deals finder and the "best price right now" panel.

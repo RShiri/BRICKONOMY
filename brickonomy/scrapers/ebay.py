@@ -15,6 +15,7 @@ blacklist ('no minifig', 'incomplete', 'box only', …) applies to eBay rows
 exactly as it does to BrickLink notes.
 """
 import re
+from collections import Counter
 
 from bs4 import BeautifulSoup
 
@@ -22,6 +23,9 @@ from ..models import Listing, ScrapeResult
 from .base import BaseScraper, find_prices, polite_sleep, run_cli
 
 SEARCH_URL = "https://www.ebay.com/sch/i.html"
+
+# What currency.convert can handle; anything else cannot be compared.
+SUPPORTED_CCY = {"USD", "ILS", "EUR", "GBP"}
 
 # Listings that are about the set number but are not a saleable set.
 JUNK_RE = re.compile(
@@ -126,11 +130,23 @@ class EbaySource(BaseScraper):
         res = self.empty_result(item_id)
         res.meta = {"item_id": item_id, "query": self._build_query(item_id)}
 
+        found = []
         for page_kind, bucket in (("sold", "sold"), ("active", "stock")):
             html = htmls.get(page_kind) or ""
             if not html:
                 continue
-            for listing, condition in self._parse_cards(html, item_id):
+            for listing, condition, ccy in self._parse_cards(html, item_id):
+                if ccy in SUPPORTED_CCY:
+                    found.append((listing, condition, bucket, ccy))
+
+        # eBay prices the page in the *viewer's* currency: an Israeli session
+        # reads "ILS 1,460.71". Labelling that USD made it convert to shekels
+        # a second time, tripling the price. A snapshot holds one currency, so
+        # take the page's own and drop the odd listing quoted in another.
+        if found:
+            res.currency = Counter(f[3] for f in found).most_common(1)[0][0]
+        for listing, condition, bucket, ccy in found:
+            if ccy == res.currency:
                 res.__dict__[condition][bucket].append(listing.as_dict())
         return res
 
@@ -163,15 +179,15 @@ class EbaySource(BaseScraper):
         # Skip price ranges ("$x to $y") — ambiguous.
         if re.search(r"\bto\b", price_text, re.IGNORECASE) and price_text.count("$") > 1:
             return None
-        prices = find_prices(price_text)
+        prices = find_prices(price_text, default_ccy=self.currency)
         if not prices:
             return None
-        price = prices[0][0]
+        price, ccy = prices[0]
 
         condition = self._classify_condition(card, title)
         if condition is None:
             return None
-        return Listing(qty=1, price=price, status="complete", description=title), condition
+        return Listing(qty=1, price=price, status="complete", description=title), condition, ccy
 
     @staticmethod
     def _classify_condition(card, title: str):

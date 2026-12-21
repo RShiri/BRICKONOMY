@@ -2,6 +2,7 @@
 
   python -m brickonomy.cleanup --dry-run    # report only, touch nothing
   python -m brickonomy.cleanup              # back up, then repair
+  python -m brickonomy.cleanup --prices     # also repair stored prices
 
 Two defects in `BrickLinkSource.parse_minifig_inventory` (both fixed) wrote bad
 rows that a re-scrape alone will not fully undo:
@@ -20,11 +21,15 @@ Removing the bogus inventory rows is safe: they are derived data, rebuilt by
 never invented, so the next scan fills them in from the fixed parser.
 """
 import argparse
+import json
+import statistics
+from collections import defaultdict
 
 from . import db as dbq
 from .config import get_config
 from .importer import item_type_for
 from .rebase import backup
+from .snapshots import _stats, drop_partial_sales
 
 
 def find_bad_inventory_rows(conn):
@@ -189,6 +194,94 @@ def backfill_minifig_years(conn, dry_run=False, log=print):
     return len(rows)
 
 
+def mislabelled_ebay_days(conn):
+    """Scan days whose eBay rows say USD but hold shekel amounts.
+
+    The parser used to stamp every eBay price USD whatever the page showed.
+    BrickLink's shekel price for the same item says which it was: raw eBay
+    numbers sit near or above it when they are shekels, and around a third of
+    it when they are dollars. Judged per day, on the median, because the
+    session's locale is a property of the scan and not of a single set. Rows
+    already relabelled are no longer USD, so running this twice is harmless.
+    """
+    ratios = defaultdict(list)
+    for r in conn.execute(
+            """SELECT e.market_price AS ebay, substr(e.scraped_at, 1, 10) AS day,
+                      (SELECT b.market_price FROM price_snapshots b
+                       WHERE b.item_id = e.item_id AND b.source = 'bricklink'
+                         AND b.condition = e.condition AND b.kind = 'market'
+                         AND b.currency = 'ILS' AND b.market_price > 0
+                       ORDER BY b.scraped_at DESC LIMIT 1) AS bl
+               FROM price_snapshots e
+               WHERE e.source = 'ebay' AND e.kind = 'market'
+                 AND e.currency = 'USD' AND e.market_price > 0"""):
+        if r["bl"]:
+            ratios[r["day"]].append(r["ebay"] / r["bl"])
+    return {day: statistics.median(v) for day, v in sorted(ratios.items())
+            if len(v) >= 3 and statistics.median(v) > 0.65}
+
+
+def fix_ebay_currency(conn, dry_run=False, log=print):
+    """Relabel those rows ILS. The amounts were right all along."""
+    fixed = 0
+    for day, ratio in mislabelled_ebay_days(conn).items():
+        where = ("source='ebay' AND currency='USD' AND substr(scraped_at,1,10)=?")
+        n = conn.execute(f"SELECT COUNT(*) c FROM price_snapshots WHERE {where}",
+                         (day,)).fetchone()["c"]
+        log(f"      {day}: {n:,} rows, {ratio:.2f}x BrickLink's shekel price")
+        fixed += n
+        if not dry_run:
+            conn.execute(f"UPDATE price_snapshots SET currency='ILS' WHERE {where}",
+                         (day,))
+    conn.commit()
+    log(f"  eBay rows mislabelled USD: {fixed:,}")
+    return fixed
+
+
+def fix_partial_sales(conn, dry_run=False, log=print):
+    """Re-derive stored sold averages without partial sets, and carry the new
+    figure into the headline ('blended') row that was copied from the old one.
+
+    Only rows whose every listing was kept in raw_json can be recomputed; the
+    raw list is capped at 60, so busier rows wait for their next scan.
+    """
+    fixed = 0
+    for r in conn.execute(
+            """SELECT id, item_id, source, condition, price_avg, listing_count,
+                      raw_json
+               FROM price_snapshots
+               WHERE kind = 'sold' AND raw_json IS NOT NULL""").fetchall():
+        if item_type_for(r["item_id"]) != "S":
+            continue
+        items = json.loads(r["raw_json"])
+        if len(items) != r["listing_count"]:
+            continue
+        kept = drop_partial_sales(items)
+        if len(kept) == len(items):
+            continue
+        fixed += 1
+        st = _stats(kept)
+        if dry_run:
+            continue
+        conn.execute(
+            """UPDATE price_snapshots
+               SET price_min=?, price_avg=?, price_median=?, price_max=?,
+                   listing_count=?, total_qty=?, raw_json=? WHERE id=?""",
+            (st["price_min"], st["price_avg"], st["price_median"],
+             st["price_max"], st["listing_count"], st["total_qty"],
+             json.dumps(kept), r["id"]))
+        if r["source"] == "bricklink":
+            conn.execute(
+                """UPDATE price_snapshots SET market_price=?
+                   WHERE item_id=? AND condition=? AND source='blended'
+                     AND ABS(market_price - ?) < 0.011""",
+                (round(st["price_avg"], 2), r["item_id"], r["condition"],
+                 r["price_avg"]))
+    conn.commit()
+    log(f"  sold averages that included partial sets: {fixed:,}")
+    return fixed
+
+
 def compactable_runs(conn):
     """Runs of three or more consecutive snapshots holding the same price.
 
@@ -263,6 +356,9 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--compact", action="store_true",
                     help="also collapse runs of identical consecutive snapshots")
+    ap.add_argument("--prices", action="store_true",
+                    help="also relabel shekel eBay prices stored as USD and "
+                         "drop partial sets from stored sold averages")
     ap.add_argument("--dry-run", action="store_true",
                     help="report what would change and write nothing")
     ap.add_argument("--no-backup", action="store_true",
@@ -281,6 +377,10 @@ def main():
         backfill_minifig_years(conn, dry_run=args.dry_run)
         print("Theming figures from the sets they appear in")
         backfill_minifig_themes(conn, dry_run=args.dry_run)
+        if args.prices:
+            print("Repairing stored prices")
+            fix_ebay_currency(conn, dry_run=args.dry_run)
+            fix_partial_sales(conn, dry_run=args.dry_run)
         if args.compact:
             print("Compacting the snapshot history")
             compact_snapshots(conn, dry_run=args.dry_run)

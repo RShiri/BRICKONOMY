@@ -259,7 +259,7 @@ class TestPriceParsing:
     CASES = [
         ("$1,234.56", 1234.56, "USD"),
         ("US $12.34", 12.34, "USD"),
-        ("ILS 45.60", 45.60, None),      # code isn't a symbol map entry
+        ("ILS 1,460.71", 1460.71, "ILS"),  # how eBay prices an Israeli session
         ("45.60 ₪", 45.60, "ILS"),
         ("612.00", 612.00, None),        # bare — currency comes from the page
         ("€ 99.90", 99.90, "EUR"),
