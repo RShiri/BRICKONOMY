@@ -35,7 +35,7 @@
   <div class="table-scroll">
   <table class="dealcards">
     <thead><tr>
-      <th>Item</th><th>Theme</th><th>Where</th>
+      <th>Item</th><th>Where</th>
       <th class="num">Ask</th>
       <th class="num" title="What it costs delivered. A listing priced abroad carries VAT and shipping into Israel.">Landed</th>
       <th class="num">Market</th><th class="num">Profit</th>
@@ -45,8 +45,8 @@
     {% for d in deals %}
     <tr {{ 'class=hl' if d.rating in ('EXCELLENT', 'GREAT INVEST') }}>
       <td class="name"><a href="{{ u('/sets/' ~ d.item_id) }}" title="{{ d.item_id }} {{ d.name }}">
-          {{- m.thumb(d.item_id, d.item_type, img_url) }}<b>{{ d.item_id }}</b> {{ d.name }}</a></td>
-      <td class="theme" title="{{ d.theme or '' }}">{{ d.theme or '—' }}</td>
+          {{- m.thumb(d.item_id, d.item_type, img_url) }}<span class="two"><span><b>{{ d.item_id }}</b> {{ d.name }}</span>
+          {%- if d.theme %}<span class="undername">{{ d.theme }}</span>{% endif %}</span></a></td>
       <td class="dc-where"><span class="dot" style="background:var(--s{{ {'bricklink': 2, 'ebay': 3, 'brickowl': 4}[d.source] }})"></span>
           {{ {'bricklink': 'BrickLink', 'ebay': 'eBay', 'brickowl': 'BrickOwl'}[d.source] }}</td>
       <td class="num dc-ask"><span class="dc-lbl">Ask</span><span class="dc-val">{{ d.ask|money(ccy) }}</span>{% if d.imported %}<br><span class="soft" style="font-size:11px">{{ d.ask_currency if d.ask_currency else '' }}</span>{% endif %}</td>

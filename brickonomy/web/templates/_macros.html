@@ -10,20 +10,20 @@
 
 {% macro phase_chip(ph) -%}
   {%- if ph.phase == 'NEW' -%}
-    <span class="chip"><span class="dot" style="background:var(--s3)"></span>Available</span>
+    <span class="chip"><span class="dot" style="background:var(--up)"></span>Available</span>
   {%- elif ph.phase == 'EOL WATCH' -%}
     <span class="chip"><span class="dot" style="background:var(--warn)"></span>EOL watch</span>
   {%- elif ph.phase in ('RETIRED_ACCEL', 'RETIRED_STABLE') -%}
-    <span class="chip"><span class="dot" style="background:var(--s2)"></span>Retired</span>
+    <span class="chip"><span class="dot" style="background:var(--muted)"></span>Retired</span>
   {%- else -%}
-    <span class="chip"><span class="dot" style="background:var(--muted)"></span>Unknown</span>
+    <span class="chip"><span class="dot" style="background:var(--line-strong)"></span>Unknown</span>
   {%- endif -%}
 {%- endmacro %}
 
 {% macro confidence_chip(c) -%}
-  {%- if c == 'HIGH' -%}<span class="chip">● HIGH</span>
-  {%- elif c == 'MEDIUM' -%}<span class="chip">◑ MEDIUM</span>
-  {%- elif c == 'LOW' -%}<span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">◐ LOW</span>
+  {%- if c == 'HIGH' -%}<span class="chip">High confidence</span>
+  {%- elif c == 'MEDIUM' -%}<span class="chip">Medium confidence</span>
+  {%- elif c == 'LOW' -%}<span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">Low confidence</span>
   {%- else -%}<span class="chip" style="color:var(--muted)">—</span>{%- endif -%}
 {%- endmacro %}
 
@@ -84,10 +84,10 @@
 <div class="card">
   <h3>{{ title }}{% if note %} <span class="soft">— {{ note }}</span>{% endif %}</h3>
   <div class="table-scroll">
-  <table>
+  <table class="toprow">
     {% for i in items %}
     <tr>
-      <td>{{ thumb(i.item_id, i.item_type or img_type, img_url) }}<a href="{{ u('/sets/' ~ i.item_id) }}" title="{{ i.item_id }} {{ i.name or '' }}">{{ i.item_id }} {{ (i.name or '')[:30] }}{{ '…' if (i.name or '')|length > 30 }}</a></td>
+      <td><a href="{{ u('/sets/' ~ i.item_id) }}" title="{{ i.item_id }} {{ i.name or '' }}">{{ thumb(i.item_id, i.item_type or img_type, img_url) }}<span>{{ i.item_id }} {{ i.name or '' }}</span></a></td>
       <td class="num">{{ i.value|money(ccy) if i.value else '—' }}</td>
       <td class="num">
         {%- if metric == 'growth' -%}{{ delta(i.growth) }}

@@ -31,6 +31,27 @@
       {% if retail_native %} · Retail {{ retail_native|money(retail_ccy) }}{% if retail_ccy != ccy %}
         <span class="soft" title="Converted at today's rate; the MSRP itself is {{ retail_ccy }}">({{ retail|money(ccy) }})</span>{% endif %}{% endif %}
     </p>
+    {# The question the site answers: what one costs to bring in, and what it is
+       worth here, new and used. No Israeli sales are recorded, so "worth here" is
+       a range — from the average abroad to the cost of importing at that price. #}
+    {% set landed = import_cost.conditions if import_cost and import_cost.conditions else {} %}
+    {% if landed %}
+    <div class="tiles answer">
+      <div class="tile lead">
+        <div class="label-row"><div class="label">From abroad, delivered</div></div>
+        <div class="value">{{ landed.new.total|money(ccy) if landed.get('new') else '—' }}</div>
+        <div class="delta">new, estimated with tax and {{ import_cost.shipping|money(ccy) }} shipping</div>
+      </div>
+      {% for condition in ('new', 'used') %}
+      {% set c = landed.get(condition) %}
+      <div class="tile">
+        <div class="label-row"><div class="label">Est. value in Israel, {{ condition }}</div></div>
+        <div class="value" style="{{ m.value_class(values[condition].confidence) }}">{% if c %}{{ c.base|money(ccy) }} – {{ c.total|money(ccy) }}{% else %}—{% endif %}</div>
+        <div class="delta">average abroad, up to the cost of importing</div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
     {# Every number on this page is scraped from these three sites, yet
        nothing linked back to them: checking a price meant retyping the set
        number into BrickLink. The links open the page the scraper reads. #}
@@ -106,7 +127,7 @@
     {% if phase.phase and item.year %}
     {% set phase_label = {'NEW': 'Available', 'EOL WATCH': 'EOL watch', 'RETIRED_ACCEL': 'Accelerating', 'RETIRED_STABLE': 'Steady growth'}.get(phase.phase, 'Unknown') %}
     <div class="lifecyclehead">
-      <span>/ Lifecycle tracker</span>
+      <span>Lifecycle</span>
       <span class="cur">{{ phase_label }}</span>
     </div>
     <div class="phasebar" style="margin-top:16px">
@@ -128,7 +149,7 @@
 
 <div class="tiles" style="margin-top:16px">
   <div class="tile">
-    <div class="label-row"><div class="label">Value — new / sealed</div><span class="tile-dot up"></span></div>
+    <div class="label-row"><div class="label">Average abroad, new</div><span class="tile-dot up"></span></div>
     <div class="value" style="{{ m.value_class(values.new.confidence) }}">{{ values.new.value|money(ccy) if values.new.value else '—' }}</div>
     <div class="delta">
       {% if growth_total is not none %}{{ m.delta(growth_total, 0) }} vs retail{% endif %}
@@ -137,7 +158,7 @@
     <div style="margin-top:6px">{{ m.velocity_chip(values.new.velocity) }}</div>
   </div>
   <div class="tile">
-    <div class="label-row"><div class="label">Value — used</div><span class="tile-dot"></span></div>
+    <div class="label-row"><div class="label">Average abroad, used</div><span class="tile-dot"></span></div>
     <div class="value" style="{{ m.value_class(values.used.confidence) }}">{{ values.used.value|money(ccy) if values.used.value else '—' }}</div>
     <div class="delta">{{ m.confidence_chip(values.used.confidence) }}</div>
     <div style="margin-top:6px">{{ m.velocity_chip(values.used.velocity) }}</div>
@@ -198,17 +219,20 @@
 <div class="two-col">
   {% if retail %}
   <div class="card">
-    <h3>Value vs retail</h3>
+    {# Every price a buyer weighs, on one scale: what it cost, what it asks
+       today, what to pay, what it is worth. #}
+    {% set ask = offers[best_source].display if offers and best_source in offers else None %}
+    {% set rows = [('Retail', retail, 'retail'), ('Buy target', buy_target, 'target'),
+                   ('Cheapest now', ask, 'ask'), ('Value used', values.used.value, 'used'),
+                   ('Value new', values.new.value, '')] %}
+    {% set scale = [retail, buy_target or 0, ask or 0, values.used.value or 0, values.new.value or 0]|max %}
+    <h3>Prices on one scale</h3>
     <div class="vsbars">
-      <div class="vsrow"><span>Retail</span>
-        <div class="track"><div class="fill retail" style="width:{{ (retail / [retail, values.new.value or retail]|max * 100)|round(1) }}%"></div></div>
-        <span class="num" title="{{ retail_native|money(retail_ccy) }} at launch">{{ retail|money(ccy) }}</span></div>
-      <div class="vsrow"><span>Value new</span>
-        <div class="track"><div class="fill" style="width:{{ ((values.new.value or 0) / [retail, values.new.value or retail]|max * 100)|round(1) }}%"></div></div>
-        <span class="num">{{ values.new.value|money(ccy) if values.new.value else '—' }}</span></div>
-      <div class="vsrow"><span>Value used</span>
-        <div class="track"><div class="fill used" style="width:{{ ((values.used.value or 0) / [retail, values.new.value or retail]|max * 100)|round(1) }}%"></div></div>
-        <span class="num">{{ values.used.value|money(ccy) if values.used.value else '—' }}</span></div>
+      {% for label, v, kind in rows %}
+      <div class="vsrow"><span>{{ label }}</span>
+        <div class="track"><div class="fill {{ kind }}" style="width:{{ ((v or 0) / scale * 100)|round(1) }}%"></div></div>
+        <span class="num"{% if kind == 'retail' %} title="{{ retail_native|money(retail_ccy) }} at launch"{% endif %}>{{ v|money(ccy) if v else '—' }}</span></div>
+      {% endfor %}
     </div>
     {% if growth_total is not none %}
     <div style="color:var(--ink-2);font-size:12.5px;margin-top:10px">
@@ -440,6 +464,7 @@
       <div class="figtile-name">{{ f.name }}</div>
       <div class="figtile-value">{{ f.used.value|money(ccy) if f.used.value else 'not priced' }}</div>
       <div class="figtile-share">{% if share_used %}{{ "%.1f"|format(share_used) }}% of set{% endif %}</div>
+      <div class="figtile-bar" aria-hidden="true"><i style="width:{{ [share_used or 0, 100]|min|round(1) }}%"></i></div>
     </a>
     {% endfor %}
   </div>

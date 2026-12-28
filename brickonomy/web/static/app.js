@@ -12,22 +12,92 @@
   const BASE = document.body.dataset.base || "";
   const apiURL = (path) => (IS_STATIC ? `${BASE}${path.replace(/^\//, "")}.json` : path);
 
-  const CHART_DEFAULTS = {
-    color: css("--muted") || "#66718f",
-    borderColor: css("--grid") || "rgba(124,160,255,0.10)",
+  // Charts copy colours out of the stylesheet when they are built, so this
+  // re-reads the shared ones. Called again whenever the theme flips.
+  const applyChartTheme = () => {
+    if (!window.Chart) return;
+    const d = Chart.defaults;
+    d.color = css("--muted");
+    d.borderColor = css("--grid");
+    d.font.family = css("--font-body") || "system-ui, sans-serif";
+    d.font.size = 12.5;
+    Object.assign(d.plugins.tooltip, {
+      backgroundColor: css("--surface"), borderColor: css("--line-strong"), borderWidth: 1,
+      titleColor: css("--muted"), bodyColor: css("--ink"),
+      titleFont: { weight: "400" }, bodyFont: { weight: "500" },
+      padding: 10, cornerRadius: 6, boxWidth: 10, boxHeight: 3, boxPadding: 6,
+    });
+    Object.assign(d.plugins.legend.labels, { boxWidth: 14, boxHeight: 3, color: css("--ink-2") });
   };
+  applyChartTheme();
+
+  // A hairline through the hovered date, on every time chart.
   if (window.Chart) {
-    Chart.defaults.color = CHART_DEFAULTS.color;
-    Chart.defaults.borderColor = CHART_DEFAULTS.borderColor;
-    Chart.defaults.font.family = css("--font-body") || 'system-ui, -apple-system, "Segoe UI", sans-serif';
+    Chart.register({
+      id: "crosshair",
+      afterDatasetsDraw(chart) {
+        const hit = chart.tooltip && chart.tooltip.opacity && chart.tooltip.dataPoints;
+        if (chart.config.type !== "line" || !hit || !hit.length) return;
+        const { ctx, chartArea: a } = chart;
+        ctx.save();
+        ctx.strokeStyle = css("--line-strong");
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(hit[0].element.x, a.top);
+        ctx.lineTo(hit[0].element.x, a.bottom);
+        ctx.stroke();
+        ctx.restore();
+      },
+    });
   }
 
   const SOURCE_STYLE = {
-    blended:   { color: css("--s1") || "#3987e5", width: 2.5, label: "Value" },
-    bricklink: { color: css("--s2") || "#d95926", width: 1.5, label: "BrickLink" },
-    ebay:      { color: css("--s3") || "#199e70", width: 1.5, label: "eBay" },
-    brickowl:  { color: css("--s4") || "#c98500", width: 1.5, label: "BrickOwl" },
+    blended:   { color: css("--s1"), width: 2.5, label: "Value (new)" },
+    bricklink: { color: css("--s2"), width: 1.5, label: "BrickLink" },
+    ebay:      { color: css("--s3"), width: 1.5, label: "eBay" },
+    brickowl:  { color: css("--s4"), width: 2, dash: [2, 4], label: "BrickOwl" },
   };
+
+  // ── light / dark ────────────────────────────────────────────────────────
+  // base.html picks the theme before first paint; this is the switch. Charts
+  // already on the page hold literal colours, so each one that came from a
+  // variable is swapped for that variable's value in the new theme.
+  const THEME_VARS = ["--s1", "--s2", "--s3", "--s4", "--s5", "--band", "--surface",
+    "--accent", "--up", "--down", "--warn", "--muted"];
+  const syncThemeColor = () => {
+    const meta = document.getElementById("themeColor");
+    if (meta) meta.content = css("--surface");
+  };
+  syncThemeColor();
+  const themeToggle = document.getElementById("themeToggle");
+  if (themeToggle) {
+    themeToggle.addEventListener("click", () => {
+      const root = document.documentElement;
+      const before = THEME_VARS.map(css);
+      root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+      try { localStorage.setItem("theme", root.dataset.theme); } catch (e) { /* storage blocked */ }
+      syncThemeColor();
+      if (!window.Chart) return;
+      const after = THEME_VARS.map(css);
+      const swap = (v) => {
+        if (Array.isArray(v)) return v.map(swap);
+        const i = before.indexOf(v);
+        return i < 0 ? v : after[i];
+      };
+      applyChartTheme();
+      Object.values(Chart.instances).forEach((chart) => {
+        chart.data.datasets.forEach((d) => {
+          ["borderColor", "backgroundColor"].forEach((k) => { if (d[k]) d[k] = swap(d[k]); });
+        });
+        // Axes keep the colours they were built with unless told otherwise.
+        Object.values(chart.options.scales || {}).forEach((axis) => {
+          axis.ticks.color = css("--muted");
+          axis.grid.color = css("--grid");
+        });
+        chart.update("none");
+      });
+    });
+  }
 
   // ── phone header: search toggle ─────────────────────────────────────────
   // Collapses the search row behind an icon button so a 54px phone header
@@ -89,12 +159,12 @@
         const c = chart.ctx;
         c.save();
         c.setLineDash([4, 4]);
-        c.strokeStyle = css("--s2") || "#d95926";
+        c.strokeStyle = css("--muted");
         c.lineWidth = 1.5;
         c.beginPath(); c.moveTo(x, top); c.lineTo(x, bottom); c.stroke();
         c.setLineDash([]);
-        c.fillStyle = css("--s2") || "#d95926";
-        c.font = "11px system-ui, sans-serif";
+        c.fillStyle = css("--muted");
+        c.font = `12px ${css("--font-body")}`;
         c.textAlign = "center";
         c.fillText("retired", x, top + 11);
         c.restore();
@@ -105,13 +175,22 @@
       .then((r) => r.json())
       .then((data) => {
         const datasets = [];
+        const headline = JSON.stringify(data.series.blended || []);
         for (const [source, style] of Object.entries(SOURCE_STYLE)) {
           const pts = (data.series[source] || []).map((p) => ({ x: p.t, y: p.v }));
           if (!pts.length) continue;
+          // The headline value usually is BrickLink's average. Drawing the
+          // same line twice only hides one colour under the other.
+          if (source === "bricklink" && JSON.stringify(data.series.bricklink) === headline) continue;
           datasets.push({
             label: style.label, data: pts,
             borderColor: style.color, backgroundColor: style.color,
-            borderWidth: style.width, pointRadius: pts.length < 15 ? 3 : 0,
+            borderWidth: style.width, borderDash: style.dash,
+            // Asking prices on eBay and BrickOwl run far above what sells and
+            // flatten the lines that matter, so they start switched off.
+            hidden: (source === "ebay" || source === "brickowl")
+              && (data.series.blended || []).length > 0,
+            pointRadius: pts.length < 15 ? 3 : 0,
             tension: 0.25, spanGaps: true,
           });
         }
@@ -122,8 +201,8 @@
         if (usedPts.length) {
           datasets.push({
             label: "Used", data: usedPts,
-            borderColor: css("--s5") || "#9085e9",
-            backgroundColor: css("--s5") || "#9085e9",
+            borderColor: css("--s5"),
+            backgroundColor: css("--s5"),
             borderWidth: 2, pointRadius: usedPts.length < 15 ? 3 : 0,
             tension: 0.25, spanGaps: true,
           });
@@ -133,7 +212,8 @@
           datasets.push({
             label: "Forecast", data: f.map((p) => ({ x: p.t, y: p.v })),
             borderColor: SOURCE_STYLE.blended.color, borderDash: [6, 5],
-            borderWidth: 2, pointRadius: 3, tension: 0, fill: false,
+            backgroundColor: SOURCE_STYLE.blended.color,
+            borderWidth: 2, pointRadius: 0, tension: 0, fill: false,
           });
           datasets.push({
             label: "Forecast high", data: f.map((p) => ({ x: p.t, y: p.hi })),
@@ -173,6 +253,37 @@
           },
         });
 
+        // The key lists what this item actually has, and each entry switches
+        // its line. The forecast and its band go together.
+        const legend = historyCanvas.closest(".card").querySelector(".legend");
+        if (legend) {
+          legend.textContent = "";
+          chart.data.datasets.forEach((d, i) => {
+            if (d.label.startsWith("Forecast ")) return;
+            const group = [i];
+            if (d.label === "Forecast") group.push(i + 1, i + 2);
+            const btn = document.createElement("button");
+            btn.type = "button";
+            const sw = document.createElement("span");
+            sw.className = "sw";
+            // Dashes in the key match dashes on the chart.
+            const colour = { Used: "--s5", eBay: "--s3", BrickOwl: "--s4", BrickLink: "--s2" }[d.label] || "--s1";
+            sw.style.background = d.borderDash
+              ? `repeating-linear-gradient(90deg, var(${colour}) 0 4px, transparent 4px 6px)`
+              : `var(${colour})`;
+            btn.append(sw, d.label === "Forecast" ? "Forecast ±20%" : d.label);
+            const sync = () => btn.setAttribute("aria-pressed", String(chart.isDatasetVisible(i)));
+            btn.addEventListener("click", () => {
+              const show = !chart.isDatasetVisible(i);
+              group.forEach((g) => chart.setDatasetVisibility(g, show));
+              chart.update();
+              sync();
+            });
+            sync();
+            legend.append(btn);
+          });
+        }
+
         // Range buttons clamp both ends of the x axis. Clamping only the
         // start left the forecast stretching the axis to 2031, so eight
         // months of actual scans were squeezed into the far left edge.
@@ -202,6 +313,11 @@
             const to = new Date();
             to.setDate(to.getDate() + 365);
             x.max = to.toISOString().slice(0, 10);
+            // End on a forecast point where there is one: the y axis is sized
+            // from the points in view, and stopping between two of them cut
+            // the top off the band.
+            const stop = (data.forecast || []).find((p) => p.t >= x.max);
+            if (stop) x.max = stop.t;
           }
         };
         document.querySelectorAll(".rangebtn").forEach((btn) => {
@@ -635,6 +751,8 @@
           const share = tile.querySelector(".figtile-share");
           if (price) price.textContent = tile.dataset[cond === "used" ? "priceUsed" : "priceNew"];
           if (share) share.textContent = tile.dataset[cond === "used" ? "shareUsed" : "shareNew"] || "";
+          const bar = tile.querySelector(".figtile-bar i");
+          if (bar) bar.style.width = `${Math.min(parseFloat(share && share.textContent) || 0, 100)}%`;
         });
 
         document.querySelectorAll(".figcell-value").forEach((td) => {
@@ -697,8 +815,8 @@
         labels: ["Minifigures", "Parts"],
         datasets: [{
           data: [figs, parts],
-          backgroundColor: [css("--s1") || "#3987e5", css("--s2") || "#d95926"],
-          borderColor: css("--bg") || "#0b0f1a",
+          backgroundColor: [css("--s1"), css("--s2")],
+          borderColor: css("--surface"),
           borderWidth: 2,
           hoverOffset: 6,
         }],
@@ -1048,8 +1166,8 @@
           label: `${f.id} ${(f.name || "").slice(0, 18)} · ${pts.length} scan${
             pts.length === 1 ? "" : "s"}`,
           data: pts.map((p) => ({ x: p.t, y: p.v })),
-          borderColor: css(palette[i]) || "#4f8cff",
-          backgroundColor: css(palette[i]) || "#4f8cff",
+          borderColor: css(palette[i]),
+          backgroundColor: css(palette[i]),
           borderWidth: 2, pointRadius: pts.length < 15 ? 3 : 0,
           tension: 0.25, spanGaps: true, fill: false,
         } : null;
