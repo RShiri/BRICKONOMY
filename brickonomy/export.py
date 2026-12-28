@@ -52,6 +52,11 @@ def save_portfolio(client, out, save, log):
     from . import lockbox
     from .web import app as webapp
 
+    # An export writes over the last one without clearing it, so a history
+    # published while the portfolio was public would stay online after it was
+    # hidden. It is written again below when publishing it is still wanted.
+    (out / "api" / "portfolio" / "history.json").unlink(missing_ok=True)
+
     if lockbox.publish_in_the_clear():
         # Deliberately unencrypted, by an explicit setting. The page is the
         # ordinary portfolio; there is nothing to hide it behind.
@@ -135,7 +140,7 @@ def export(out_dir: str, ccy: str = "ILS", quiet: bool = False):
 def _crawl(webapp, out_dir: str, quiet: bool):
     from starlette.testclient import TestClient
 
-    from . import db as dbq
+    from . import db as dbq, lockbox
 
     client = TestClient(webapp.app)
     out = Path(out_dir)
@@ -148,8 +153,11 @@ def _crawl(webapp, out_dir: str, quiet: bool):
         # rest are searchable through api/index.json and open set.html.
         snap_ids = [r["item_id"] for r in conn.execute(
             "SELECT DISTINCT item_id FROM price_snapshots")]
+        # A page for an unpriced item exists only because it is owned, which
+        # would say so. Written only when the collection itself is public.
         owned = [r["item_id"] for r in conn.execute(
-            "SELECT item_id FROM portfolio WHERE owned > 0 OR wanted > 0")]
+            "SELECT item_id FROM portfolio WHERE owned > 0 OR wanted > 0")] \
+            if lockbox.publish_in_the_clear() else []
         # Minifigs of exported sets get pages too, so set pages never link
         # to a fig page that was not written.
         figs = [r["fig_id"] for r in conn.execute(

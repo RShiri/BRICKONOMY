@@ -44,9 +44,11 @@ By hand:
 ```bash
 pip install -r brickonomy/requirements.txt
 
-# 1. Seed the catalog + portfolio from what the repo already has
-#    (BrickEconomy-Sets(2).csv and bricklink_data.db)
-python -m brickonomy.importer
+# 1. Seed the catalog, and your portfolio from your own BrickEconomy export.
+#    Keep that file and brickonomy.db out of git: this repository is public.
+#    To commit scanned prices, run `python -m brickonomy.publicdb`, which
+#    writes data/brickonomy.db without the portfolio.
+python -m brickonomy.importer --csv path/to/your-export.csv
 
 # 2. Start the web app
 uvicorn brickonomy.web.app:app --reload
