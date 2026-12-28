@@ -34,3 +34,8 @@ logs/
 
 # Scan mutex — machine-local, released on exit.
 .scan.lock
+
+# BrickEconomy exports list what is owned and what was paid.
+BrickEconomy-Sets*.csv
+portfolio.csv
+*.db.tmp
