@@ -53,6 +53,7 @@
     <a href="{{ u('/minifigs') }}" class="{{ 'active' if path.startswith('/minifigs') }}">Minifigs</a>
     <a href="{{ u('/themes') }}" class="{{ 'active' if path.startswith('/themes') }}">Themes</a>
     <a href="{{ u('/compare') }}" class="{{ 'active' if path.startswith('/compare') }}">Compare</a>
+    <a href="{{ u('/check') }}" class="{{ 'active' if path.startswith('/check') }}">Price check</a>
     <a href="{{ u('/deals') }}" class="{{ 'active' if path.startswith('/deals') }}">Deals</a>
     <a href="{{ u('/partout') }}" class="{{ 'active' if path.startswith('/partout') }}">Part-out</a>
     <a href="{{ u('/portfolio') }}" class="{{ 'active' if path.startswith('/portfolio') }}">Portfolio</a>
@@ -121,13 +122,14 @@
     <span class="dock-ico">{{ m.icon('deals') }}</span><span class="dock-lbl">Deals</span></a>
   <a class="dock-tab {{ 'active' if path.startswith('/portfolio') }}" href="{{ u('/portfolio') }}">
     <span class="dock-ico">{{ m.icon('portfolio') }}</span><span class="dock-lbl">Portfolio</span></a>
-  {% set more_active = path.startswith('/minifigs') or path.startswith('/themes') or path.startswith('/compare') or path.startswith('/partout') or path.startswith('/refresh') %}
+  {% set more_active = path.startswith('/minifigs') or path.startswith('/themes') or path.startswith('/compare') or path.startswith('/check') or path.startswith('/partout') or path.startswith('/refresh') %}
   <button class="dock-tab dock-more {{ 'active' if more_active }}" type="button"
           id="dockMoreBtn" aria-haspopup="true" aria-expanded="false" aria-controls="dockMorePanel">
     <span class="dock-ico">{{ m.icon('more') }}</span><span class="dock-lbl">More</span></button>
 </nav>
 <div class="dock-scrim" id="dockScrim" hidden></div>
 <div class="dock-panel" id="dockMorePanel" hidden role="menu" aria-label="More">
+  <a role="menuitem" href="{{ u('/check') }}" class="{{ 'on' if path.startswith('/check') }}">{{ m.icon('wallet') }}<span>Price check</span></a>
   <a role="menuitem" href="{{ u('/minifigs') }}" class="{{ 'on' if path.startswith('/minifigs') }}">{{ m.icon('minifig') }}<span>Minifigs</span></a>
   <a role="menuitem" href="{{ u('/themes') }}" class="{{ 'on' if path.startswith('/themes') }}">{{ m.icon('theme') }}<span>Themes</span></a>
   <a role="menuitem" href="{{ u('/compare') }}" class="{{ 'on' if path.startswith('/compare') }}">{{ m.icon('compare') }}<span>Compare</span></a>

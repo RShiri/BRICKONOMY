@@ -69,7 +69,8 @@ def opportunities(conn, ccy="ILS", limit=None, max_budget=None,
         priced = {}
         for source, o in offers.items():
             try:
-                cost, extra = landed_cost(conn, o["price"], o["currency"], ccy)
+                cost, extra = landed_cost(conn, o["price"], o["currency"], ccy,
+                                          imported=o["imported"])
             except ValueError:
                 continue
             if cost and cost > 0:
@@ -124,7 +125,7 @@ def opportunities(conn, ccy="ILS", limit=None, max_budget=None,
                                              offer["currency"], ccy),
             "ask_currency": offer["currency"],
             "cost": cost, "import_extra": import_extra,
-            "imported": offer["currency"] != "ILS",
+            "imported": offer["imported"],
             "pov": pov_total, "revenue": revenue,
             "profit": profit, "margin": margin,
             "whole": whole_ccy,

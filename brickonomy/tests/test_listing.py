@@ -278,9 +278,9 @@ class TestPagesDoNotWalkTheCatalog:
         c = dbq.connect(db_path=db_path)
         dbq.insert_snapshot(c, "10075", "blended", "new", "market", "ILS",
                             market_price=500.0)
-        dbq.insert_snapshot(c, "10075", "bricklink", "new", "stock", "ILS",
-                            price_avg=100.0, listing_count=6,
-                            raw=[{"price": 100.0, "description": ""}] * 6)
+        dbq.insert_snapshot(c, "10075", "brickowl", "new", "stock", "ILS",
+                            price_avg=200.0, listing_count=6,
+                            raw=[{"price": 200.0, "description": ""}] * 6)
         c.commit()
         c.close()
         client, _ = self._counted(db_path, monkeypatch)
