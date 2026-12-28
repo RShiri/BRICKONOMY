@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .. import db as dbq
+from .. import lockbox
 from ..analytics import forecast as forecast_mod
 from ..analytics import growth as growth_mod
 from ..analytics import lifecycle
@@ -356,7 +357,11 @@ def dashboard(request: Request):
     conn = get_conn()
     try:
         ccy = display_ccy(request)
-        rows = dbq.get_portfolio(conn)
+        # The landing page of a published site is as public as the portfolio
+        # page, so it follows the same rule: no totals, no movers, no themes
+        # drawn from what is owned unless publishing that was asked for.
+        show_collection = not STATIC_MODE or lockbox.publish_in_the_clear()
+        rows = dbq.get_portfolio(conn) if show_collection else []
 
         total_value = total_retail = 0.0
         # The gain figure has to compare like with like. It divided the value
@@ -465,7 +470,7 @@ def dashboard(request: Request):
         top_deals.sort(key=lambda d: d["margin"], reverse=True)
 
         return templates.TemplateResponse(request, "index.html", ctx(
-            request, conn,
+            request, conn, show_collection=show_collection,
             total_value=total_value, total_retail=total_retail, gain_pct=gain_pct,
             gain_abs=gain_abs, gain_rows=basis_rows, owned_rows=len(rows),
             gainers=gainers, decliners=decliners,

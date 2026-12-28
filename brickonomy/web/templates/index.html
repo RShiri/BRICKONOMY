@@ -8,6 +8,7 @@
 <p class="sub">Your LEGO market at a glance — every value is BrickLink’s six-month sold average.</p>
 
 <div class="tiles">
+  {% if show_collection %}
   <div class="tile">
     <div class="label-row"><div class="label">Portfolio value</div><span class="tile-ico">{{ m.icon('wallet', 16) }}</span></div>
     <div class="value">{{ total_value|money(ccy) }}</div>
@@ -21,6 +22,7 @@
         <span class="soft">· {{ gain_rows }} of {{ owned_rows }} sets</span>{% endif %}{% endif %}
     </div>
   </div>
+  {% endif %}
   <div class="tile">
     <div class="label-row"><div class="label">Items tracked</div><span class="tile-ico">{{ m.icon('radar', 16) }}</span></div>
     <div class="value">{{ counts['items'] }}</div>
@@ -36,6 +38,7 @@
   </div>
 </div>
 
+{% if show_collection %}
 <div class="two-col">
   <div class="card">
     <h3>Top gainers <span class="soft">— 30 days, BrickLink average</span></h3>
@@ -76,6 +79,7 @@
   </div>
   </div>
 </div>
+{% endif %}
 
 <div class="card">
   <h3>Best deals right now <span class="soft">— cheapest live listing vs market value</span></h3>
@@ -108,7 +112,8 @@
   {{ m.toplist('Retiring soon', retiring, ccy, img_url, metric='year', note='EOL watch') }}
 </div>
 
-<div class="two-col">
+<div class="{{ 'two-col' if show_collection }}">
+  {% if show_collection %}
   <div class="card">
     <h3>Portfolio value by theme</h3>
     <div class="bars">
@@ -124,6 +129,7 @@
     </div>
     <div style="margin-top:10px"><a class="btn-ghost" href="{{ u('/themes') }}">Theme analysis →</a></div>
   </div>
+  {% endif %}
   <div class="card">
     {% if static_mode %}
     <h3>About this snapshot</h3>

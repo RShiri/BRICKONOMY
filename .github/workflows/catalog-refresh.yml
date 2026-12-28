@@ -79,7 +79,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          cp brickonomy.db data/brickonomy.db
+          python -m brickonomy.publicdb
           git add -f docs data/brickonomy.db
           if git diff --cached --quiet; then
             echo "No changes to publish."
