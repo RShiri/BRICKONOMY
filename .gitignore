@@ -34,3 +34,8 @@ logs/
 
 # Scan mutex — machine-local, released on exit.
 .scan.lock
+
+# Collection backups downloaded from the portfolio page, and the export the
+# importer reads by default: what is owned and what was paid.
+my-collection-*.csv
+portfolio.csv

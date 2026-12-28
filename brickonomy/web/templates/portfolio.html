@@ -3,46 +3,169 @@
 {% block title %}Portfolio · BRICKO{% endblock %}
 {% block content %}
 
+{# Its own files rather than more of style.css/app.js: nothing here is used
+   outside the collection. #}
+<link rel="stylesheet" href="{{ u('/static/collection.css') }}?v={{ asset_v }}">
+
+{% macro edit_form(e) %}
+<form class="editpanel" method="post" action="/portfolio/{{ e.item_id }}">
+  <label>Qty <input class="inp" type="number" name="qty" value="{{ e.qty }}" min="0" style="width:64px"></label>
+  <label>Condition
+    <select class="inp" name="condition">
+      <option value="new" {{ 'selected' if e.condition == 'new' }}>New / sealed</option>
+      <option value="used" {{ 'selected' if e.condition == 'used' }}>Used</option>
+    </select>
+  </label>
+  <label>Paid (each) <input class="inp" type="text" inputmode="decimal" name="paid" value="{{ '%.2f'|format(e.paid_raw) if e.paid_raw else '' }}" style="width:90px"></label>
+  <label>
+    <select class="inp" name="paid_ccy" aria-label="Currency paid">
+      {% for c in currencies %}<option value="{{ c }}" {{ 'selected' if c == e.paid_ccy }}>{{ c }}</option>{% endfor %}
+    </select>
+  </label>
+  <label>Bought <input class="inp" type="date" name="purchase_date" value="{{ e.purchase_date or '' }}"></label>
+  <label>Notes <input class="inp" type="text" name="notes" value="{{ e.notes or '' }}" maxlength="300"></label>
+  <button class="btn-primary" type="submit">Save</button>
+  <a class="btn-ghost" href="/portfolio">Cancel</a>
+</form>
+<form method="post" action="/portfolio/{{ e.item_id }}/delete" style="display:inline">
+  <button class="btn-ghost btn-danger" type="submit"
+          onclick="return confirm('Remove {{ e.item_id }} from your collection?')">Remove</button>
+</form>
+{% endmacro %}
+
+{% macro sum_tile(label, s, noun) %}
+<div class="tile">
+  <div class="label">{{ label }}</div>
+  <div class="value">{{ s.value|money(ccy) if s.value else '—' }}</div>
+  <div class="delta">{{ s.qty }} {{ noun }}{% if s.gain is not none %} · {{ m.delta(s.gain, 1) }}
+    <span class="soft" title="Compares value with cost only where both are known">on {{ s.gain_rows }} with a cost</span>{% endif %}</div>
+</div>
+{% endmacro %}
+
 <div class="eyebrow">My collection</div>
 <h1>Portfolio</h1>
-<p class="sub">{{ entries|length }} sets, each valued at the BrickLink average <b>for the condition you hold it in</b>{% if not static_mode %}. Import from BrickEconomy or BrickLink, edit inline{% endif %}.</p>
+<p class="sub">Sets and loose minifigures, each valued at the BrickLink average <b>for the condition you hold it in</b>{% if not static_mode %}. Saved only on this computer{% endif %}.</p>
 
 {% if imported is not none %}
 <div class="notice">Imported {{ imported }} row(s){% if skipped %}, skipped {{ skipped }}{% endif %}{% if removed %}, removed {{ removed }} sold set(s){% endif %}.</div>
 {% endif %}
+{% if added %}
+<div class="notice" role="status">Added <b>{{ added.item_id }} {{ added.name }}</b> to your collection.
+  {% if mixed %}You now hold copies in both conditions, so they are all valued as used.{% endif %}</div>
+{% endif %}
+{% if unknown %}
+<div class="notice" role="alert">“{{ unknown }}” is not a set or minifigure number. Type a name to search, then pick the item from the list.</div>
+{% endif %}
 
-<div class="{{ '' if static_mode else 'two-col wide-left' }}">
-  <div class="card">
-    <h3>Portfolio value over time <span class="soft">({{ ccy }})</span></h3>
-    <div class="chart-wrap"><canvas id="portfolioChart"></canvas></div>
-    <div id="portfolioChartNote" class="soft" style="font-size:11.5px;margin-top:8px"></div>
-  </div>
-  {% if not static_mode %}
-  <div class="card">
-    <h3>Import portfolio</h3>
-    <form method="post" action="/portfolio/import" enctype="multipart/form-data">
-      <label class="dropzone" style="display:block;cursor:pointer">
-        <div style="font-size:24px">⤓</div>
-        Choose a file to import…
-        <input type="file" name="file" required style="display:block;margin:10px auto 0"
-               accept=".csv,.xml,.txt">
-        <div style="margin-top:8px;font-size:12px">
-          <span class="chip">BrickEconomy CSV export</span>
-          <span class="chip">BrickLink wanted list XML</span>
-          <span class="chip">plain set list (.txt)</span>
-        </div>
-      </label>
-      <div style="color:var(--muted);font-size:12px;margin:10px 0">
-        Rows are matched by set number; duplicates merge into quantities. You get a preview before anything is saved.
+<div class="tiles">
+  {{ sum_tile('Everything', all_sum, 'items') }}
+  {{ sum_tile('Sets', sets_sum, 'sets') }}
+  {{ sum_tile('Loose minifigures', figs_sum, 'figures') }}
+</div>
+
+{% if not static_mode %}
+<div class="card addcard">
+  <h3>Add to my collection</h3>
+  <form method="post" action="/portfolio/add" id="addForm" autocomplete="off">
+    <div class="addsearch">
+      <input class="inp" type="search" name="item_id" id="addSearch" required value="{{ unknown }}"
+             placeholder="Set or minifigure, by name or number: iron man, sh0254, 75192"
+             aria-label="Set or minifigure name or number" role="combobox"
+             aria-expanded="false" aria-controls="addResults" aria-autocomplete="list">
+      <div class="toggle" id="addKind" role="group" aria-label="Search in">
+        <button type="button" class="chip on" data-kind="" aria-pressed="true">All</button>
+        <button type="button" class="chip" data-kind="M" aria-pressed="false">Minifigures</button>
+        <button type="button" class="chip" data-kind="S" aria-pressed="false">Sets</button>
       </div>
-      <button class="btn-primary" type="submit">Preview import</button>
-    </form>
-    <form class="searchrow" method="post" action="/portfolio/add" style="margin-top:12px">
-      <input class="inp" type="text" name="item_id" placeholder="…or add one set: number, e.g. 75313" required style="flex:1" aria-label="Add set number">
-      <input class="inp" type="number" name="qty" value="1" min="1" style="width:70px" aria-label="Quantity">
+      <div class="addresults" id="addResults" role="listbox" aria-label="Matches" hidden></div>
+    </div>
+    <div class="addpicked" id="addPicked" hidden></div>
+    <div class="editpanel">
+      <label>Qty <input class="inp" type="number" name="qty" value="1" min="1" style="width:70px"></label>
+      <label>Condition
+        <select class="inp" name="condition">
+          <option value="used">Used</option>
+          <option value="new">New / sealed</option>
+        </select></label>
+      <label>Paid (each) <input class="inp" type="text" inputmode="decimal" name="paid" placeholder="optional" style="width:96px"></label>
+      <label><select class="inp" name="paid_ccy" aria-label="Currency paid">
+        {% for c in currencies %}<option value="{{ c }}" {{ 'selected' if c == ccy }}>{{ c }}</option>{% endfor %}
+      </select></label>
+      <label>Bought <input class="inp" type="date" name="purchase_date"></label>
+      <label>Notes <input class="inp" type="text" name="notes" placeholder="optional" maxlength="300"></label>
       <button class="btn-primary" type="submit">+ Add</button>
-    </form>
+      <button class="btn-ghost" type="submit" name="want" value="true">☆ Add to wishlist</button>
+    </div>
+  </form>
+</div>
+{% endif %}
+
+{% if editing and editing.item_type == 'M' and not static_mode %}
+<div class="card" id="editFig">
+  <h3>Edit {{ editing.item_id }} <span class="soft">{{ editing.name }}</span></h3>
+  {{ edit_form(editing) }}
+</div>
+{% endif %}
+
+<div class="card" id="figures">
+  <h3>Minifigures <span class="soft">— {{ figs_sum.qty }} loose{% if in_sets %}, {{ in_sets|sum(attribute='qty') }} more inside your sets{% endif %}</span></h3>
+  {% if figs %}
+  <div class="searchrow" style="margin-bottom:12px">
+    <input class="inp" type="search" id="ownFigFilter" placeholder="Filter my minifigures…" aria-label="Filter my minifigures">
+    <label class="chip" style="gap:8px">Sort
+      <select id="ownFigSort" class="inp" style="border:0;background:transparent;padding:0;min-width:0">
+        <option value="value">Most valuable</option>
+        <option value="name">Name</option>
+        <option value="id">Number</option>
+        <option value="gain">Biggest gain</option>
+      </select>
+    </label>
   </div>
+  <div class="figgrid" id="ownFigs">
+    {% for e in figs %}
+    <div class="figtile owntile" data-id="{{ e.item_id }}" data-name="{{ (e.name or '')|lower }}"
+         data-value="{{ (e.value or 0) * e.qty }}" data-gain="{{ e.gain if e.gain is not none else '' }}"
+         data-text="{{ (e.item_id ~ ' ' ~ (e.name or '') ~ ' ' ~ (e.theme or '') ~ ' ' ~ (e.notes or ''))|lower }}">
+      <a href="{{ u('/sets/' ~ e.item_id) }}" title="{{ e.name }}">
+        <div class="figtile-img">
+          <img src="{{ img_url(e.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          {% if e.qty > 1 %}<span class="figtile-qty">×{{ e.qty }}</span>{% endif %}
+        </div>
+        <div class="figtile-id">{{ e.item_id }}</div>
+        <div class="figtile-name">{{ e.name }}</div>
+      </a>
+      <div class="figtile-value">{{ e.value|money(ccy) if e.value else 'not priced' }}</div>
+      <div class="figtile-share">{{ 'Used' if e.condition == 'used' else 'New' }}{% if e.paid %} · paid {{ e.paid|money(ccy) }}{% endif %}
+        {% if e.gain is not none %}{{ m.delta(e.gain, 0) }}{% endif %}</div>
+      {% if e.item_id.startswith('fig-') %}<div class="figtile-share">No BrickLink number, so it has no market price</div>{% endif %}
+      {% if e.notes %}<div class="ownnote" title="{{ e.notes }}">{{ e.notes }}</div>{% endif %}
+      {{ m.sell_chip(e.signal) }}
+      {% if not static_mode %}<a class="btn-ghost ownedit" href="/portfolio?edit={{ e.item_id|urlencode }}#editFig" aria-label="Edit {{ e.name }}">✎ Edit</a>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <p class="soft" id="ownFigNone" hidden>No minifigure matches that filter.</p>
+  {% else %}
+  <p style="color:var(--muted);margin:0">No loose minifigures yet{% if not static_mode %}. Search for one above, or open a set and add its figures{% endif %}.</p>
+  {% endif %}
+
+  {% if in_sets %}
+  <details class="insets">
+    <summary>Inside my sets <span class="soft">— {{ in_sets|length }} different figures, already counted in the value of the sets</span></summary>
+    <div class="figgrid">
+      {% for f in in_sets %}
+      <a class="figtile" href="{{ u('/sets/' ~ f.item_id) }}" title="{{ f.name }} · in {{ f.set_ids }}">
+        <div class="figtile-img">
+          <img src="{{ img_url(f.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          {% if f.qty > 1 %}<span class="figtile-qty">×{{ f.qty }}</span>{% endif %}
+        </div>
+        <div class="figtile-id">{{ f.item_id }}</div>
+        <div class="figtile-name">{{ f.name }}</div>
+        <div class="figtile-share">in {{ f.set_ids }}</div>
+      </a>
+      {% endfor %}
+    </div>
+  </details>
   {% endif %}
 </div>
 
@@ -60,40 +183,20 @@
     </tr>
     </thead>
     <tbody>
-    {% for e in entries %}
+    {% for e in sets %}
     {% if edit == e.item_id %}
     <tr class="editrow">
       <td class="name">{{ m.thumb(e.item_id, e.item_type, img_url) }}<b>{{ e.item_id }} {{ e.name }}</b></td>
       <td class="theme">{{ e.theme or '—' }}</td>
       <td colspan="7">
-        <form class="editpanel" method="post" action="/portfolio/{{ e.item_id }}">
-          <label>Qty <input class="inp" type="number" name="qty" value="{{ e.qty }}" min="0" style="width:64px"></label>
-          <label>Condition
-            <select class="inp" name="condition">
-              <option value="new" {{ 'selected' if e.condition == 'new' }}>New / sealed</option>
-              <option value="used" {{ 'selected' if e.condition == 'used' }}>Used</option>
-            </select>
-          </label>
-          <label>Paid (each) <input class="inp" type="text" name="paid" value="{{ e.paid_raw or '' }}" style="width:90px"></label>
-          <label>
-            <select class="inp" name="paid_ccy">
-              {% for c in currencies %}<option value="{{ c }}" {{ 'selected' if c == e.paid_ccy }}>{{ c }}</option>{% endfor %}
-            </select>
-          </label>
-          <label>Bought <input class="inp" type="date" name="purchase_date" value="{{ e.purchase_date or '' }}"></label>
-          <button class="btn-primary" type="submit">Save</button>
-          <a class="btn-ghost" href="/portfolio">Cancel</a>
-        </form>
-        <form method="post" action="/portfolio/{{ e.item_id }}/delete" style="display:inline">
-          <button class="btn-ghost btn-danger" type="submit"
-                  onclick="return confirm('Remove {{ e.item_id }} from portfolio?')">Remove</button>
-        </form>
+        {{ edit_form(e) }}
       </td>
     </tr>
     {% else %}
     <tr>
       <td class="name"><a href="{{ u('/sets/' ~ e.item_id) }}">{{ m.thumb(e.item_id, e.item_type, img_url) }}{{ e.item_id }} {{ e.name }}</a>
-          {{ m.sell_chip(e.signal) }}{{ m.part_out_chip(e.fig_share, ccy) }}</td>
+          {{ m.sell_chip(e.signal) }}{{ m.part_out_chip(e.fig_share, ccy) }}
+          {% if e.notes %}<div class="ownnote" title="{{ e.notes }}">{{ e.notes }}</div>{% endif %}</td>
       <td class="theme">{{ e.theme or '—' }}<span class="rowmeta">{{ 'Used' if e.condition == 'used' else 'New' }}</span></td>
       <td class="num" data-v="{{ e.qty }}">{{ e.qty }}</td>
       <td class="num" data-v="{{ e.paid or '' }}">{{ e.paid|money(ccy) if e.paid else '—' }}</td>
@@ -105,19 +208,19 @@
     </tr>
     {% endif %}
     {% else %}
-    <tr><td colspan="9" style="color:var(--muted);text-align:center">Portfolio is empty — import a file or add a set above.</td></tr>
+    <tr><td colspan="9" style="color:var(--muted);text-align:center">No sets yet — add one above or import a file below.</td></tr>
     {% endfor %}
     </tbody>
-    {% if entries %}
+    {% if sets %}
     {# In tfoot so sorting the rows never moves the totals off the bottom. #}
     <tfoot>
     <tr class="total">
-      <td>Total ({{ entries|length }} sets)</td><td></td>
-      <td class="num">{{ total_qty }}</td>
-      <td class="num">{{ total_paid|money(ccy) }}</td>
+      <td>Total ({{ sets|length }} sets)</td><td></td>
+      <td class="num">{{ sets_sum.qty }}</td>
+      <td class="num">{{ sets_sum.paid|money(ccy) }}</td>
       <td></td>
-      <td class="num">{{ total_value|money(ccy) }}</td>
-      <td class="num">{{ m.delta(total_gain, 1) }}</td>
+      <td class="num">{{ sets_sum.value|money(ccy) }}</td>
+      <td class="num">{{ m.delta(sets_sum.gain, 1) }}</td>
       <td></td>{% if not static_mode %}<td></td>{% endif %}
     </tr>
     </tfoot>
@@ -133,8 +236,8 @@
   <table data-sortable>
     <thead>
     <tr>
-      <th>Set</th><th>Theme</th><th class="num">Wanted</th><th class="num">Retail</th>
-      <th class="num">Value now</th><th class="num">Δ 30d</th><th>Best offer</th><th>Status</th>
+      <th>Item</th><th>Theme</th><th class="num">Wanted</th><th class="num">Retail</th>
+      <th class="num">Value now</th><th class="num">Δ 30d</th><th>Best offer</th><th>Status</th>{% if not static_mode %}<th data-nosort></th>{% endif %}
     </tr>
     </thead>
     <tbody>
@@ -153,17 +256,55 @@
             {{ w.deal.ask|money(ccy) }} on {{ {'bricklink': 'BrickLink', 'ebay': 'eBay', 'brickowl': 'BrickOwl'}[w.deal.source] }}
             {{ m.rating_chip(w.deal.rating) }}
           {% else %}<span style="color:var(--muted)">no bargain right now</span>{% endif %}</td>
-      <td>{{ m.phase_chip(w.phase) }}</td>
+      <td>{% if w.item_type == 'M' %}—{% else %}{{ m.phase_chip(w.phase) }}{% endif %}</td>
+      {% if not static_mode %}<td><form class="wishacts" method="post" action="/portfolio/{{ w.item_id }}/wish">
+        <button class="btn-ghost" name="action" value="got" title="Move one copy into my collection">✓ Got it</button>
+        <button class="btn-ghost btn-danger" name="action" value="remove" aria-label="Remove {{ w.item_id }} from the wishlist">✕</button></form></td>{% endif %}
     </tr>
     {% endfor %}
     </tbody>
   </table>
   </div>
   <div style="color:var(--muted);font-size:12px;margin-top:8px">
-    Wanted quantities come from your BrickEconomy CSV import. Retiring sets are the ones to buy first —
+    Retiring sets are the ones to buy first —
     prices climb fastest in the two years after retirement.
   </div>
 </div>
 {% endif %}
 
+<div class="{{ '' if static_mode else 'two-col wide-left' }}">
+  <div class="card">
+    <h3>Portfolio value over time <span class="soft">({{ ccy }})</span></h3>
+    <div class="chart-wrap"><canvas id="portfolioChart"></canvas></div>
+    <div id="portfolioChartNote" class="soft" style="font-size:11.5px;margin-top:8px"></div>
+  </div>
+  {% if not static_mode %}
+  <div class="card">
+    <h3>Import and backup</h3>
+    <form method="post" action="/portfolio/import" enctype="multipart/form-data">
+      <label class="dropzone" style="display:block;cursor:pointer">
+        <div style="font-size:24px">⤓</div>
+        Choose a file to import…
+        <input type="file" name="file" required style="display:block;margin:10px auto 0"
+               accept=".csv,.xml,.txt">
+        <div style="margin-top:8px;font-size:12px">
+          <span class="chip">BrickEconomy CSV export</span>
+          <span class="chip">BrickLink wanted list XML</span>
+          <span class="chip">list of set or minifigure numbers (.txt)</span>
+        </div>
+      </label>
+      <div style="color:var(--muted);font-size:12px;margin:10px 0">
+        Rows are matched by number; duplicates merge into quantities. You get a preview before anything is saved.
+      </div>
+      <button class="btn-primary" type="submit">Preview import</button>
+    </form>
+    <p style="margin:14px 0 0"><a class="btn-ghost" href="/portfolio/export.csv">⤒ Download my collection (CSV)</a></p>
+    <div style="color:var(--muted);font-size:12px;margin-top:8px">A backup you can import here again: sets, minifigures, wishlist, costs and notes.</div>
+  </div>
+  {% endif %}
+</div>
+
+{% if not static_mode %}
+<script src="{{ u('/static/collection.js') }}?v={{ asset_v }}" defer></script>
+{% endif %}
 {% endblock %}

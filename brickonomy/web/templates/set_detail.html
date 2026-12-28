@@ -11,6 +11,9 @@
 {% if request.query_params.get('added') %}
 <div class="notice">Added to your collection — <a href="{{ u('/portfolio') }}">see the portfolio</a>.</div>
 {% endif %}
+{% if request.query_params.get('figs_added') %}
+<div class="notice" role="status">Added {{ request.query_params.get('figs_added') }} minifigure(s) to your collection — <a href="{{ u('/portfolio') }}">see the portfolio</a>.</div>
+{% endif %}
 
 <div class="sethead">
   <div class="setimg-wrap">
@@ -496,6 +499,26 @@
       Hit <b>↻ Rescan prices</b> above — it prices the set and every fig in it.
     {% endif %}
   </div>
+  {% if figs and not static_mode %}
+  <link rel="stylesheet" href="{{ u('/static/collection.css') }}?v={{ asset_v }}">
+  <details class="insets">
+    <summary>Add figures to my collection <span class="soft">— as loose figures, apart from the set</span></summary>
+    <form method="post" action="/portfolio/add-figs">
+      <input type="hidden" name="set_id" value="{{ item.item_id }}">
+      <div class="figpick">
+        {% for f in figs %}
+        <label><input type="checkbox" name="fig" value="{{ f.id }}">
+          {{ m.thumb(f.id, 'M', img_url) }}<span><b>{{ f.id }}</b>{% if (f.qty or 1) > 1 %} ×{{ f.qty }}{% endif %} {{ f.name }}</span></label>
+        {% endfor %}
+      </div>
+      <div class="editpanel">
+        <label>Condition <select class="inp" name="condition"><option value="used">Used</option><option value="new">New</option></select></label>
+        <button class="btn-primary" type="submit">+ Add selected</button>
+      </div>
+      {% if holding.owned %}<div style="color:var(--muted);font-size:12px">You own this set, so its figures are already part of its value. Add only extra figures, or ones you keep apart.</div>{% endif %}
+    </form>
+  </details>
+  {% endif %}
   {% if figs %}
   <div style="color:var(--muted);font-size:12px;margin-top:6px">
     Showing <b>used</b> figure prices — a figure pulled out of a set is a used figure, and each
