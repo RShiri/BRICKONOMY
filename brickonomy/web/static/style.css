@@ -745,15 +745,6 @@ footer.note { color: var(--muted); font-size: 12.5px; text-align: center; paddin
   .bars .row .track { order: 3; flex: 1 1 100%; }
   .vsrow { grid-template-columns: 96px 1fr 70px; }
 
-  /* Retirement status sits on the photo's corner, on its own chip so it reads
-     over any product shot. The set number is not repeated here: it is in the
-     title right below. */
-  .setimg-tag {
-    display: block; position: absolute; top: 8px; right: 8px; z-index: 1;
-    background: var(--surface-2); color: var(--accent);
-    font-family: var(--font-label); font-size: 12px; font-weight: 700;
-   padding: 4px 10px;
-  }
   /* "Lifecycle" header above the existing .phasebar. */
   .lifecyclehead {
     display: flex; align-items: center; justify-content: space-between;
