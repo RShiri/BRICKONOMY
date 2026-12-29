@@ -68,7 +68,8 @@
     const name = el("div", "figtile-name");
     if (i.qty > 1) name.append(el("b", "figtile-qty", `${i.qty} of `));
     name.append(i.name || i.id);
-    const facts = [i.id, i.condition === "used" ? "Used" : "New"];
+    const facts = i.sets ? [`${i.id}, in ${i.sets}`]
+      : [i.id, i.condition === "used" ? "Used" : "New"];
     if (i.paid) facts.push(`paid ${cash(i.paid)}`);
     if (typeof i.gain === "number") facts.push(`${i.gain > 0 ? "+" : ""}${Math.round(i.gain)}%`);
     t.append(box, el("div", "figtile-value", i.value ? cash(i.value) : "not priced"), name,
@@ -77,12 +78,16 @@
     return t;
   };
   const isFig = (i) => i.type === "M";
+  const inSets = () => data.in_sets || [];      // absent from older files
   const grid = () => {
     const words = $("onFilter").value.toLowerCase().split(/\s+/).filter(Boolean);
-    const hits = data.items.filter((i) => (!kind || (kind === "M") === isFig(i))
-      && words.every((w) => `${i.id} ${i.name} ${i.theme || ""} ${i.notes || ""}`.toLowerCase().includes(w)));
+    const match = (i) => (!kind || (kind === "M") === isFig(i))
+      && words.every((w) => `${i.id} ${i.name} ${i.theme || ""} ${i.sets || ""} ${i.notes || ""}`.toLowerCase().includes(w));
+    const hits = data.items.filter(match), inside = inSets().filter(match);
     $("onGrid").replaceChildren(...hits.map(card));
-    $("onNone").hidden = hits.length > 0;
+    $("onSetGrid").replaceChildren(...inside.map(card));
+    $("onInSets").hidden = !inside.length;
+    $("onNone").hidden = hits.length + inside.length > 0;
   };
   const show = (d, sub) => {
     data = d;
@@ -90,6 +95,11 @@
     $("onSums").replaceChildren(tile("Everything", d.items),
       tile("Sets", d.items.filter((i) => !isFig(i))),
       tile("Loose minifigures", d.items.filter(isFig)));
+    if (inSets().length) {
+      const t = tile("Minifigures inside the sets", inSets());
+      t.lastChild.textContent += ", already counted in the sets";
+      $("onSums").append(t);
+    }
     const wanted = d.wanted || [];
     $("onWanted").hidden = !wanted.length;
     $("onWantedList").replaceChildren(...wanted.map((w) => el("li", "", `${w.id} ${w.name}`)));
@@ -113,7 +123,7 @@
   const lock = () => {
     data = null;
     ["onView", "onLock"].forEach((id) => { $(id).hidden = true; });
-    ["onGrid", "onSums", "onWantedList"].forEach((id) => $(id).replaceChildren());
+    ["onGrid", "onSetGrid", "onSums", "onWantedList"].forEach((id) => $(id).replaceChildren());
     $("onFilter").value = "";
     $("onSub").textContent = "Locked. Enter the password to see it.";
     $("onLogin").hidden = false;

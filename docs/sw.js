@@ -1,6 +1,6 @@
 /* Brickonomy service worker.
  *
- * 20261229012314 is replaced at serve/export time: the live app
+ * 20261229015051 is replaced at serve/export time: the live app
  * stamps it with the asset version, the static exporter with the export
  * time. A republish therefore changes this file byte-for-byte, the browser
  * installs the new worker, and `activate` below drops every cache from the
@@ -11,7 +11,7 @@
  * already carry a ?v= stamp. Cross-origin requests (set images live on
  * external CDNs) are left to the browser.
  */
-const VERSION = "20261229012314";
+const VERSION = "20261229015051";
 const CACHE = "brickonomy-" + VERSION;
 
 self.addEventListener("install", () => self.skipWaiting());
@@ -33,6 +33,9 @@ self.addEventListener("fetch", (event) => {
 
   // Never a saved copy: it would outlive "Stop showing".
   if (url.pathname.endsWith("/portfolio-data.json")) return;
+
+  // BrickLink's terms do not allow keeping its answers.
+  if (url.pathname.startsWith("/api/live/")) return;
 
   const isStatic = url.pathname.includes("/static/");
   event.respondWith(isStatic ? cacheFirst(req) : networkFirst(req));

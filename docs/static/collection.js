@@ -129,12 +129,13 @@
     if (input.value) { input.focus(); search(); }
   }
 
-  const grid = document.getElementById("ownFigs");
-  if (grid) {
+  // The loose figures and the ones inside sets are sorted and filtered as one.
+  const grids = ["ownFigs", "setFigs"].map((id) => document.getElementById(id)).filter(Boolean);
+  if (grids.length) {
     const filter = document.getElementById("ownFigFilter");
     const sort = document.getElementById("ownFigSort");
     const none = document.getElementById("ownFigNone");
-    const tiles = [...grid.children];
+    const lists = grids.map((grid) => [grid, [...grid.children]]);
     const num = (v) => (v === "" ? -Infinity : Number(v));
     const by = {
       value: (a, b) => num(b.dataset.value) - num(a.dataset.value),
@@ -143,11 +144,12 @@
       gain: (a, b) => (num(b.dataset.gain) > num(a.dataset.gain) ? 1
         : num(b.dataset.gain) < num(a.dataset.gain) ? -1 : 0),
     };
-    sort.addEventListener("change", () => grid.append(...tiles.sort(by[sort.value])));
+    sort.addEventListener("change", () => lists.forEach(
+      ([grid, tiles]) => grid.append(...tiles.sort(by[sort.value]))));
     filter.addEventListener("input", () => {
       const words = filter.value.toLowerCase().split(/\s+/).filter(Boolean);
       let shown = 0;
-      tiles.forEach((t) => {
+      lists.flatMap(([, tiles]) => tiles).forEach((t) => {
         t.hidden = !words.every((w) => t.dataset.text.includes(w));
         if (!t.hidden) shown++;
       });
