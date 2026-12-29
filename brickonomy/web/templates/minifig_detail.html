@@ -95,7 +95,7 @@
       {% if source in offers %}
       {% set o = offers[source] %}
       <div class="{{ 'best' if source == best_source else 'offer' }}">
-        {% if source == best_source %}<span class="tag">Best deal</span>{% endif %}
+        {% if source == best_source %}<span class="tag">Best deal</span>{% elif not offers[source].orderable %}<span class="soft" style="font-size:11px">Reference only: does not sell to Israel</span>{% endif %}
         <div><span class="dot" style="background:var(--s{{ {'bricklink': 2, 'ebay': 3, 'brickowl': 4}[source] }})"></span> <b><a href="{{ source_url(source, item.item_id, item.item_type) }}" target="_blank" rel="noopener" title="Open this item on the marketplace">{{ {'bricklink': 'BrickLink', 'ebay': 'eBay', 'brickowl': 'BrickOwl'}[source] }} ↗</a></b></div>
         <div class="price">{{ o.display|money(ccy) }}</div>
         <div class="meta">{{ o.price|money(o.currency) }} native{% if o.description %}<br>“{{ o.description }}”{% endif %}</div>

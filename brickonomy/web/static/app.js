@@ -862,6 +862,8 @@
     // USD -> display currency, taken from the server's own conversion so the
     // page never needs a live rate of its own.
     const rate = parseFloat(importCard.dataset.shipRate) || 1;
+    // Goods up to the exemption enter without VAT; mirrors listings.import_vat.
+    const vatFree = (parseFloat(importCard.dataset.vatFreeUsd) || 0) * rate;
     const shipInput = document.getElementById("importShip");
 
     const recompute = () => {
@@ -870,8 +872,9 @@
       importCard.querySelectorAll("tr[data-cond]").forEach((tr) => {
         const base = parseFloat(tr.dataset.base) || 0;
         tr.querySelector(".import-ship").textContent = money(ship);
-        tr.querySelector(".import-total").innerHTML =
-          "<b>" + money(base + (base * vatPct) / 100 + ship) + "</b>";
+        const total = money(base + (base > vatFree ? (base * vatPct) / 100 : 0) + ship);
+        tr.querySelector(".import-total").innerHTML = "<b>" + total + "</b>";
+        tr.querySelector(".import-top").textContent = total;
       });
       localStorage.setItem("importShipUsd", String(usd));
     };

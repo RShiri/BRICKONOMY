@@ -14,8 +14,11 @@ from brickonomy.analytics.listings import (drop_lone_lowball, landed_cost,
 
 
 @pytest.fixture()
-def conn(tmp_path):
+def conn(tmp_path, monkeypatch):
+    from brickonomy.config import get_config
     from brickonomy.currency import reset_rate_cache
+    # The ranking is under test here, not which marketplaces sell to Israel.
+    monkeypatch.setattr(get_config(), "cannot_order_from", [])
     reset_rate_cache()          # rates are cached module-wide between calls
     c = dbq.connect(db_path=str(tmp_path / "po.db"))
     # Every quote has to be seeded, not just the one under test: the loader
@@ -35,10 +38,11 @@ def conn(tmp_path):
 
 
 def listing(conn, item_id, price, currency="ILS", source="bricklink",
-            description=""):
+            description="", country="IL"):
     dbq.insert_snapshot(conn, item_id, source, "new", "stock", currency,
                         price_min=price, raw=[{"price": price, "qty": 1,
-                                               "description": description}])
+                                               "description": description,
+                                               "country": country}])
     conn.commit()
 
 
@@ -73,7 +77,7 @@ class TestLandedCost:
     def test_the_cheapest_row_is_chosen_after_delivery_not_before(self, conn):
         """A cheaper sticker price can land dearer than a domestic listing."""
         listing(conn, "76060", 100.0, "ILS", source="bricklink")
-        listing(conn, "76060", 25.0, "USD", source="ebay")   # 87.50 + VAT + ship
+        listing(conn, "76060", 25.0, "USD", source="ebay", country="US")   # 87.50 + VAT + ship
         r = partout.opportunities(conn)[0]
         assert r["source"] == "bricklink", "the domestic one is cheaper delivered"
         assert not r["imported"]

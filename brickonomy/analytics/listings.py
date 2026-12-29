@@ -133,47 +133,174 @@ def drop_lone_lowball(listings):
     return [l for l in listings if l["price"] >= floor]
 
 
-def cheapest_stock(conn, item_id, condition="new", item_type=None):
-    """{source: {price, currency, description, scraped_at}} from the latest
-    stock snapshot's retained raw listings."""
+SOURCES = ("bricklink", "ebay", "brickowl")
+
+# These quote every seller in the visitor's own currency, so a shekel price
+# from them says nothing about where the parcel starts. Reading it as "sold in
+# Israel" priced a set in Poland as if it were on a shelf in Tel Aviv: of the
+# 160,000 BrickLink offers scanned by September 2026, none was from Israel.
+DISPLAY_CURRENCY_SOURCES = ("bricklink", "brickowl")
+
+
+def is_import(source, currency, country=None):
+    """Does this listing have to be shipped into Israel?
+
+    The seller's country decides where it is known. Where it is not, only a
+    marketplace that shows sellers' own currencies can suggest a domestic one.
+    """
+    if country:
+        return country.upper() != "IL"
+    return source in DISPLAY_CURRENCY_SOURCES or currency != "ILS"
+
+
+# eBay and BrickOwl match a set number against anything that carries it, and
+# plenty of part numbers are set numbers too: four 2x2 plates, part 10247, led
+# the offers for the ₪824 Ferris Wheel. Read over every such listing scanned by
+# September 2026, all but a handful under this share of the set's value were
+# parts, figures or manuals; the genuine cheap ones began at 36%.
+TEXT_SOURCE_FLOOR = 0.35
+# Up to this share a listing that also names a part or a figure is one.
+TEXT_SOURCE_DOUBT = 0.6
+NAMES_A_PIECE = re.compile(
+    r"\b(?:minifig(?:ure)?s?|slopes?|plates?|wedges?|bricks? modified|tyres?|"
+    r"tires?|parts?|pieces|pcs|manual|instructions?)\b", re.I)
+
+
+def _is_the_set(listing, ratio):
+    """Could a free-text listing at `ratio` of the set's value be the set?"""
+    if ratio < TEXT_SOURCE_FLOOR:
+        return False
+    text = listing.get("description") or ""
+    return (ratio >= TEXT_SOURCE_DOUBT or bool(CLAIMS_WHOLE.search(text))
+            or not NAMES_A_PIECE.search(text))
+
+
+def can_order(source):
+    """Will this marketplace sell to the owner at all?"""
+    from ..config import get_config
+
+    return source not in get_config().cannot_order_from
+
+
+def _clean_listings(conn, item_id, source, condition, item_type, value_ils=None):
+    """(snapshot row, listings) for one source: the whole-item listings in the
+    latest scan, with pieces of the item and lone mispriced asks removed.
+
+    With `value_ils`, listings too cheap to be the item go as well — before
+    the cheapest is picked, so a junk row does not hide the real one behind it.
+    """
     from .. import db as dbq
+    from ..currency import convert
+
+    # BrickLink's offers carry a completeness code per lot; its price
+    # guide does not, and reports a listing for one minifigure's backpack
+    # beside one for the whole set. Prefer the offers where a scan has
+    # stored them, and fall back to the guide where it has not.
+    row = None
+    if source == "bricklink":
+        row = dbq.latest_snapshot(conn, item_id, source, condition,
+                                  kind="offers")
+    if not row:
+        row = dbq.latest_snapshot(conn, item_id, source, condition,
+                                  kind="stock")
+    if not row or not row["raw_json"]:
+        return None, []
+    try:
+        listings = json.loads(row["raw_json"])
+    except json.JSONDecodeError:
+        return None, []
+    clean = [l for l in listings
+             if l.get("price", 0) > 0
+             # Absent means the source cannot say, which is how every row
+             # that predates the offers endpoint reads; only an explicit
+             # False is a listing known to be a piece of the item.
+             and l.get("complete", True)
+             and not looks_like_a_component(l.get("description"), item_type)]
+    if value_ils:
+        try:
+            rate = convert(conn, 1.0, row["currency"], "ILS")
+        except ValueError:
+            return None, []
+        clean = [l for l in clean if plausible(l["price"] * rate, value_ils)]
+        if source != "bricklink" and item_type == "S":
+            clean = [l for l in clean
+                     if _is_the_set(l, l["price"] * rate / value_ils)]
+    return row, drop_lone_lowball(clean)
+
+
+def _offer(conn, source, row, listing, item_type):
+    country = listing.get("country") or None
+    imported = is_import(source, row["currency"], country)
+    try:
+        landed, _ = landed_cost(conn, listing["price"], row["currency"], "ILS",
+                                imported=imported, item_type=item_type)
+    except ValueError:
+        landed = None
+    return {"source": source, "price": listing["price"],
+            "currency": row["currency"], "country": country,
+            "imported": imported, "landed_ils": landed,
+            "orderable": can_order(source),
+            "description": (listing.get("description") or "")[:110],
+            "scraped_at": row["scraped_at"]}
+
+
+def cheapest_stock(conn, item_id, condition="new", item_type=None,
+                   value_ils=None):
+    """{source: offer} — the cheapest whole-item listing per marketplace, by
+    what it costs delivered, from the latest scan's retained raw listings.
+
+    Includes marketplaces that will not sell to the owner, marked
+    `orderable: False`; anything recommending a purchase must skip those.
+    """
     from ..importer import item_type_for
 
     item_type = item_type or item_type_for(item_id)
     out = {}
-    for source in ("bricklink", "ebay", "brickowl"):
-        # BrickLink's offers carry a completeness code per lot; its price
-        # guide does not, and reports a listing for one minifigure's backpack
-        # beside one for the whole set. Prefer the offers where a scan has
-        # stored them, and fall back to the guide where it has not.
-        row = None
-        if source == "bricklink":
-            row = dbq.latest_snapshot(conn, item_id, source, condition,
-                                      kind="offers")
-        if not row:
-            row = dbq.latest_snapshot(conn, item_id, source, condition,
-                                      kind="stock")
-        if not row or not row["raw_json"]:
-            continue
-        try:
-            listings = json.loads(row["raw_json"])
-        except json.JSONDecodeError:
-            continue
-        clean = [l for l in listings
-                 if l.get("price", 0) > 0
-                 # Absent means the source cannot say, which is how every row
-                 # that predates the offers endpoint reads; only an explicit
-                 # False is a listing known to be a piece of the item.
-                 and l.get("complete", True)
-                 and not looks_like_a_component(l.get("description"), item_type)]
-        clean = drop_lone_lowball(clean)
+    for source in SOURCES:
+        row, clean = _clean_listings(conn, item_id, source, condition,
+                                     item_type, value_ils)
         if not clean:
             continue
-        best = min(clean, key=lambda l: l["price"])
-        out[source] = {"price": best["price"], "currency": row["currency"],
-                       "description": (best.get("description") or "")[:110],
-                       "scraped_at": row["scraped_at"]}
+        # Only a domestic seller can beat the lowest sticker price once
+        # delivered, so two candidates cover every case.
+        home = [l for l in clean
+                if not is_import(source, row["currency"], l.get("country"))]
+        picks = [min(group, key=lambda l: l["price"])
+                 for group in (clean, home) if group]
+        offers = [_offer(conn, source, row, l, item_type) for l in picks]
+        out[source] = min(offers, key=lambda o: o["landed_ils"]
+                          if o["landed_ils"] is not None else float("inf"))
     return out
+
+
+def all_offers(conn, item_id, condition="new", value_ils=None, item_type=None,
+               per_source=8):
+    """Every marketplace's cheapest listings in one list, cheapest delivered
+    first, plus how many usable listings each marketplace had.
+
+    `value_ils` screens out listings too cheap to be the item, as
+    believable_offers does; without a value there is nothing to screen against.
+    """
+    from ..importer import item_type_for
+
+    item_type = item_type or item_type_for(item_id)
+    offers, counts = [], {}
+    for source in SOURCES:
+        row, clean = _clean_listings(conn, item_id, source, condition,
+                                     item_type, value_ils)
+        if not clean:
+            continue
+        counts[source] = len(clean)
+        clean.sort(key=lambda l: l["price"])
+        keep = clean[:per_source]
+        # Never let the cut hide a seller in Israel: it is the one that can
+        # win on delivery while losing on sticker price.
+        keep += [l for l in clean[per_source:]
+                 if not is_import(source, row["currency"], l.get("country"))]
+        offers += [_offer(conn, source, row, l, item_type) for l in keep]
+    offers = [o for o in offers if o["landed_ils"] is not None]
+    offers.sort(key=lambda o: o["landed_ils"])
+    return offers, counts
 
 
 def plausible(ask, value):
@@ -183,40 +310,52 @@ def plausible(ask, value):
     return ask >= value * IMPLAUSIBLE_ASK_RATIO
 
 
-def believable_offers(conn, item_id, value_ils, condition="new", to_ccy="ILS",
+def believable_offers(conn, item_id, value_ils, condition="new",
                       item_type=None):
-    """cheapest_stock, minus listings too cheap to be the item in question.
-
-    `value_ils` is the item's market value in ILS; offers are compared against
-    it after conversion, so a mismatch is caught whatever currency it is in.
-    """
-    from ..currency import convert
-
-    out = {}
-    for source, o in cheapest_stock(conn, item_id, condition, item_type).items():
-        try:
-            ask_ils = convert(conn, o["price"], o["currency"], "ILS")
-        except ValueError:
-            continue
-        if plausible(ask_ils, value_ils):
-            out[source] = o
-    return out
+    """What could actually be bought: cheapest_stock from marketplaces that
+    sell to the owner, minus listings too cheap to be the item in question.
+    Nothing without a value, which is the yardstick for believing an ask."""
+    if not value_ils or value_ils <= 0:
+        return {}
+    return {s: o for s, o in cheapest_stock(conn, item_id, condition, item_type,
+                                            value_ils).items() if o["orderable"]}
 
 
-def landed_cost(conn, price, currency, to_ccy="ILS"):
-    """What a listing really costs delivered, in `to_ccy`.
-
-    Anything quoted in a foreign currency is treated as an import: VAT applies
-    on arrival and something has to pay for shipping. A domestic listing is
-    just its price.
-    """
+def import_vat(conn, price, currency):
+    """VAT due on arrival, in `currency`. Nothing up to the exemption, and on
+    the full value above it, not just the excess."""
     from ..config import get_config
     from ..currency import convert
 
     cfg = get_config()
+    if convert(conn, price, currency, "USD") <= cfg.import_vat_exempt_usd:
+        return 0.0
+    return price * cfg.import_vat_pct / 100.0
+
+
+def shipping_usd(item_type="S"):
+    from ..config import get_config
+
+    cfg = get_config()
+    return (cfg.import_shipping_fig_usd if item_type == "M"
+            else cfg.import_shipping_usd)
+
+
+def landed_cost(conn, price, currency, to_ccy="ILS", imported=None,
+                item_type="S"):
+    """(total, import extra): what a listing really costs delivered, in `to_ccy`.
+
+    VAT applies on arrival and something has to pay for shipping. A domestic
+    listing is just its price. Pass `imported` from the offer: without it a
+    foreign currency is the only sign of an import there is to go on.
+    """
+    from ..currency import convert
+
     base = convert(conn, price, currency, to_ccy)
-    if currency == "ILS":
+    if imported is None:
+        imported = currency != "ILS"
+    if not imported:
         return base, 0.0
-    vat = base * cfg.import_vat_pct / 100.0
-    shipping = convert(conn, cfg.import_shipping_usd, "USD", to_ccy)
+    vat = convert(conn, import_vat(conn, price, currency), currency, to_ccy)
+    shipping = convert(conn, shipping_usd(item_type), "USD", to_ccy)
     return base + vat + shipping, vat + shipping

@@ -32,7 +32,7 @@
   }
 
   /* parts: [[kind, amount], …] from the ground up. Kinds: price, tax, ship,
-     est, used, usedest, fig. */
+     est, used, usedest, fig, quote. */
   function tower(parts, per) {
     const segs = stack(parts, per).reverse();
     if (!segs.length) return "";

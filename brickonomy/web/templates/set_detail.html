@@ -71,7 +71,7 @@
   <div>
     {{ m.rating_chip(deal.rating) }}
     <b>Buy signal</b> — cheapest clean listing is
-    <b>{{ deal.ask|money(ccy) }}</b> on
+    <b>{{ deal.landed|money(ccy) }}</b> delivered, on
     {{ {'bricklink': 'BrickLink', 'ebay': 'eBay', 'brickowl': 'BrickOwl'}[deal.source] }},
     <b>{{ "%.0f"|format(deal.margin) }}%</b> under market after fees
     (potential {{ deal.profit|money(ccy) }}).
@@ -377,7 +377,7 @@
   <div class="card">
     {# Every price a buyer weighs, on one scale: what it cost, what it asks
        today, what to pay, what it is worth. #}
-    {% set ask = offers[best_source].display if offers and best_source in offers else None %}
+    {% set ask = offers[best_source].landed if offers and best_source in offers else None %}
     {% set rows = [('Retail', retail, 'retail'), ('Buy target', buy_target, 'target'),
                    ('Cheapest now', ask, 'ask'), ('Value used', values.used.value, 'used'),
                    ('Value new', values.new.value, '')] %}
@@ -427,7 +427,8 @@
 
 {% if offers %}
 <div class="card">
-  <h3>Best live prices <span class="soft">— cheapest clean listing per marketplace, converted to {{ ccy }}</span></h3>
+  <h3>Best live prices <span class="soft">— cheapest clean listing per marketplace, delivered to Israel, in {{ ccy }}</span>
+    </h3>
   <div class="three-col">
     {% for source in ('bricklink', 'ebay', 'brickowl') %}
       {% if source in offers %}
@@ -435,12 +436,13 @@
       <div class="{{ 'best' if source == best_source else 'offer' }}">
         {% if source == best_source %}<span class="tag">Best deal</span>{% endif %}
         <div><span class="dot" style="background:var(--s{{ {'bricklink': 2, 'ebay': 3, 'brickowl': 4}[source] }})"></span> <b><a href="{{ source_url(source, item.item_id, item.item_type) }}" target="_blank" rel="noopener" title="Open this item on the marketplace">{{ {'bricklink': 'BrickLink', 'ebay': 'eBay', 'brickowl': 'BrickOwl'}[source] }} ↗</a></b></div>
-        <div class="price">{{ o.display|money(ccy) }}</div>
-        <div class="meta">{{ o.price|money(o.currency) }} native{% if o.description %}<br>“{{ o.description }}”{% endif %}</div>
+        <div class="price">{{ (o.landed if o.orderable else o.display)|money(ccy) }}</div>
+        <div class="meta">{% if not o.orderable %}Reference only: does not sell to Israel{% else %}{{ o.display|money(ccy) }} asked{% if o.imported %} + shipping{% if o.landed > o.display %} and any VAT{% endif %}{% endif %}{% endif %}{% if o.country %} · from {{ o.country }}{% endif %}<br>{{ o.price|money(o.currency) }} native{% if o.description %}<br>“{{ o.description }}”{% endif %}</div>
       </div>
       {% endif %}
     {% endfor %}
   </div>
+  <p style="margin:22px 0 0"><a class="btn-ghost" href="{{ u('/check') }}?id={{ item.item_id }}">Compare all offers, or check a price you were quoted</a></p>
 </div>
 {% endif %}
 
@@ -488,6 +490,7 @@
 {% if import_cost and import_cost.conditions %}
 <div class="card" id="importCard"
      data-vat="{{ import_cost.vat_pct }}"
+     data-vat-free-usd="{{ import_cost.vat_exempt_usd }}"
      data-ship-usd="{{ import_cost.shipping_usd }}"
      data-ship-rate="{{ (import_cost.shipping / import_cost.shipping_usd) if import_cost.shipping_usd else 1 }}"
      data-ccy="{{ ccy }}">
@@ -497,7 +500,8 @@
     <thead>
       <tr><th>Condition</th><th class="num">BrickLink average</th>
           <th class="num">VAT {{ "%.0f"|format(import_cost.vat_pct) }}%</th>
-          <th class="num">Shipping</th><th class="num">Landed cost</th></tr>
+          <th class="num">Shipping</th><th class="num">Landed cost</th>
+          <th class="num" title="An estimate, not recorded local sales: from what it sells for abroad to what importing one at that price costs.">Est. value in Israel</th></tr>
     </thead>
     <tbody>
       {% for condition in ('new', 'used') %}
@@ -509,6 +513,7 @@
         <td class="num">{{ c.vat|money(ccy) }}</td>
         <td class="num import-ship">{{ import_cost.shipping|money(ccy) }}</td>
         <td class="num import-total"><b>{{ c.total|money(ccy) }}</b></td>
+        <td class="num">{{ c.base|money(ccy) }}–<span class="import-top">{{ c.total|money(ccy) }}</span></td>
       </tr>
       {% endif %}
       {% endfor %}
@@ -526,8 +531,8 @@
   </div>
   <div style="color:var(--muted);font-size:12px;margin-top:8px">
     VAT is applied to the item price only, as specified. Israeli customs actually levies it on
-    item + shipping + insurance, so a real bill runs slightly higher; personal imports under
-    $75 are normally VAT-exempt, and above $500 duty may apply on top. Treat this as a floor.
+    item + shipping + insurance, so a real bill runs slightly higher. Goods worth up to
+    ${{ "%.0f"|format(import_cost.vat_exempt_usd) }} are counted as VAT-exempt, and above $500 duty may apply on top. Treat this as a floor.
   </div>
 </div>
 {% endif %}

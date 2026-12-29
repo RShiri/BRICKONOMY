@@ -26,8 +26,9 @@ from ..analytics import lifecycle
 from ..analytics import partout as partout_mod
 from ..analytics import signals as signals_mod
 from ..analytics import velocity as velocity_mod
-from ..analytics.listings import (IMPLAUSIBLE_ASK_RATIO, cheapest_stock,
-                                  landed_cost)
+from ..analytics.listings import (all_offers, believable_offers,
+                                  cheapest_stock, import_vat, landed_cost,
+                                  shipping_usd)
 from ..analytics.valuation import blend, current_value
 from ..compat import LEGACY_DB_PATH
 from ..config import SUPPORTED_CURRENCIES, get_config
@@ -182,7 +183,7 @@ def asset_version():
     ships and nobody who has already visited ever sees it.
     """
     stamp = 0
-    for name in ("style.css", "app.js", "towers.js", "collection.css", "collection.js"):
+    for name in ("style.css", "app.js", "towers.js", "check.js", "collection.css", "collection.js"):
         try:
             stamp = max(stamp, int((BASE_DIR / "static" / name).stat().st_mtime))
         except OSError:
@@ -305,27 +306,21 @@ def deal_for(conn, item_id, ccy, condition="new"):
     value, confidence, _ = current_value(conn, item_id, condition)
     if not value or value <= 0:
         return None
-    offers = cheapest_stock(conn, item_id, condition)
+    offers = believable_offers(conn, item_id, value, condition)
     if not offers:
         return None
-    best_source = min(offers, key=lambda s: disp(conn, offers[s]["price"],
-                                                 offers[s]["currency"], "ILS") or 1e18)
+    best_source = min(offers, key=lambda s: offers[s]["landed_ils"] or 1e18)
     o = offers[best_source]
     ask_ils = disp(conn, o["price"], o["currency"], "ILS")
     if not ask_ils or ask_ils <= 0:
-        return None
-    # An ask far below the market is a mismatched listing, not a bargain.
-    # BrickOwl matches some set numbers against parts that share the number
-    # (11211 is a set *and* a very common brick), yielding ₪0.03 "sets" that
-    # otherwise top the deals list at a few million percent margin. Nobody is
-    # selling a ₪1,000 set for three agorot.
-    if ask_ils < value * IMPLAUSIBLE_ASK_RATIO:
         return None
     # What it costs delivered. A $162 eBay listing is ₪1,437 once VAT and
     # shipping land, which is not a deal on a set worth ₪486 however cheap the
     # sticker price looks next to a domestic one.
     try:
-        cost_ils, import_extra = landed_cost(conn, o["price"], o["currency"], "ILS")
+        cost_ils, import_extra = landed_cost(conn, o["price"], o["currency"], "ILS",
+                                             imported=o["imported"],
+                                             item_type=item_type_for(item_id))
     except ValueError:
         return None
     # Margin against the landed cost, plus the 13% fee/VAT allowance the
@@ -344,7 +339,7 @@ def deal_for(conn, item_id, ccy, condition="new"):
         "ask": disp(conn, ask_ils, "ILS", ccy),
         "landed": disp(conn, cost_ils, "ILS", ccy),
         "import_extra": disp(conn, import_extra, "ILS", ccy),
-        "imported": o["currency"] != "ILS",
+        "imported": o["imported"], "country": o["country"],
         "value": disp(conn, value, "ILS", ccy),
         "profit": disp(conn, profit, "ILS", ccy),
         "margin": margin, "adjusted_margin": adjusted,
@@ -786,10 +781,13 @@ def set_detail(request: Request, item_id: str, parts_q: str = ""):
 
         buy_target = values["new"]["value"] * 0.8 if values["new"]["value"] else None
 
-        offers = cheapest_stock(conn, item_id)
+        offers = cheapest_stock(conn, item_id,
+                                value_ils=current_value(conn, item_id, "new")[0])
         for s, o in offers.items():
             o["display"] = disp(conn, o["price"], o["currency"], ccy)
-        best_source = min(offers, key=lambda s: offers[s]["display"] or 1e18) if offers else None
+            o["landed"] = disp(conn, o["landed_ils"], "ILS", ccy)
+        best_source = min((s for s in offers if offers[s]["orderable"]),
+                          key=lambda s: offers[s]["landed"] or 1e18, default=None)
 
         inv = [{"id": r["fig_id"], "name": r["fig_name"], "qty": r["qty"]}
                for r in dbq.get_set_minifigs(conn, item_id)] or legacy_minifigs(item_id)
@@ -838,13 +836,14 @@ def set_detail(request: Request, item_id: str, parts_q: str = ""):
         cfg_now = get_config()
         ship_disp = disp(conn, cfg_now.import_shipping_usd, "USD", ccy) or 0.0
         import_cost = {"vat_pct": cfg_now.import_vat_pct,
+                       "vat_exempt_usd": cfg_now.import_vat_exempt_usd,
                        "shipping_usd": cfg_now.import_shipping_usd,
                        "shipping": ship_disp, "conditions": {}}
         for condition in ("new", "used"):
             base = values[condition]["value"]
             if not base:
                 continue
-            vat = base * cfg_now.import_vat_pct / 100.0
+            vat = import_vat(conn, base, ccy)
             import_cost["conditions"][condition] = {
                 "base": base, "vat": vat, "total": base + vat + ship_disp}
 
@@ -984,10 +983,13 @@ def _minifig_detail(request: Request, conn, row):
             "value": disp(conn, sv, "ILS", ccy),
         })
 
-    offers = cheapest_stock(conn, fig_id)
+    offers = cheapest_stock(conn, fig_id,
+                            value_ils=current_value(conn, fig_id, "new")[0])
     for s, o in offers.items():
         o["display"] = disp(conn, o["price"], o["currency"], ccy)
-    best_source = min(offers, key=lambda s: offers[s]["display"] or 1e18) if offers else None
+        o["landed"] = disp(conn, o["landed_ils"], "ILS", ccy)
+    best_source = min((s for s in offers if offers[s]["orderable"]),
+                      key=lambda s: offers[s]["landed"] or 1e18, default=None)
 
     return templates.TemplateResponse(request, "minifig_detail.html", ctx(
         request, conn, auto_scan=_maybe_auto_scan(conn, fig_id),
@@ -1144,10 +1146,15 @@ def facts_api(request: Request, item_id: str):
 
         share = partout_mod.fig_shares(conn, "used", ccy).get(item_id)
         cheapest = None
-        offers = (cheapest_stock(conn, item_id, "used")
-                  or cheapest_stock(conn, item_id, "new"))
+        offers = {}
+        for condition in ("used", "new"):
+            offers = offers or believable_offers(
+                conn, item_id, current_value(conn, item_id, condition)[0], condition)
         if offers:
-            src, best = min(offers.items(), key=lambda kv: kv[1]["price"])
+            # Compared delivered and in one currency: eBay quotes dollars and
+            # BrickLink shekels, and the bare numbers made $100 beat ₪150.
+            src, best = min(offers.items(),
+                            key=lambda kv: kv[1]["landed_ils"] or 1e18)
             cheapest = {"source": src,
                         "price": disp(conn, best["price"], best["currency"], ccy)}
 
@@ -1184,6 +1191,101 @@ def facts_api(request: Request, item_id: str):
                          or (values["new"]["velocity"] or {}).get("sales"),
             "cheapest": cheapest,
             "phase": lifecycle.phase(row["year"], row["theme"])["phase"],
+        })
+    finally:
+        conn.close()
+
+
+@app.get("/check")
+def check_page(request: Request):
+    """Price check: every marketplace's offers for one item at delivered cost,
+    and a verdict on a price the visitor was quoted.
+
+    Client-rendered from /api/index and /api/sets/<id>/offers for the same
+    reason /compare is — the item is chosen at view time.
+    """
+    conn = get_conn()
+    try:
+        return templates.TemplateResponse(request, "check.html", ctx(request, conn))
+    finally:
+        conn.close()
+
+
+@app.get("/api/sets/{item_id}/offers")
+def offers_api(request: Request, item_id: str):
+    """What one item is worth and what it costs from each seller, delivered.
+
+    Shipping is kept apart from price and VAT so the page can redo the sums
+    for a different courier rate without asking the server.
+    """
+    conn = get_conn()
+    try:
+        ccy = display_ccy(request)
+        item_id = normalize_item_id(item_id)
+        row = dbq.get_item(conn, item_id)
+        if not row:
+            return JSONResponse({"error": "unknown item"}, status_code=404)
+        cfg = get_config()
+        kind = row["item_type"] or "S"
+
+        conditions = {}
+        for condition in ("new", "used"):
+            val, conf, ts = current_value(conn, item_id, condition)
+            offers, counts = all_offers(conn, item_id, condition, val, kind)
+            conditions[condition] = {
+                "value": disp(conn, val, "ILS", ccy),
+                # VAT on importing one at that value: the page needs it for
+                # the top of the estimated range in Israel.
+                "value_vat": disp(conn, import_vat(conn, val, "ILS"), "ILS", ccy)
+                             if val else None,
+                "confidence": conf, "as_of": ts,
+                "velocity": velocity_mod.velocity(conn, item_id, condition),
+                "counts": counts,
+                "offers": [{
+                    "source": o["source"], "country": o["country"],
+                    "imported": o["imported"],
+                    "orderable": o["orderable"],
+                    "price": round(disp(conn, o["price"], o["currency"], ccy), 2),
+                    "vat": round(disp(conn, import_vat(conn, o["price"], o["currency"]),
+                                      o["currency"], ccy), 2) if o["imported"] else 0,
+                    "native": o["price"], "native_ccy": o["currency"],
+                    "description": o["description"], "as_of": o["scraped_at"],
+                } for o in offers],
+            }
+        def both_values(other_id):
+            return {cond: disp(conn, current_value(conn, other_id, cond)[0],
+                               "ILS", ccy) for cond in ("new", "used")}
+
+        # A set's figures and a figure's sets, each with its own value, so the
+        # page can show what share of the set the figures carry.
+        figs, in_sets = [], []
+        if kind == "M":
+            in_sets = [{"id": s["set_id"], "name": s["name"] or "",
+                        "year": s["year"], "qty": s["qty"] or 1,
+                        **both_values(s["set_id"])}
+                       for s in dbq.sets_containing_fig(conn, item_id)]
+        else:
+            for f in dbq.get_set_minifigs(conn, item_id):
+                known = dbq.get_item(conn, f["fig_id"])
+                figs.append({"id": f["fig_id"], "qty": f["qty"] or 1,
+                             "name": f["fig_name"] or (known["name"] if known else ""),
+                             **both_values(f["fig_id"])})
+
+        return JSONResponse({
+            "id": item_id, "name": row["name"], "theme": row["theme"],
+            "year": row["year"], "item_type": kind, "currency": ccy,
+            "figs": figs, "in_sets": in_sets,
+            "retail_native": row["retail_price"],
+            "retail_ccy": row["retail_currency"] or "USD",
+            "conditions": conditions,
+            "links": {s: source_url(s, item_id, kind)
+                      for s in ("bricklink", "ebay", "brickowl")},
+            # One unit of each currency in the display currency, for a price
+            # typed in dollars.
+            "rates": {c: disp(conn, 1.0, c, ccy) for c in SUPPORTED_CURRENCIES},
+            "import": {"vat_pct": cfg.import_vat_pct,
+                       "vat_exempt_usd": cfg.import_vat_exempt_usd,
+                       "shipping_usd": shipping_usd(kind)},
         })
     finally:
         conn.close()
