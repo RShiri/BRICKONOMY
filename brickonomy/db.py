@@ -603,7 +603,8 @@ def figs_in_owned_sets(conn, fig_id=None):
         f"""SELECT sm.fig_id AS item_id,
                    COALESCE(i.name, MAX(sm.fig_name)) AS name,
                    SUM(sm.qty * p.owned) AS qty,
-                   GROUP_CONCAT(sm.set_id, ', ') AS set_ids
+                   GROUP_CONCAT(sm.set_id, ', ') AS set_ids,
+                   MAX(COALESCE(p.condition, 'new') = 'used') AS used
             FROM set_minifigs sm
             JOIN portfolio p ON p.item_id = sm.set_id AND p.owned > 0
             LEFT JOIN items i ON i.item_id = sm.fig_id

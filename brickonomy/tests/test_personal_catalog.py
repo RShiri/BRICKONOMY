@@ -159,7 +159,7 @@ class TestFiguresOfASet:
         client, path = site
         add(client, item_id="76031")
         html = client.get("/portfolio").text
-        assert "3 more inside your sets" in html
+        assert "3 inside my sets" in html
         from brickonomy.web import app as app_mod
         c = dbq.connect(db_path=path)
         assert [r["item_id"] for r in dbq.get_portfolio(c)] == ["76031"]

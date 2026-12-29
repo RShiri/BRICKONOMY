@@ -132,7 +132,15 @@ def payloads(conn, ccy=None):
         """SELECT p.item_id, p.wanted, i.name, i.item_type FROM portfolio p
            JOIN items i ON i.item_id = p.item_id WHERE p.wanted > 0
            ORDER BY p.item_id""")]
-    base = {"currency": ccy, "as_of": datetime.now(timezone.utc).date().isoformat()}
+    # Already part of what the sets are worth, so kept apart from the items.
+    in_sets = []
+    for f in dbq.figs_in_owned_sets(conn):
+        value = disp(conn, current_value(conn, f["item_id"], "used" if f["used"] else "new")[0],
+                     "ILS", ccy)
+        in_sets.append({"id": f["item_id"], "type": "M", "name": f["name"], "qty": f["qty"],
+                        "sets": f["set_ids"], "value": round(value, 2) if value else None})
+    in_sets.sort(key=lambda f: f["value"] or 0, reverse=True)
+    base = {"currency": ccy, "in_sets": in_sets, "as_of": datetime.now(timezone.utc).date().isoformat()}
     return ({**base, "items": items, "wanted": wanted},
             {**base, "items": [{k: v for k, v in i.items() if k not in OWNER_ONLY}
                                for i in items]})

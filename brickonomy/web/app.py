@@ -1443,9 +1443,14 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
         figs.sort(key=lambda e: (e["value"] or 0) * e["qty"], reverse=True)
         editing = next((e for e in entries if e["item_id"] == edit), None)
 
-        # Figures that came with the sets. Listed for completeness, with no
-        # value of their own: it is already inside the price of the set.
+        # Figures that came with the sets. Their value is shown but not added
+        # up: it is already inside the price of the set.
         in_sets = [dict(r) for r in dbq.figs_in_owned_sets(conn)]
+        for f in in_sets:
+            f["condition"] = "used" if f["used"] else "new"
+            f["value"] = disp(conn, current_value(conn, f["item_id"], f["condition"])[0],
+                              "ILS", ccy)
+        in_sets.sort(key=lambda f: f["value"] or 0, reverse=True)
 
         # Wishlist: items marked "wanted" (the BrickEconomy CSV carries these).
         wishlist, wish_total = [], 0.0

@@ -37,8 +37,7 @@
 .wishacts .btn-ghost { padding: 4px 10px; white-space: nowrap; }
 
 .insets { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
-.insets > summary { cursor: pointer; font-weight: 600; }
-.insets > summary .soft { color: var(--muted); font-weight: 400; }
+.insets h4 .soft { color: var(--muted); font-weight: 400; }
 .insets > .figgrid, .insets > form { margin-top: 12px; }
 .figpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 4px 14px; }
 .figpick label { display: flex; gap: 8px; align-items: center; min-height: 40px; cursor: pointer; }
