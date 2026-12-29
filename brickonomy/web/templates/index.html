@@ -41,7 +41,7 @@
   </div>
   <div class="tile">
     <div class="label-row"><div class="label">Last scan</div><span class="tile-ico">{{ m.icon('clock', 16) }}</span></div>
-    <div class="value" style="font-size:18px">{{ last_scan[:16].replace('T', ' ') if last_scan else 'never' }}</div>
+    <div class="value" style="font-size:18px">{{ (last_scan[:7] if static_mode else last_scan[:16].replace('T', ' ')) if last_scan else 'never' }}</div>
     <div class="delta">
       {% if job.running %}<span class="dot" style="background:var(--warn)"></span> scan running…
       {% else %}<span class="dot" style="background:var(--good)"></span> idle{% endif %}
@@ -147,7 +147,7 @@
     <div style="color:var(--ink-2)">
       Static export of the BRICKO database, published to GitHub Pages.
       Values are BrickLink’s six-month sold average as of the last scan
-      {% if last_scan %}(last scan {{ last_scan[:16].replace('T', ' ') }}){% endif %}.
+      {% if last_scan %}(last scan {{ last_scan[:7] if static_mode else last_scan[:16].replace('T', ' ') }}){% endif %}.
       To update: <code>python -m brickonomy.refresh</code> →
       <code>python -m brickonomy.export</code> → push.
     </div>

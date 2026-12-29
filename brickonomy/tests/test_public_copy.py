@@ -32,6 +32,28 @@ def test_the_copy_keeps_prices_and_drops_the_portfolio(seeded_db, tmp_path):
         assert c.execute("SELECT COUNT(*) FROM portfolio").fetchone()[0] == 1
 
 
+def test_the_copy_hides_what_the_nightly_scan_covers(seeded_db, tmp_path):
+    """Owned sets are scanned every night, so timing must not single them out."""
+    with closing(sqlite3.connect(seeded_db)) as c:
+        c.execute("DELETE FROM price_snapshots")
+        owned = c.execute("SELECT item_id FROM portfolio").fetchone()[0]
+        def scan(item, at):
+            c.execute("""INSERT INTO price_snapshots (item_id, source, condition, kind,
+                         currency, market_price, scraped_at)
+                         VALUES (?, 'blended', 'new', 'market', 'ILS', 5, ?)""", (item, at))
+        for day in range(1, 9):
+            scan(owned, f"2026-08-{day:02}T01:00:00")
+        scan("A1", "2026-08-05T03:00:00")
+        scan("A2", "2026-08-06T03:00:00")
+        scan(owned, "2026-09-02T01:00:00")
+        c.commit()
+    dest = tmp_path / "public.db"
+    write_public_copy(seeded_db, dest)
+    with closing(sqlite3.connect(dest)) as c:
+        rows = c.execute("SELECT item_id, scraped_at FROM price_snapshots ORDER BY id").fetchall()
+    assert rows == sorted((i, "2026-08-01T00:00:00") for i in (owned, "A1", "A2"))
+
+
 def test_the_committed_database_has_no_portfolio():
     if not PUBLIC_DB.exists():
         pytest.skip("no committed database")
