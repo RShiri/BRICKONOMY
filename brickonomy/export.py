@@ -50,7 +50,7 @@ def save_portfolio(client, out, save, log):
     Never in the clear: a public Pages site would otherwise hand every visitor
     the list of what is owned and what was paid for it.
     """
-    from . import lockbox
+    from . import cloud, lockbox
     from .web import app as webapp
 
     # An export writes over the last one without clearing it, so a history
@@ -70,6 +70,11 @@ def save_portfolio(client, out, save, log):
         return 0
 
     password = lockbox.get_password()
+    if not password and cloud.configured():
+        # A sign-in page with no holdings in it: they are read from private
+        # storage by whoever signs in.
+        webapp.STATIC_DEPTH = 0
+        return int(save("/portfolio/online", "portfolio.html"))
     if not password:
         # A stub, not nothing: every page's nav links to portfolio.html, and a
         # missing file would be a dead link on the whole site.

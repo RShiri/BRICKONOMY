@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Portfolio · BRICKO{% endblock %}
+{% block content %}
+{# No holdings are in this file. online.js reads them from private storage once
+   someone signs in, or shows the guest version for the token in the link. #}
+<link rel="stylesheet" href="{{ u('/static/collection.css') }}?v={{ asset_v }}">
+<div class="hero">
+  <h1 id="onTitle">My collection</h1>
+  <p class="sub" id="onSub">Private. Sign in to see it.</p>
+</div>
+<div id="onApp" data-url="{{ sb_url }}" data-key="{{ sb_key }}">
+  <noscript><div class="card">This page needs JavaScript.</div></noscript>
+  <div class="notice" id="onMsg" role="status" hidden></div>
+  <div class="card onlogin" id="onLogin" hidden>
+    <h3>Sign in</h3>
+    <form id="onForm">
+      <label>Email <input class="inp" type="email" name="email" required autocomplete="username"></label>
+      <label>Password <input class="inp" type="password" name="password" required autocomplete="current-password"></label>
+      <label class="oncheck"><input type="checkbox" name="stay"> Stay signed in on this device</label>
+      <button class="btn-primary" type="submit">Sign in</button>
+    </form>
+  </div>
+  <div id="onView" hidden>
+    <div class="card" id="onShare" hidden>
+      <h3>Show to others</h3>
+      <p id="onShareText" style="margin-top:0"></p>
+      <div class="searchrow">
+        <input class="inp" id="onLink" readonly aria-label="Link to share" hidden>
+        <button class="btn-primary" type="button" id="onCopy" hidden>Copy link</button>
+        <button class="btn-primary" type="button" id="onStart" hidden>Create a link</button>
+        <button class="btn-ghost btn-danger" type="button" id="onStop" hidden>Stop showing</button>
+        <button class="btn-ghost" type="button" id="onOut">Sign out</button>
+      </div>
+    </div>
+    <div class="tiles" id="onSums"></div>
+    <div class="card">
+      <h3>Items</h3>
+      <div class="searchrow" style="margin-bottom:12px">
+        <input class="inp" type="search" id="onFilter" placeholder="Filter by name, number or theme" aria-label="Filter items">
+        <div class="toggle" id="onKind" role="group" aria-label="Show">
+          <button type="button" class="chip on" data-kind="" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-kind="S" aria-pressed="false">Sets</button>
+          <button type="button" class="chip" data-kind="M" aria-pressed="false">Minifigures</button>
+        </div>
+      </div>
+      <div class="figgrid ongrid" id="onGrid"></div>
+      <p class="soft" id="onNone" hidden>Nothing matches that filter.</p>
+    </div>
+    <div class="card" id="onWanted" hidden><h3>Wishlist</h3><ul id="onWantedList"></ul></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ u('/static/online.js') }}?v={{ asset_v }}" defer></script>{% endblock %}

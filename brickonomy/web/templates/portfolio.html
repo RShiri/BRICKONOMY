@@ -303,6 +303,27 @@
   {% endif %}
 </div>
 
+{% if cloud_on %}
+<div class="card" id="online">
+  <h3>Online portfolio</h3>
+  {% if online %}<div class="notice" role="status">{{ online }}</div>{% endif %}
+  {% if cloud_session %}
+  <p style="margin-top:0">Signed in as {{ cloud_session.email }}. {% if cloud_session.synced_at %}Last updated {{ cloud_session.synced_at|replace('T', ' ') }}.{% endif %}
+    It also updates after each nightly scan. Sharing is turned on and off on the online page.</p>
+  <form method="post" class="searchrow">
+    <button class="btn-primary" formaction="/portfolio/online/update">Update now</button>
+    <button class="btn-ghost" formaction="/portfolio/online/disconnect">Disconnect this computer</button>
+  </form>
+  {% else %}
+  <p style="margin-top:0">Sign in to keep a private copy you can open from any device. The password is not saved here.</p>
+  <form method="post" action="/portfolio/online/connect" class="searchrow">
+    <input class="inp" type="email" name="email" required placeholder="Email" aria-label="Email" autocomplete="username">
+    <input class="inp" type="password" name="password" required placeholder="Password" aria-label="Password" autocomplete="current-password">
+    <button class="btn-primary" type="submit">Sign in and upload</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
 {% if not static_mode %}
 <script src="{{ u('/static/collection.js') }}?v={{ asset_v }}" defer></script>
 {% endif %}

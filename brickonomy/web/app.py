@@ -18,6 +18,7 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from .. import cloud
 from .. import db as dbq
 from .. import lockbox
 from ..analytics import forecast as forecast_mod
@@ -183,7 +184,7 @@ def asset_version():
     ships and nobody who has already visited ever sees it.
     """
     stamp = 0
-    for name in ("style.css", "app.js", "towers.js", "check.js", "collection.css", "collection.js"):
+    for name in ("style.css", "app.js", "towers.js", "check.js", "collection.css", "collection.js", "online.js"):
         try:
             stamp = max(stamp, int((BASE_DIR / "static" / name).stat().st_mtime))
         except OSError:
@@ -1349,7 +1350,8 @@ def _holdings_sum(entries):
 @app.get("/portfolio")
 def portfolio_page(request: Request, edit: str = None, imported: int = None,
                    skipped: int = None, removed: int = None,
-                   added: str = "", unknown: str = "", mixed: bool = False):
+                   added: str = "", unknown: str = "", mixed: bool = False,
+                   online: str = ""):
     conn = get_conn()
     try:
         ccy = display_ccy(request)
@@ -1434,9 +1436,55 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
             figs_sum=_holdings_sum(figs),
             added=dbq.get_item(conn, added) if added else None,
             unknown=unknown, mixed=mixed,
+            online=online, cloud_on=cloud.configured() and not STATIC_MODE,
+            cloud_session=None if STATIC_MODE else cloud.session(),
             imported=imported, skipped=skipped, removed=removed,
             wishlist=wishlist, wish_total=wish_total,
         ))
+    finally:
+        conn.close()
+
+
+@app.get("/portfolio/online")
+def portfolio_online(request: Request):
+    """The published portfolio page: a sign-in, or a guest's view of a shared
+    link. Holds no collection data itself."""
+    conn = get_conn()
+    try:
+        cfg = get_config()
+        return templates.TemplateResponse(request, "portfolio_online.html", ctx(
+            request, conn, sb_url=cfg.supabase_url.rstrip("/"),
+            sb_key=cfg.supabase_key))
+    finally:
+        conn.close()
+
+
+def _same_site(request: Request) -> bool:
+    """Whether a form was sent from this app. Any site open in the browser can
+    post to localhost, and these forms send the collection somewhere."""
+    origin = request.headers.get("origin") or ""
+    return origin.split("://")[-1] == request.headers.get("host")
+
+
+@app.post("/portfolio/online/{action}")
+def portfolio_online_action(request: Request, action: str,
+                            email: str = Form(""), password: str = Form("")):
+    if not _same_site(request):
+        return Response("Refused: this form was not sent from this app.", 403)
+    conn = get_conn()
+    try:
+        done = ""
+        if action == "connect":
+            cloud.sign_in(email.strip(), password)
+        if action in ("connect", "update"):
+            done = f"Online portfolio updated, {cloud.push(conn)} items."
+        elif action == "disconnect":
+            cloud.sign_out()
+            done = "This computer no longer updates the online portfolio."
+        return RedirectResponse(f"/portfolio?online={quote(done)}#online", status_code=303)
+    except cloud.CloudError as exc:
+        return RedirectResponse(f"/portfolio?online={quote(str(exc))}#online",
+                                status_code=303)
     finally:
         conn.close()
 

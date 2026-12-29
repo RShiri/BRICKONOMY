@@ -62,6 +62,10 @@ if %RC%==3 (
 ) else (
   echo Finished %DATE% %TIME% with exit code %RC% >> "%LOGFILE%"
 )
+REM Refresh the private online portfolio, if one is set up. Its own failure is
+REM logged and does not change the scan's exit code.
+".venv\Scripts\python.exe" -m brickonomy.cloud >> "%LOGFILE%" 2>&1
+
 REM No "Finished" line at all means this script was killed rather than that
 REM the scan failed. Exit code -1073741510 (0xC000013A) on the task is
 REM STATUS_CONTROL_C_EXIT: a Ctrl+C reached the console this task shares.

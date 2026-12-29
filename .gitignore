@@ -42,3 +42,7 @@ my-collection-*.csv
 BrickEconomy-Sets*.csv
 portfolio.csv
 *.db.tmp
+
+# Sign-in of this computer to the online portfolio.
+cloud_session.json
+cloud_session.tmp
