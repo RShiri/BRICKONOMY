@@ -38,6 +38,7 @@ one, so it can never happen by forgetting a password. See lockbox.py.
 import argparse
 import json
 import shutil
+import tempfile
 from datetime import datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -119,26 +120,39 @@ def save_portfolio(client, out, save, log):
 def export(out_dir: str, ccy: str = "ILS", quiet: bool = False):
     from starlette.testclient import TestClient
 
-    from . import db as dbq
+    from . import db as dbq, lockbox
     from .config import get_config
+    from .publicdb import write_public_copy
     from .web import app as webapp
 
     # static_url() and ctx() read these module globals at call time, so
     # flipping them here switches the whole app into static-export mode.
     prev = (webapp.STATIC_MODE, webapp.STATIC_DEPTH, get_config().display_currency,
             webapp.STATIC_PAGED_IDS)
+    full_db = get_config().db_path
     webapp.STATIC_MODE = True
     get_config().display_currency = ccy
     try:
-        return _crawl(webapp, out_dir, quiet)
+        if lockbox.publish_in_the_clear():
+            return _crawl(webapp, out_dir, quiet, full_db)
+        # The pages are built from the public copy, as price history alone
+        # shows which sets are scanned the most: the owned ones.
+        with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+            dbq.connect(full_db).close()      # brings an old file up to date
+            get_config().db_path = str(Path(tmp) / "public.db")
+            write_public_copy(full_db, get_config().db_path)
+            return _crawl(webapp, out_dir, quiet, full_db)
     finally:
+        get_config().db_path = full_db
         webapp.STATIC_MODE, webapp.STATIC_DEPTH = prev[0], prev[1]
         get_config().display_currency = prev[2]
         webapp.STATIC_PAGED_IDS = prev[3]
 
 
-def _crawl(webapp, out_dir: str, quiet: bool):
+def _crawl(webapp, out_dir: str, quiet: bool, full_db: str):
     from starlette.testclient import TestClient
+
+    from .config import get_config
 
     from . import db as dbq, lockbox
 
@@ -196,7 +210,12 @@ def _crawl(webapp, out_dir: str, quiet: bool):
     n_pages += save("/themes", "themes.html")
     n_pages += save("/deals", "deals.html")
     n_pages += save("/partout", "partout.html")
-    n_pages += save_portfolio(client, out, save, log)
+    # The one page that needs the collection; it is encrypted or left out.
+    public_db, get_config().db_path = get_config().db_path, full_db
+    try:
+        n_pages += save_portfolio(client, out, save, log)
+    finally:
+        get_config().db_path = public_db
     n_pages += save("/set", "set.html")          # client-rendered catalog page
     for theme in themes:
         n_pages += save(f"/sets?theme={theme}", f"sets/theme-{webapp.slugify(theme)}.html")

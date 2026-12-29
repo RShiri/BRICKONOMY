@@ -6,6 +6,12 @@ This repository is public, so data/brickonomy.db is too. The portfolio table
 says what is owned and what was paid for it; scanned prices are all the other
 readers of that file need. VACUUM matters: DELETE alone leaves the old rows
 readable in the file's free pages.
+
+The scan times give the collection away too: the nightly scan starts with what
+is owned, so owned sets have the most scan days and the newest prices. The copy
+therefore keeps one price an item a month, dated to the month alone, and leaves
+out months in which mostly the collection was scanned, except for other items'
+only prices.
 """
 import argparse
 import os
@@ -17,6 +23,59 @@ from .compat import REPO_ROOT
 from .config import get_config
 
 PUBLIC_DB = REPO_ROOT / "data" / "brickonomy.db"
+
+
+def hide_scan_pattern(conn) -> None:
+    """Take out what the timing of scans says about the collection.
+
+    Call it while the portfolio is still there: it decides which months go.
+    """
+    conn.execute("""CREATE TEMP TABLE held AS
+        SELECT item_id FROM portfolio WHERE owned > 0 OR wanted > 0
+        UNION
+        SELECT m.fig_id FROM set_minifigs m JOIN portfolio p
+            ON p.item_id = m.set_id WHERE p.owned > 0 OR p.wanted > 0""")
+    # Only once there are other months to show; a small new database is all
+    # collection, and would publish nothing.
+    months = conn.execute("""
+        SELECT substr(scraped_at, 1, 7) month, COUNT(DISTINCT item_id) items,
+               COUNT(DISTINCT CASE WHEN item_id IN (SELECT item_id FROM held)
+                                   THEN item_id END) held
+        FROM price_snapshots GROUP BY month""").fetchall()
+    telling = [m for m, items, held in months if held * 2 > items]
+    if len(telling) < len(months):
+        # An item outside the collection keeps its price if it has no other.
+        marks = ", ".join("?" * len(telling))
+        conn.execute(f"""DELETE FROM price_snapshots
+            WHERE substr(scraped_at, 1, 7) IN ({marks})
+              AND (item_id IN (SELECT item_id FROM held) OR item_id IN (
+                   SELECT item_id FROM price_snapshots
+                   WHERE substr(scraped_at, 1, 7) NOT IN ({marks})))""", telling * 2)
+    conn.execute("""DELETE FROM price_snapshots WHERE id NOT IN (
+        SELECT id FROM (SELECT id, ROW_NUMBER() OVER (
+            PARTITION BY item_id, source, condition, kind, substr(scraped_at, 1, 7)
+            ORDER BY scraped_at DESC, id DESC) n FROM price_snapshots) WHERE n = 1)""")
+    # Row ids follow the order of scanning, so they are dealt out again.
+    cols = ", ".join(r[1] for r in conn.execute("PRAGMA table_info(price_snapshots)")
+                     if r[1] != "id")
+    conn.execute(f"""CREATE TEMP TABLE kept AS SELECT {cols} FROM price_snapshots
+                     ORDER BY substr(scraped_at, 1, 7), item_id, source, condition, kind""")
+    conn.execute("DELETE FROM price_snapshots")
+    conn.execute(f"INSERT INTO price_snapshots ({cols}) SELECT {cols} FROM kept ORDER BY rowid")
+    for table, col in (("price_snapshots", "scraped_at"), ("part_out", "scraped_at"),
+                       ("set_parts", "updated_at"), ("set_minifigs", "updated_at"),
+                       ("items", "created_at"), ("items", "updated_at")):
+        conn.execute(f"""UPDATE {table} SET {col} = substr({col}, 1, 7) || '-01T00:00:00'
+                         WHERE {col} IS NOT NULL""")
+    # Freshly fetched parts and figures of an owned set would say it as well.
+    newest = conn.execute("SELECT MAX(scraped_at) FROM price_snapshots").fetchone()[0]
+    if newest:
+        for table, col in (("part_out", "scraped_at"), ("set_parts", "updated_at"),
+                           ("set_minifigs", "updated_at"), ("items", "created_at"),
+                           ("items", "updated_at")):
+            conn.execute(f"UPDATE {table} SET {col} = MIN({col}, ?)", (newest,))
+    conn.execute("DROP TABLE held")
+    conn.execute("DROP TABLE kept")
 
 
 def write_public_copy(src, dest) -> int:
@@ -35,6 +94,7 @@ def write_public_copy(src, dest) -> int:
                 closing(sqlite3.connect(tmp)) as b:
             a.backup(b)
             b.execute("PRAGMA journal_mode=DELETE")
+            hide_scan_pattern(b)
             removed = b.execute("DELETE FROM portfolio").rowcount
             b.commit()
             b.execute("VACUUM")
