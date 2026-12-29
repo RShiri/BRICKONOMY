@@ -6,14 +6,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>sh0933 Dum-E - Black Mechanical Arm · BRICKO</title>
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0d10'/%3E%3Crect x='7' y='13' width='18' height='11' fill='%23d7ff3a'/%3E%3Crect x='10' y='9' width='5' height='5' fill='%23d7ff3a'/%3E%3Crect x='17' y='9' width='5' height='5' fill='%23d7ff3a'/%3E%3C/svg%3E">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+  if (t !== "light" && t !== "dark")
+    t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1788529944">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
+<link rel="stylesheet" href="../static/style.css?v=1798504366">
 <link rel="manifest" href="../static/manifest.webmanifest">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#ffcf00" id="themeColor">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,14 +39,9 @@
   <span class="headertitle"></span>
   <a class="logo" href="../index.html">
     <svg width="28" height="22" viewBox="0 0 26 20" aria-hidden="true">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#d7ff3a"/><stop offset="1" stop-color="#d7ff3a"/>
-      </linearGradient></defs>
-      <rect x="4"  y="0" width="7" height="4" fill="url(#lg)"/>
-      <rect x="15" y="0" width="7" height="4" fill="url(#lg)"/>
-      <rect x="0" y="4" width="26" height="16" fill="url(#lg)"/>
+      <path d="M4 0h7v4h4V0h7v4h4v16H0V4h4z" fill="var(--logo)"/>
     </svg>
-    BRICK<b>O</b>
+    <span>BRICK<b>O</b></span>
   </a>
   <nav class="tabs">
     
@@ -45,6 +50,7 @@
     <a href="../minifigs.html" class="">Minifigs</a>
     <a href="../themes.html" class="">Themes</a>
     <a href="../compare.html" class="">Compare</a>
+    <a href="../check.html" class="">Price check</a>
     <a href="../deals.html" class="">Deals</a>
     <a href="../partout.html" class="">Part-out</a>
     <a href="../portfolio.html" class="">Portfolio</a>
@@ -56,12 +62,16 @@
           aria-controls="siteSearchRow" aria-label="Search sets and minifigs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></button>
   <div class="sitesearch" id="siteSearchRow">
     <input class="inp" id="siteSearch" type="search" autocomplete="off"
-           placeholder="Search sets &amp; minifigs…" aria-label="Search the catalog">
+           placeholder="Find a set or minifigure" aria-label="Search the catalog">
     <div class="sresults" id="siteSearchResults" hidden></div>
   </div>
   
-  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">📄 snapshot · ILS</span>
+  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">Prices in ILS</span>
   
+  <button class="themebtn" type="button" id="themeToggle" aria-label="Switch between light and dark">
+    <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+    <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>
+  </button>
   
   <div class="refreshctl">
   
@@ -73,55 +83,59 @@
 
 
 
-<div class="sethead">
-  <figure class="setimg" style="margin:0;width:220px;min-height:220px">
-    <img src="https://img.bricklink.com/ItemImage/MN/0/sh0933.png" alt="Dum-E - Black Mechanical Arm"
-         onerror="this.parentElement.innerHTML='<div style=&quot;color:var(--muted);text-align:center&quot;>image unavailable<br>(sh0933)</div>'">
-  </figure>
-  <div style="flex:1;min-width:280px">
-    <div class="eyebrow">Minifigure · Super Heroes Marvel</div>
-    <h1 style="font-size:26px">Dum-E - Black Mechanical Arm <span style="color:var(--muted);font-weight:400">· sh0933</span></h1>
-    <p class="sub" style="margin-bottom:6px">
-      First appeared 2023 · 
-      appears in 1 set(s)
-    </p>
-    <div class="facts sourcelinks" style="margin-bottom:8px">
-      <a class="chip" href="https://www.bricklink.com/v2/catalog/catalogitem.page?M=sh0933#T=P" target="_blank" rel="noopener"
-         title="BrickLink catalog entry and price guide — where the headline value comes from">🔗 BrickLink ↗</a>
-      <a class="chip" href="https://www.brickowl.com/search/catalog?query=sh0933" target="_blank" rel="noopener"
-         title="Search BrickOwl for this figure">🔗 BrickOwl ↗</a>
-      <a class="chip" href="https://www.ebay.com/sch/i.html?_nkw=lego+sh0933&amp;LH_BIN=1" target="_blank" rel="noopener"
-         title="Buy-it-now listings for this figure on eBay">🔗 eBay ↗</a>
+
+
+
+
+<div class="hero">
+  <div class="sethead fighead">
+    <div class="hero-text">
+      <h1>Dum-E - Black Mechanical Arm</h1>
+      <p class="sub">Minifigure sh0933, Super Heroes Marvel, 2023.
+        Comes in 1 set we know of.</p>
     </div>
-    <div class="facts">
-      <span class="chip">🧍 minifigure</span>
-      <span class="chip">📦 1 sets</span>
-      <span class="chip">● HIGH</span>
+    <figure class="setimg">
+      <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/sh0933.png" alt="Dum-E - Black Mechanical Arm"
+           onerror="this.parentElement.innerHTML='No photo of sh0933'">
+    </figure>
+    
+    <div class="towers answer" style="--plates:51.050000000000004">
+      
+      <div class="tw-col lead">
+        <b class="tw-price">₪6.55</b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-price"></i><span class="tw-seg k-price"><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>New, average abroad</b></span>
+      </div>
+      
+      <div class="tw-col lead">
+        <b class="tw-price">₪10.21</b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-used"></i><span class="tw-seg k-used"><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>Used, average abroad</b></span>
+      </div>
+      
     </div>
+    
   </div>
 </div>
+<p class="brickkey">One brick is ₪0.60, one flat plate is ₪0.20. <b>Few sales stand behind the used price, so take it as a guess.</b></p>
 
-<div class="tiles" style="margin-top:16px">
-  <div class="tile">
-    <div class="label">Value — new</div>
-    <div class="value">₪6.47</div>
-    <div class="delta"><span class="delta down">▼ 16.4%</span> last 30 days</div>
+<div class="aboutset">
+  <div class="facts">
+    <span class="chip"><span class="delta up">▲ 0.0%</span>&nbsp;in 30 days</span>
+    
+    <span class="chip" title="80% of the BrickLink average">Good buy under ₪5.24</span>
+    <span class="chip">High confidence</span>
   </div>
-  <div class="tile">
-    <div class="label">Value — used</div>
-    <div class="value">₪10.21</div>
-    <div class="delta"><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">◐ LOW</span></div>
+  <div class="facts sourcelinks">
+    <span>Look it up on</span>
+    <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?M=sh0933#T=P" target="_blank" rel="noopener"
+       title="BrickLink catalog entry and price guide — where the headline value comes from">BrickLink</a>
+    <a href="https://www.brickowl.com/search/catalog?query=sh0933" target="_blank" rel="noopener"
+       title="Search BrickOwl for this figure">BrickOwl</a>
+    <a href="https://www.ebay.com/sch/i.html?_nkw=lego+sh0933&amp;LH_BIN=1" target="_blank" rel="noopener"
+       title="Buy-it-now listings for this figure on eBay">eBay</a>
   </div>
-  <div class="tile">
-    <div class="label">Growth / yr</div>
-    <div class="value">—</div>
-    <div class="delta">annualized</div>
-  </div>
-  <div class="tile">
-    <div class="label">Buy target</div>
-    <div class="value">₪5.18</div>
-    <div class="delta">80% of the BrickLink average</div>
-  </div>
+  
 </div>
 
 <div class="card">
@@ -143,8 +157,8 @@
     
       
       
-      <div class="best">
-        <span class="tag">Best deal</span>
+      <div class="offer">
+        <span class="soft" style="font-size:11px">Reference only: does not sell to Israel</span>
         <div><span class="dot" style="background:var(--s2)"></span> <b><a href="https://www.bricklink.com/v2/catalog/catalogitem.page?M=sh0933#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a></b></div>
         <div class="price">₪5.03</div>
         <div class="meta">₪5.03 native<br>“Never assembled”</div>
@@ -155,11 +169,11 @@
     
       
       
-      <div class="offer">
-        
+      <div class="best">
+        <span class="tag">Best deal</span>
         <div><span class="dot" style="background:var(--s4)"></span> <b><a href="https://www.brickowl.com/search/catalog?query=sh0933" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickOwl ↗</a></b></div>
-        <div class="price">₪5.77</div>
-        <div class="meta">₪5.77 native<br>“New LEGO Dum-E with Black Mechanical Arm Minifigure 2 ILS 5.77 ILS 25.10 Ukrainian_bricks (951) Shipping ILS 1”</div>
+        <div class="price">₪5.75</div>
+        <div class="meta">₪5.75 native<br>“New LEGO Dum-E with Black Mechanical Arm Minifigure 2 ILS 5.75 ILS 25.02 Ukrainian_bricks (950) Shipping ILS 1”</div>
       </div>
       
     
@@ -181,7 +195,7 @@
         <td>Super Heroes Marvel</td>
         <td class="num">2023</td>
         <td class="num">1</td>
-        <td class="num">₪1,535</td>
+        <td class="num">₪1,531</td>
       </tr>
       
     </table>
@@ -198,9 +212,9 @@
       <tr>
         <td style="white-space:nowrap"><span class="dot" style="background:var(--s2)"></span>
             <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?M=sh0933#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a></td>
-        <td class="num">₪6.37</td>
-        <td class="num">₪5.72</td>
-        <td><span class="chip">● HIGH</span></td>
+        <td class="num">₪6.39</td>
+        <td class="num">₪5.95</td>
+        <td><span class="chip">High confidence</span></td>
       </tr>
       
       
@@ -216,9 +230,9 @@
       <tr>
         <td style="white-space:nowrap"><span class="dot" style="background:var(--s4)"></span>
             <a href="https://www.brickowl.com/search/catalog?query=sh0933" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickOwl ↗</a></td>
-        <td class="num">₪5.80</td>
+        <td class="num">₪5.78</td>
         <td class="num">₪7.97</td>
-        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">◐ LOW</span></td>
+        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">Low confidence</span></td>
       </tr>
       
     </table>
@@ -246,6 +260,7 @@
 </nav>
 <div class="dock-scrim" id="dockScrim" hidden></div>
 <div class="dock-panel" id="dockMorePanel" hidden role="menu" aria-label="More">
+  <a role="menuitem" href="../check.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="0"/><path d="M3 10h18"/><path d="M16 14.5h2.5"/></svg><span>Price check</span></a>
   <a role="menuitem" href="../minifigs.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M6 21v-6a6 6 0 0112 0v6"/></svg><span>Minifigs</span></a>
   <a role="menuitem" href="../themes.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4h7v7H4V4zM13 4h7v7h-7V4zM4 13h7v7H4v-7zM13 13h7v7h-7v-7z"/></svg><span>Themes</span></a>
   <a role="menuitem" href="../compare.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M8 3v18M16 3v18M4 8h4M4 16h4M16 8h4M16 16h4"/></svg><span>Compare</span></a>
@@ -258,7 +273,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
+<script src="../static/towers.js?v=1798504366"></script>
 
-<script src="../static/app.js?v=1788529944"></script>
+<script src="../static/app.js?v=1798504366"></script>
 </body>
 </html>

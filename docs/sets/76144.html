@@ -6,14 +6,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>76144 Hulk Helicopter Drop · BRICKO</title>
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0d10'/%3E%3Crect x='7' y='13' width='18' height='11' fill='%23d7ff3a'/%3E%3Crect x='10' y='9' width='5' height='5' fill='%23d7ff3a'/%3E%3Crect x='17' y='9' width='5' height='5' fill='%23d7ff3a'/%3E%3C/svg%3E">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+  if (t !== "light" && t !== "dark")
+    t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1788529944">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
+<link rel="stylesheet" href="../static/style.css?v=1798504366">
 <link rel="manifest" href="../static/manifest.webmanifest">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#ffcf00" id="themeColor">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,14 +39,9 @@
   <span class="headertitle">Set detail</span>
   <a class="logo" href="../index.html">
     <svg width="28" height="22" viewBox="0 0 26 20" aria-hidden="true">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#d7ff3a"/><stop offset="1" stop-color="#d7ff3a"/>
-      </linearGradient></defs>
-      <rect x="4"  y="0" width="7" height="4" fill="url(#lg)"/>
-      <rect x="15" y="0" width="7" height="4" fill="url(#lg)"/>
-      <rect x="0" y="4" width="26" height="16" fill="url(#lg)"/>
+      <path d="M4 0h7v4h4V0h7v4h4v16H0V4h4z" fill="var(--logo)"/>
     </svg>
-    BRICK<b>O</b>
+    <span>BRICK<b>O</b></span>
   </a>
   <nav class="tabs">
     
@@ -45,6 +50,7 @@
     <a href="../minifigs.html" class="">Minifigs</a>
     <a href="../themes.html" class="">Themes</a>
     <a href="../compare.html" class="">Compare</a>
+    <a href="../check.html" class="">Price check</a>
     <a href="../deals.html" class="">Deals</a>
     <a href="../partout.html" class="">Part-out</a>
     <a href="../portfolio.html" class="">Portfolio</a>
@@ -56,12 +62,16 @@
           aria-controls="siteSearchRow" aria-label="Search sets and minifigs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></button>
   <div class="sitesearch" id="siteSearchRow">
     <input class="inp" id="siteSearch" type="search" autocomplete="off"
-           placeholder="Search sets &amp; minifigs…" aria-label="Search the catalog">
+           placeholder="Find a set or minifigure" aria-label="Search the catalog">
     <div class="sresults" id="siteSearchResults" hidden></div>
   </div>
   
-  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">📄 snapshot · ILS</span>
+  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">Prices in ILS</span>
   
+  <button class="themebtn" type="button" id="themeToggle" aria-label="Switch between light and dark">
+    <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+    <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>
+  </button>
   
   <div class="refreshctl">
   
@@ -76,58 +86,358 @@
 
 
 
-<div class="sethead">
-  <div class="setimg-wrap">
-    <figure class="setimg" style="margin:0">
-      <span class="setimg-tag">Status: Retired</span>
-      <img src="https://img.bricklink.com/ItemImage/SN/0/76144-1.png" alt="Hulk Helicopter Drop"
-           onerror="this.parentElement.innerHTML='<div style=&quot;color:var(--muted);text-align:center&quot;>image unavailable<br>(76144)</div>'">
+
+
+
+
+
+
+<div class="hero">
+  <div class="sethead">
+    <div class="hero-text">
+      <h1>Hulk Helicopter Drop</h1>
+      <p class="sub">Set 76144, Super Heroes Marvel, 2019.
+        458 pieces.
+        <br>It cost $59.99
+          <span title="Converted at today's rate; the MSRP itself is USD">(₪181)</span> in the shops, and is no longer made.</p>
+    </div>
+    <figure class="setimg">
+      <img class="cutout" src="https://img.bricklink.com/ItemImage/SN/0/76144-1.png" alt="Hulk Helicopter Drop"
+           onerror="this.parentElement.innerHTML='No photo of 76144'">
     </figure>
     
-    <div class="setimg-foot"><span>76144</span></div>
-  </div>
-  <div style="flex:1;min-width:280px">
-    <div class="eyebrow">Super Heroes Marvel · Avengers Endgame</div>
-    <h1 style="font-size:26px">Hulk Helicopter Drop <span style="color:var(--muted);font-weight:400">· 76144</span></h1>
-    <p class="sub" style="margin-bottom:6px">
-      Released 2019
-       · Retail $59.99
-        <span class="soft" title="Converted at today's rate; the MSRP itself is USD">(₪182)</span>
-    </p>
     
-    <div class="facts sourcelinks" style="margin-bottom:8px">
-      <a class="chip" href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=76144-1#T=P" target="_blank" rel="noopener"
-         title="BrickLink catalog entry and price guide — where the headline value comes from">🔗 BrickLink ↗</a>
-      <a class="chip" href="https://www.brickowl.com/search/catalog?query=76144" target="_blank" rel="noopener"
-         title="Search BrickOwl for this set">🔗 BrickOwl ↗</a>
-      <a class="chip" href="https://www.ebay.com/sch/i.html?_nkw=lego+76144&amp;LH_BIN=1" target="_blank" rel="noopener"
-         title="Buy-it-now listings for this set on eBay">🔗 eBay ↗</a>
+    
+    <div class="towers answer" style="--plates:35.8377">
+      <div class="tw-col lead">
+        <b class="tw-price">₪358</b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-ship"></i><span class="tw-seg k-ship"><span class="tw-note">shipping ₪75.30</span><i class="b1"></i><i class="b1"></i><i class="b3"></i><i class="b3"></i></span><span class="tw-seg k-tax"><span class="tw-note">VAT ₪43.18</span><i class="b1"></i><i class="b3"></i></span><span class="tw-seg k-price"><span class="tw-note">price ₪240</span><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>New, from abroad</b></span>
+      </div>
+      
+      
+      <div class="tw-col">
+        <b class="tw-price">₪240 <span>to ₪358</span></b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-est"></i><span class="tw-seg k-est"><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span><span class="tw-seg k-price"><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>New, in Israel</b></span>
+      </div>
+      
+      
+      
+      <div class="tw-col">
+        <b class="tw-price">₪155 <span>to ₪230</span></b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-usedest"></i><span class="tw-seg k-usedest"><i class="b1"></i><i class="b3"></i><i class="b3"></i></span><span class="tw-seg k-used"><i class="b1"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>Used, in Israel</b></span>
+      </div>
+      
+      
     </div>
+    
+  </div>
+</div>
+
+<p class="brickkey">One brick is ₪30, one flat plate is ₪10.
+  See-through bricks are the part we can only estimate: from what it sells for abroad, up to the cost of importing one. <b>Few sales stand behind the used price, so take it as a guess.</b></p>
+
+
+
+
+<div class="aboutset">
     <div class="facts">
-      <span class="chip">🧱 458 parts</span>
       
       <span class="chip"
-            title="BrickLink's inventory lists 4. The catalog says 5, counting printed parts — statuettes and trophies — that are filed under minifigures but are not ones.">🧍 4 minifigs</span>
+            title="BrickLink's inventory lists 4. The catalog says 5, counting printed parts — statuettes and trophies — that are filed under minifigures but are not ones.">4 minifigures</span>
       
-      <span class="chip">⚖️ 634 g</span>
-      <span class="chip">₪0.53 / part</span>
+      <span class="chip">0.6 kg</span>
+      <span class="chip">₪0.52 a piece</span>
       
       <span class="chip" id="figPctChip"
             data-used="97"
-            data-new="78"
+            data-new="79"
             data-partial-used=""
             data-partial-new=""
             title="Share of the set's value that sits in its minifigs, comparing like with like — used figs against the used set price. The doughnut below answers a different question and so gives a different number: there the figures are a share of the part-out total, not of the whole set's price.">
-        🧍 97% of value in figs</span>
+        97% of its value in the figures</span>
       
-      <span class="chip"><span class="dot" style="background:var(--s2)"></span>Retired</span>
-      
+      <span class="chip"><span class="dot" style="background:var(--muted)"></span>Retired</span>
+    </div>
+    
+    <div class="facts sourcelinks">
+      <span>Look it up on</span>
+      <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=76144-1#T=P" target="_blank" rel="noopener"
+         title="BrickLink catalog entry and price guide — where the headline value comes from">BrickLink</a>
+      <a href="https://www.brickowl.com/search/catalog?query=76144" target="_blank" rel="noopener"
+         title="Search BrickOwl for this set">BrickOwl</a>
+      <a href="https://www.ebay.com/sch/i.html?_nkw=lego+76144&amp;LH_BIN=1" target="_blank" rel="noopener"
+         title="Buy-it-now listings for this set on eBay">eBay</a>
     </div>
     
     
+</div>
+
+<div class="card figcard">
+  <h3>4 minifigures<span id="figsTotalLabel">, ₪150 together</span></h3>
+  
+  <div class="searchrow" style="margin-bottom:12px">
+    <label class="chip" style="gap:8px">Sort
+      <select id="figSort" class="inp" style="border:0;background:transparent;padding:0;min-width:0">
+        <option value="value-desc">Most valuable</option>
+        <option value="value-asc">Least valuable</option>
+        <option value="name-asc">Name</option>
+        <option value="qty-desc">Quantity</option>
+      </select>
+    </label>
+    <!-- Used leads: a figure pulled from a set is a used figure, and the
+         sealed-new price is roughly double what a part-out actually gets. -->
+    <div class="toggle" id="figCond"
+         data-total-used="₪150"
+         data-total-new="₪189">
+      <button type="button" class="chip on" data-cond="used"
+              title="What the figures fetch loose — the realistic part-out price">Used</button>
+      <button type="button" class="chip" data-cond="new"
+              title="Sealed/new figure prices, against the sealed set price">New</button>
+    </div>
+    <span class="spacer"></span>
+    <div class="toggle" id="figView">
+      <button type="button" class="chip on" data-view="grid">Figures</button>
+      <button type="button" class="chip" data-view="table">Table</button>
+    </div>
+  </div>
+
+  
+  
+  
+  <div class="figgrid" id="figGrid" data-unit="5">
+    
+    
+    
+    <a class="figtile" href="../sets/sh0610.html" title="Rescue (Pepper Potts) - Dark Purple Armor"
+       data-value="75.65" data-name="rescue (pepper potts) - dark purple armor" data-qty="1"
+       data-v-used="75.65" data-v-new="83.79"
+       data-price-used="₪75.65"
+       data-price-new="₪83.79"
+       data-share-used="48.8% of set"
+       data-share-new="34.9% of set">
+      <div class="figtile-img">
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/sh0610.png" alt="Rescue (Pepper Potts) - Dark Purple Armor" loading="lazy"
+             onerror="this.style.visibility='hidden'">
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-fig"></i><span class="tw-seg k-fig"><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+      </div>
+      <div class="figtile-value">₪75.65</div>
+      <div class="figtile-name">Rescue (Pepper Potts) - Dark Purple Armor</div>
+      <div class="figtile-id">sh0610<span class="figtile-share">48.8% of set</span></div>
+    </a>
+    
+    
+    
+    <a class="figtile" href="../sets/sh0611.html" title="Hulk - Giant, White Jumpsuit"
+       data-value="59.93" data-name="hulk - giant, white jumpsuit" data-qty="1"
+       data-v-used="59.93" data-v-new="84.17"
+       data-price-used="₪59.93"
+       data-price-new="₪84.17"
+       data-share-used="38.7% of set"
+       data-share-new="35.1% of set">
+      <div class="figtile-img">
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/sh0611.png" alt="Hulk - Giant, White Jumpsuit" loading="lazy"
+             onerror="this.style.visibility='hidden'">
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-fig"></i><span class="tw-seg k-fig"><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+      </div>
+      <div class="figtile-value">₪59.93</div>
+      <div class="figtile-name">Hulk - Giant, White Jumpsuit</div>
+      <div class="figtile-id">sh0611<span class="figtile-share">38.7% of set</span></div>
+    </a>
+    
+    
+    
+    <a class="figtile" href="../sets/sh0571.html" title="Black Widow - White Jumpsuit, Dark Orange Ponytail"
+       data-value="9.04" data-name="black widow - white jumpsuit, dark orange ponytail" data-qty="1"
+       data-v-used="9.04" data-v-new="12.25"
+       data-price-used="₪9.04"
+       data-price-new="₪12.25"
+       data-share-used="5.8% of set"
+       data-share-new="5.1% of set">
+      <div class="figtile-img">
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/sh0571.png" alt="Black Widow - White Jumpsuit, Dark Orange Ponytail" loading="lazy"
+             onerror="this.style.visibility='hidden'">
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-fig"></i><span class="tw-seg k-fig"><i class="b1"></i><i class="b1"></i></span></span>
+      </div>
+      <div class="figtile-value">₪9.04</div>
+      <div class="figtile-name">Black Widow - White Jumpsuit, Dark Orange Ponytail</div>
+      <div class="figtile-id">sh0571<span class="figtile-share">5.8% of set</span></div>
+    </a>
+    
+    
+    
+    <a class="figtile" href="../sets/sh0568.html" title="Chitauri - Light Bluish Gray"
+       data-value="5.59" data-name="chitauri - light bluish gray" data-qty="1"
+       data-v-used="5.59" data-v-new="9.24"
+       data-price-used="₪5.59"
+       data-price-new="₪9.24"
+       data-share-used="3.6% of set"
+       data-share-new="3.9% of set">
+      <div class="figtile-img">
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/sh0568.png" alt="Chitauri - Light Bluish Gray" loading="lazy"
+             onerror="this.style.visibility='hidden'">
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-fig"></i><span class="tw-seg k-fig"><i class="b1"></i></span></span>
+      </div>
+      <div class="figtile-value">₪5.59</div>
+      <div class="figtile-name">Chitauri - Light Bluish Gray</div>
+      <div class="figtile-id">sh0568<span class="figtile-share">3.6% of set</span></div>
+    </a>
+    
+  </div>
+
+  <div class="table-scroll" id="figTable" hidden>
+  <table data-sortable>
+    <thead>
+      <tr><th>Minifig</th><th class="num">Qty</th><th class="num" id="figColValue">Value (used)</th><th class="num">% of set</th></tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr>
+        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0610.png" alt="" loading="lazy"
+       onerror="this.style.visibility='hidden'"><a href="../sets/sh0610.html"><b>sh0610</b> Rescue (Pepper Potts) - Dark Purple Armor</a></td>
+        <td class="num" data-v="1">1</td>
+        <td class="num figcell-value" data-v="75.65"
+            data-v-used="75.65" data-v-new="83.79"
+            data-price-used="₪75.65"
+            data-price-new="₪83.79"
+            >₪75.65</td>
+        <td class="num figcell-share" data-v="48.80645161290323"
+            data-v-used="48.80645161290323" data-v-new="34.927052938724465"
+            data-share-used="48.8%"
+            data-share-new="34.9%"
+            >48.8%</td>
+      </tr>
+      
+      
+      
+      <tr>
+        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0611.png" alt="" loading="lazy"
+       onerror="this.style.visibility='hidden'"><a href="../sets/sh0611.html"><b>sh0611</b> Hulk - Giant, White Jumpsuit</a></td>
+        <td class="num" data-v="1">1</td>
+        <td class="num figcell-value" data-v="59.93"
+            data-v-used="59.93" data-v-new="84.17"
+            data-price-used="₪59.93"
+            data-price-new="₪84.17"
+            >₪59.93</td>
+        <td class="num figcell-share" data-v="38.66451612903226"
+            data-v-used="38.66451612903226" data-v-new="35.08545227177991"
+            data-share-used="38.7%"
+            data-share-new="35.1%"
+            >38.7%</td>
+      </tr>
+      
+      
+      
+      <tr>
+        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0571.png" alt="" loading="lazy"
+       onerror="this.style.visibility='hidden'"><a href="../sets/sh0571.html"><b>sh0571</b> Black Widow - White Jumpsuit, Dark Orange Ponytail</a></td>
+        <td class="num" data-v="1">1</td>
+        <td class="num figcell-value" data-v="9.04"
+            data-v-used="9.04" data-v-new="12.25"
+            data-price-used="₪9.04"
+            data-price-new="₪12.25"
+            >₪9.04</td>
+        <td class="num figcell-share" data-v="5.832258064516129"
+            data-v-used="5.832258064516129" data-v-new="5.106294289287202"
+            data-share-used="5.8%"
+            data-share-new="5.1%"
+            >5.8%</td>
+      </tr>
+      
+      
+      
+      <tr>
+        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0568.png" alt="" loading="lazy"
+       onerror="this.style.visibility='hidden'"><a href="../sets/sh0568.html"><b>sh0568</b> Chitauri - Light Bluish Gray</a></td>
+        <td class="num" data-v="1">1</td>
+        <td class="num figcell-value" data-v="5.59"
+            data-v-used="5.59" data-v-new="9.24"
+            data-price-used="₪5.59"
+            data-price-new="₪9.24"
+            >₪5.59</td>
+        <td class="num figcell-share" data-v="3.6064516129032254"
+            data-v-used="3.6064516129032254" data-v-new="3.851604835348062"
+            data-share-used="3.6%"
+            data-share-new="3.9%"
+            >3.6%</td>
+      </tr>
+      
+    </tbody>
+    
+    <tfoot>
+      <tr class="total"><td>Figs total</td><td class="num"></td>
+          <td class="num" id="figFootValue"
+              data-price-used="₪150"
+              data-price-new="₪189"
+              >₪150</td>
+          <td class="num" id="figFootShare"
+              data-share-used="97%"
+              data-share-new="79%"
+              >97%</td></tr>
+    </tfoot>
+    
+  </table>
+  </div>
+
+  <div style="color:var(--muted);font-size:12px;margin-top:10px" id="figNote"
+       data-note-used="Figs are 97% of the used set price → strong part-out candidate."
+       data-note-new="Figs are 79% of the sealed set price → not a part-out candidate (flag raises at 80%).">
+    
+      Figs are <b>97% of the used set price</b> → strong part-out candidate.
+      
+    
+  </div>
+  
+  
+  <div style="color:var(--muted);font-size:12px;margin-top:6px">
+    Showing <b>used</b> figure prices — a figure pulled out of a set is a used figure, and each
+    condition is compared against the matching set price. Switch to <b>New</b> for sealed values.
+  </div>
+  
+  
+</div>
+
+<div class="tiles">
+  <div class="tile">
+    <div class="label-row"><div class="label">Average abroad, new</div><span class="tile-dot up"></span></div>
+    <div class="value" style="">₪240</div>
+    <div class="delta">
+      <span class="delta up">▲ 33%</span> vs retail
+       · +4.1%/yr
+    </div>
+    <div style="margin-top:6px"><span class="chip" style="color:var(--ink-2)"
+        title="25 BrickLink sales (28 units) in the last six months — sells about monthly.">
+    25 sold / 6 mo</span></div>
+  </div>
+  <div class="tile">
+    <div class="label-row"><div class="label">Average abroad, used</div><span class="tile-dot"></span></div>
+    <div class="value" style="opacity:.55">₪155</div>
+    <div class="delta"><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">Low confidence</span></div>
+    <div style="margin-top:6px"><span class="chip" style="color:var(--warn)"
+        title="2 BrickLink sales (2 units) in the last six months — a few sales in six months.">
+    2 sold / 6 mo</span></div>
+  </div>
+  <div class="tile">
+    <div class="label-row"><div class="label">Forecast 2028 <span title="Trend estimate, not a guarantee">ⓘ</span></div><span class="tile-dot info"></span></div>
+    <div class="value">₪254</div>
+    <div class="delta">trend estimate · ±20% band</div>
+  </div>
+  <div class="tile">
+    <div class="label-row"><div class="label">Buy target</div><span class="tile-dot up"></span></div>
+    <div class="value">₪192</div>
+    <div class="delta">80% of the BrickLink average</div>
+  </div>
+</div>
+
+<div class="lifecycle">
+    
     
     <div class="lifecyclehead">
-      <span>/ Lifecycle tracker</span>
+      <span>Lifecycle</span>
       <span class="cur">Steady growth</span>
     </div>
     <div class="phasebar" style="margin-top:16px">
@@ -144,54 +454,7 @@
     </div>
     
     
-  </div>
 </div>
-
-<div class="tiles" style="margin-top:16px">
-  <div class="tile">
-    <div class="label-row"><div class="label">Value — new / sealed</div><span class="tile-dot up"></span></div>
-    <div class="value" style="">₪241</div>
-    <div class="delta">
-      <span class="delta up">▲ 32%</span> vs retail
-       · +4.1%/yr
-    </div>
-    <div style="margin-top:6px"><span class="chip" style="color:var(--ink-2)"
-        title="23 BrickLink sales (26 units) in the last six months — sells about monthly.">
-    ⇄ 23 sold/6mo</span></div>
-  </div>
-  <div class="tile">
-    <div class="label-row"><div class="label">Value — used</div><span class="tile-dot"></span></div>
-    <div class="value" style="opacity:.55">₪155</div>
-    <div class="delta"><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">◐ LOW</span></div>
-    <div style="margin-top:6px"><span class="chip" style="color:var(--warn)"
-        title="2 BrickLink sales (2 units) in the last six months — a few sales in six months.">
-    ⇄ 2 sold/6mo</span></div>
-  </div>
-  <div class="tile">
-    <div class="label-row"><div class="label">Forecast 2028 <span title="Trend estimate, not a guarantee">ⓘ</span></div><span class="tile-dot info"></span></div>
-    <div class="value">₪255</div>
-    <div class="delta">trend estimate · ±20% band</div>
-  </div>
-  <div class="tile">
-    <div class="label-row"><div class="label">Buy target</div><span class="tile-dot up"></span></div>
-    <div class="value">₪193</div>
-    <div class="delta">80% of the BrickLink average</div>
-  </div>
-</div>
-
-
-<div class="dealbanner">
-  <div>
-    <span class="chip rating-excellent">★ Excellent</span>
-    <b>Buy signal</b> — cheapest clean listing is
-    <b>₪62.29</b> on
-    eBay,
-    <b>48%</b> under market after fees
-    (potential ₪72.46).
-  </div>
-  <a class="btn-ghost" href="../deals.html">All deals →</a>
-</div>
-
 
 <div class="card">
   <h3>Price history &amp; forecast <span class="soft">(ILS, BrickLink average · new/sealed)</span>
@@ -222,21 +485,37 @@
 <div class="two-col">
   
   <div class="card">
-    <h3>Value vs retail</h3>
+    
+    
+    
+    
+    <h3>Prices on one scale</h3>
     <div class="vsbars">
+      
       <div class="vsrow"><span>Retail</span>
-        <div class="track"><div class="fill retail" style="width:75.6%"></div></div>
-        <span class="num" title="$59.99 at launch">₪182</span></div>
-      <div class="vsrow"><span>Value new</span>
-        <div class="track"><div class="fill" style="width:100.0%"></div></div>
-        <span class="num">₪241</span></div>
+        <div class="track"><div class="fill retail" style="width:13.7%"></div></div>
+        <span class="num" title="$59.99 at launch">₪181</span></div>
+      
+      <div class="vsrow"><span>Buy target</span>
+        <div class="track"><div class="fill target" style="width:14.6%"></div></div>
+        <span class="num">₪192</span></div>
+      
+      <div class="vsrow"><span>Cheapest now</span>
+        <div class="track"><div class="fill ask" style="width:100.0%"></div></div>
+        <span class="num">₪1,316</span></div>
+      
       <div class="vsrow"><span>Value used</span>
-        <div class="track"><div class="fill used" style="width:64.2%"></div></div>
+        <div class="track"><div class="fill used" style="width:11.8%"></div></div>
         <span class="num">₪155</span></div>
+      
+      <div class="vsrow"><span>Value new</span>
+        <div class="track"><div class="fill " style="width:18.2%"></div></div>
+        <span class="num">₪240</span></div>
+      
     </div>
     
     <div style="color:var(--ink-2);font-size:12.5px;margin-top:10px">
-      A buyer at retail is <span class="delta up">▲ 32%</span> today,
+      A buyer at retail is <span class="delta up">▲ 33%</span> today,
       compounding at +4.1% a year.
     </div>
     
@@ -248,15 +527,15 @@
     <div class="tiles" style="grid-template-columns:1fr 1fr">
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">This set</div>
-        <div class="value" style="font-size:22px">₪0.53</div>
+        <div class="value" style="font-size:22px">₪0.52</div>
         <div class="delta">458 parts</div>
       </div>
       
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">Super Heroes Marvel average</div>
-        <div class="value" style="font-size:22px">₪3.91</div>
+        <div class="value" style="font-size:22px">₪3.65</div>
         <div class="delta up">
-          −87% vs theme
+          −86% vs theme
         </div>
       </div>
       
@@ -271,7 +550,8 @@
 
 
 <div class="card">
-  <h3>Best live prices <span class="soft">— cheapest clean listing per marketplace, converted to ILS</span></h3>
+  <h3>Best live prices <span class="soft">— cheapest clean listing per marketplace, delivered to Israel, in ILS</span>
+    </h3>
   <div class="three-col">
     
       
@@ -279,8 +559,8 @@
       <div class="offer">
         
         <div><span class="dot" style="background:var(--s2)"></span> <b><a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=76144-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a></b></div>
-        <div class="price">₪181</div>
-        <div class="meta">₪181 native</div>
+        <div class="price">₪180</div>
+        <div class="meta">Reference only: does not sell to Israel · from HK<br>₪180 native</div>
       </div>
       
     
@@ -289,43 +569,45 @@
       <div class="best">
         <span class="tag">Best deal</span>
         <div><span class="dot" style="background:var(--s3)"></span> <b><a href="https://www.ebay.com/sch/i.html?_nkw=lego+76144&amp;LH_BIN=1" target="_blank" rel="noopener" title="Open this item on the marketplace">eBay ↗</a></b></div>
-        <div class="price">₪62.29</div>
-        <div class="meta">$20.48 native<br>“[NEW] LEGO Avengers Super Heroes Minifigure CHITAURI Split from Sets 76144 76126 Opens in a new window or tab”</div>
+        <div class="price">₪1,316</div>
+        <div class="meta">₪1,052 asked + shipping and any VAT<br>$349 native<br>“LEGO Avengers Hulk Helicopter Rescue 76144 NEW &amp; Original Packaging Opens in a new window or tab”</div>
       </div>
       
     
       
     
   </div>
+  <p style="margin:22px 0 0"><a class="btn-ghost" href="../check.html?id=76144">Compare offers or check a price</a></p>
 </div>
 
 
 
 <div class="card">
   <h3>Where the value sits <span class="soft">— minifigures vs the rest of the parts,
-      at used prices</span></h3>
+      at new prices</span></h3>
   <div style="display:flex;flex-wrap:wrap;gap:24px;align-items:center">
     <div style="flex:0 1 220px;height:220px;position:relative;min-width:0">
       <canvas id="splitChart"
-              data-figs="150.21"
-              data-parts="133.63"
+              data-figs="189.45"
+              data-parts="172.03"
               data-ccy="ILS"></canvas>
     </div>
     <div style="flex:1;min-width:220px">
       <dl class="kv">
         
         <dt><span class="sw" style="background:var(--s1)"></span> Minifigures</dt>
-        <dd>₪150 · 53% of part-out</dd>
+        <dd>₪189 · 52% of part-out</dd>
         <dt><span class="sw" style="background:var(--s2)"></span> Parts</dt>
-        <dd>₪134 · 47% of part-out</dd>
+        <dd>₪172 · 48% of part-out</dd>
         <dt>Part-out total</dt>
-        <dd><b>₪284</b></dd>
+        <dd><b>₪361</b></dd>
       </dl>
       <div style="color:var(--muted);font-size:12px;margin-top:10px">
         Slices are of the <b>part-out value</b> — what the set fetches broken up, at
-        <b>used</b> prices on both sides. A figure pulled out of a set is a used
+        <b>new</b> prices on both sides. A figure pulled out of a set is a used
         figure, so used is the honest comparison; minifigures are counted whole and the remainder
-        is the loose parts.
+        is the loose parts. No used part-out value has been scraped for this set
+        yet, so this is the sealed break-up.
         
         
       </div>
@@ -337,8 +619,9 @@
 
 <div class="card" id="importCard"
      data-vat="18.0"
+     data-vat-free-usd="75.0"
      data-ship-usd="25.0"
-     data-ship-rate="3.0413"
+     data-ship-rate="3.0118"
      data-ccy="ILS">
   <h3>Cost to import <span class="soft">— buying abroad and shipping to Israel</span></h3>
   <div class="table-scroll">
@@ -346,18 +629,20 @@
     <thead>
       <tr><th>Condition</th><th class="num">BrickLink average</th>
           <th class="num">VAT 18%</th>
-          <th class="num">Shipping</th><th class="num">Landed cost</th></tr>
+          <th class="num">Shipping</th><th class="num">Landed cost</th>
+          <th class="num" title="An estimate, not recorded local sales: from what it sells for abroad to what importing one at that price costs.">Est. value in Israel</th></tr>
     </thead>
     <tbody>
       
       
       
-      <tr data-cond="new" data-base="241.43">
+      <tr data-cond="new" data-base="239.9">
         <td>New / sealed</td>
-        <td class="num">₪241</td>
-        <td class="num">₪43.46</td>
-        <td class="num import-ship">₪76.03</td>
-        <td class="num import-total"><b>₪361</b></td>
+        <td class="num">₪240</td>
+        <td class="num">₪43.18</td>
+        <td class="num import-ship">₪75.30</td>
+        <td class="num import-total"><b>₪358</b></td>
+        <td class="num">₪240–<span class="import-top">₪358</span></td>
       </tr>
       
       
@@ -366,9 +651,10 @@
       <tr data-cond="used" data-base="155.0">
         <td>Used</td>
         <td class="num">₪155</td>
-        <td class="num">₪27.90</td>
-        <td class="num import-ship">₪76.03</td>
-        <td class="num import-total"><b>₪259</b></td>
+        <td class="num">₪0.00</td>
+        <td class="num import-ship">₪75.30</td>
+        <td class="num import-total"><b>₪230</b></td>
+        <td class="num">₪155–<span class="import-top">₪230</span></td>
       </tr>
       
       
@@ -386,11 +672,10 @@
   </div>
   <div style="color:var(--muted);font-size:12px;margin-top:8px">
     VAT is applied to the item price only, as specified. Israeli customs actually levies it on
-    item + shipping + insurance, so a real bill runs slightly higher; personal imports under
-    $75 are normally VAT-exempt, and above $500 duty may apply on top. Treat this as a floor.
+    item + shipping + insurance, so a real bill runs slightly higher. Goods worth up to
+    $75 are counted as VAT-exempt, and above $500 duty may apply on top. Treat this as a floor.
   </div>
 </div>
-
 
 
 <div>
@@ -407,13 +692,13 @@
             <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=76144-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a>
             <span class="chip" style="color:var(--ok)" title="The official value is BrickLink's 6-month sold average">value</span>
             </td>
-        <td class="num">₪240</td>
-        <td class="num">₪159</td>
-        <td class="num">23</td>
-        <td class="num">31</td>
+        <td class="num">₪243</td>
+        <td class="num">₪158</td>
+        <td class="num">25</td>
+        <td class="num">27</td>
         <td>ILS</td>
-        <td><span class="chip">● HIGH</span>
-            </td>
+        <td><span class="chip">High confidence</span>
+            <span class="chip" style="color:var(--warn)">stale</span></td>
       </tr>
       
       
@@ -421,13 +706,13 @@
         <td style="white-space:nowrap"><span class="dot" style="background:var(--s3)"></span>
             <a href="https://www.ebay.com/sch/i.html?_nkw=lego+76144&amp;LH_BIN=1" target="_blank" rel="noopener" title="Open this item on the marketplace">eBay ↗</a>
             <span class="chip" style="color:var(--muted)" title="Scraped and shown for reference, but excluded from the valuation">reference</span></td>
-        <td class="num">₪87.25</td>
-        <td class="num">₪343</td>
+        <td class="num">₪1,052</td>
+        <td class="num">₪306</td>
         <td class="num">2</td>
-        <td class="num">15</td>
+        <td class="num">3</td>
         <td>USD</td>
-        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">◐ LOW</span>
-            </td>
+        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">Low confidence</span>
+            <span class="chip" style="color:var(--warn)">stale</span></td>
       </tr>
       
       
@@ -458,241 +743,14 @@
 </div>
 
 <div class="card">
-  <h3>Minifigures <span class="soft">— 4 in this set<span id="figsTotalLabel">, ₪150 together</span></span></h3>
-  
-  <div class="searchrow" style="margin-bottom:12px">
-    <label class="chip" style="gap:8px">Sort
-      <select id="figSort" class="inp" style="border:0;background:transparent;padding:0;min-width:0">
-        <option value="value-desc">Most valuable</option>
-        <option value="value-asc">Least valuable</option>
-        <option value="name-asc">Name</option>
-        <option value="qty-desc">Quantity</option>
-      </select>
-    </label>
-    <!-- Used leads: a figure pulled from a set is a used figure, and the
-         sealed-new price is roughly double what a part-out actually gets. -->
-    <div class="toggle" id="figCond"
-         data-total-used="₪150"
-         data-total-new="₪189">
-      <button type="button" class="chip on" data-cond="used"
-              title="What the figures fetch loose — the realistic part-out price">Used</button>
-      <button type="button" class="chip" data-cond="new"
-              title="Sealed/new figure prices, against the sealed set price">New</button>
-    </div>
-    <span class="spacer"></span>
-    <div class="toggle" id="figView">
-      <button type="button" class="chip on" data-view="grid">▦ Grid</button>
-      <button type="button" class="chip" data-view="table">☰ Table</button>
-    </div>
-  </div>
-
-  
-  <div class="figgrid" id="figGrid">
-    
-    
-    
-    <a class="figtile" href="../sets/sh0610.html" title="Rescue (Pepper Potts) - Dark Purple Armor"
-       data-value="75.65" data-name="rescue (pepper potts) - dark purple armor" data-qty="1"
-       data-v-used="75.65" data-v-new="83.79"
-       data-price-used="₪75.65"
-       data-price-new="₪83.79"
-       data-share-used="48.8% of set"
-       data-share-new="34.7% of set">
-      <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/sh0610.png" alt="Rescue (Pepper Potts) - Dark Purple Armor" loading="lazy"
-             onerror="this.style.visibility='hidden'">
-        
-      </div>
-      <div class="figtile-id">sh0610</div>
-      <div class="figtile-name">Rescue (Pepper Potts) - Dark Purple Armor</div>
-      <div class="figtile-value">₪75.65</div>
-      <div class="figtile-share">48.8% of set</div>
-    </a>
-    
-    
-    
-    <a class="figtile" href="../sets/sh0611.html" title="Hulk - Giant, White Jumpsuit"
-       data-value="59.93" data-name="hulk - giant, white jumpsuit" data-qty="1"
-       data-v-used="59.93" data-v-new="84.17"
-       data-price-used="₪59.93"
-       data-price-new="₪84.17"
-       data-share-used="38.7% of set"
-       data-share-new="34.9% of set">
-      <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/sh0611.png" alt="Hulk - Giant, White Jumpsuit" loading="lazy"
-             onerror="this.style.visibility='hidden'">
-        
-      </div>
-      <div class="figtile-id">sh0611</div>
-      <div class="figtile-name">Hulk - Giant, White Jumpsuit</div>
-      <div class="figtile-value">₪59.93</div>
-      <div class="figtile-share">38.7% of set</div>
-    </a>
-    
-    
-    
-    <a class="figtile" href="../sets/sh0571.html" title="Black Widow - White Jumpsuit, Dark Orange Ponytail"
-       data-value="9.04" data-name="black widow - white jumpsuit, dark orange ponytail" data-qty="1"
-       data-v-used="9.04" data-v-new="12.25"
-       data-price-used="₪9.04"
-       data-price-new="₪12.25"
-       data-share-used="5.8% of set"
-       data-share-new="5.1% of set">
-      <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/sh0571.png" alt="Black Widow - White Jumpsuit, Dark Orange Ponytail" loading="lazy"
-             onerror="this.style.visibility='hidden'">
-        
-      </div>
-      <div class="figtile-id">sh0571</div>
-      <div class="figtile-name">Black Widow - White Jumpsuit, Dark Orange Ponytail</div>
-      <div class="figtile-value">₪9.04</div>
-      <div class="figtile-share">5.8% of set</div>
-    </a>
-    
-    
-    
-    <a class="figtile" href="../sets/sh0568.html" title="Chitauri - Light Bluish Gray"
-       data-value="5.59" data-name="chitauri - light bluish gray" data-qty="1"
-       data-v-used="5.59" data-v-new="9.24"
-       data-price-used="₪5.59"
-       data-price-new="₪9.24"
-       data-share-used="3.6% of set"
-       data-share-new="3.8% of set">
-      <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/sh0568.png" alt="Chitauri - Light Bluish Gray" loading="lazy"
-             onerror="this.style.visibility='hidden'">
-        
-      </div>
-      <div class="figtile-id">sh0568</div>
-      <div class="figtile-name">Chitauri - Light Bluish Gray</div>
-      <div class="figtile-value">₪5.59</div>
-      <div class="figtile-share">3.6% of set</div>
-    </a>
-    
-  </div>
-
-  <div class="table-scroll" id="figTable" hidden>
-  <table data-sortable>
-    <thead>
-      <tr><th>Minifig</th><th class="num">Qty</th><th class="num" id="figColValue">Value (used)</th><th class="num">% of set</th></tr>
-    </thead>
-    <tbody>
-      
-      
-      
-      <tr>
-        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0610.png" alt="" loading="lazy"
-       onerror="this.style.visibility='hidden'"><a href="../sets/sh0610.html"><b>sh0610</b> Rescue (Pepper Potts) - Dark Purple Armor</a></td>
-        <td class="num" data-v="1">1</td>
-        <td class="num figcell-value" data-v="75.65"
-            data-v-used="75.65" data-v-new="83.79"
-            data-price-used="₪75.65"
-            data-price-new="₪83.79"
-            >₪75.65</td>
-        <td class="num figcell-share" data-v="48.80645161290323"
-            data-v-used="48.80645161290323" data-v-new="34.7057118005219"
-            data-share-used="48.8%"
-            data-share-new="34.7%"
-            >48.8%</td>
-      </tr>
-      
-      
-      
-      <tr>
-        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0611.png" alt="" loading="lazy"
-       onerror="this.style.visibility='hidden'"><a href="../sets/sh0611.html"><b>sh0611</b> Hulk - Giant, White Jumpsuit</a></td>
-        <td class="num" data-v="1">1</td>
-        <td class="num figcell-value" data-v="59.93"
-            data-v-used="59.93" data-v-new="84.17"
-            data-price-used="₪59.93"
-            data-price-new="₪84.17"
-            >₪59.93</td>
-        <td class="num figcell-share" data-v="38.66451612903226"
-            data-v-used="38.66451612903226" data-v-new="34.86310731889161"
-            data-share-used="38.7%"
-            data-share-new="34.9%"
-            >38.7%</td>
-      </tr>
-      
-      
-      
-      <tr>
-        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0571.png" alt="" loading="lazy"
-       onerror="this.style.visibility='hidden'"><a href="../sets/sh0571.html"><b>sh0571</b> Black Widow - White Jumpsuit, Dark Orange Ponytail</a></td>
-        <td class="num" data-v="1">1</td>
-        <td class="num figcell-value" data-v="9.04"
-            data-v-used="9.04" data-v-new="12.25"
-            data-price-used="₪9.04"
-            data-price-new="₪12.25"
-            >₪9.04</td>
-        <td class="num figcell-share" data-v="5.832258064516129"
-            data-v-used="5.832258064516129" data-v-new="5.07393447376051"
-            data-share-used="5.8%"
-            data-share-new="5.1%"
-            >5.8%</td>
-      </tr>
-      
-      
-      
-      <tr>
-        <td><img class="thumb" src="https://img.bricklink.com/ItemImage/MN/0/sh0568.png" alt="" loading="lazy"
-       onerror="this.style.visibility='hidden'"><a href="../sets/sh0568.html"><b>sh0568</b> Chitauri - Light Bluish Gray</a></td>
-        <td class="num" data-v="1">1</td>
-        <td class="num figcell-value" data-v="5.59"
-            data-v-used="5.59" data-v-new="9.24"
-            data-price-used="₪5.59"
-            data-price-new="₪9.24"
-            >₪5.59</td>
-        <td class="num figcell-share" data-v="3.6064516129032254"
-            data-v-used="3.6064516129032254" data-v-new="3.8271962887793562"
-            data-share-used="3.6%"
-            data-share-new="3.8%"
-            >3.6%</td>
-      </tr>
-      
-    </tbody>
-    
-    <tfoot>
-      <tr class="total"><td>Figs total</td><td class="num"></td>
-          <td class="num" id="figFootValue"
-              data-price-used="₪150"
-              data-price-new="₪189"
-              >₪150</td>
-          <td class="num" id="figFootShare"
-              data-share-used="97%"
-              data-share-new="78%"
-              >97%</td></tr>
-    </tfoot>
-    
-  </table>
-  </div>
-
-  <div style="color:var(--muted);font-size:12px;margin-top:10px" id="figNote"
-       data-note-used="Figs are 97% of the used set price → strong part-out candidate."
-       data-note-new="Figs are 78% of the sealed set price → not a part-out candidate (flag raises at 80%).">
-    
-      Figs are <b>97% of the used set price</b> → strong part-out candidate.
-      
-    
-  </div>
-  
-  <div style="color:var(--muted);font-size:12px;margin-top:6px">
-    Showing <b>used</b> figure prices — a figure pulled out of a set is a used figure, and each
-    condition is compared against the matching set price. Switch to <b>New</b> for sealed values.
-  </div>
-  
-  
-</div>
-
-<div class="card">
   <h3>Parts inventory <span class="soft">— exact list from the BrickLink set page</span></h3>
   
   
   <div class="searchrow" style="margin-bottom:8px">
-    <span class="chip on">192 lots · 476 parts</span>
+    <span class="chip">192 lots · 476 parts</span>
     
-    <span class="chip">Part-out value: <b style="color:var(--ink)">&nbsp;₪374</b>
-      &nbsp;· premium <span class="delta up">▲ 55%</span> vs set</span>
+    <span class="chip">Part-out value: <b style="color:var(--ink)">&nbsp;₪361</b>
+      &nbsp;· premium <span class="delta up">▲ 51%</span> vs set</span>
     
     <span class="spacer"></span>
     <input class="inp" type="search" data-filter-table="partsTable" placeholder="Filter parts…" aria-label="Filter parts">
@@ -1536,7 +1594,7 @@
     <a class="relcard" href="../sets/76131.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/76131-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>76131</b> Avengers Compound Battle</div>
-      <div class="relmeta">2019 · ₪325
+      <div class="relmeta">2019 · ₪329
         · <span class="delta up">▲ 1%</span></div>
     </a>
     
@@ -1550,7 +1608,7 @@
     <a class="relcard" href="../sets/76126.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/76126-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>76126</b> Avengers Ultimate Quinjet</div>
-      <div class="relmeta">2019 · ₪245
+      <div class="relmeta">2019 · ₪247
         · <span class="delta up">▲ 0%</span></div>
     </a>
     
@@ -1585,6 +1643,7 @@
 </nav>
 <div class="dock-scrim" id="dockScrim" hidden></div>
 <div class="dock-panel" id="dockMorePanel" hidden role="menu" aria-label="More">
+  <a role="menuitem" href="../check.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="0"/><path d="M3 10h18"/><path d="M16 14.5h2.5"/></svg><span>Price check</span></a>
   <a role="menuitem" href="../minifigs.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M6 21v-6a6 6 0 0112 0v6"/></svg><span>Minifigs</span></a>
   <a role="menuitem" href="../themes.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4h7v7H4V4zM13 4h7v7h-7V4zM4 13h7v7H4v-7zM13 13h7v7h-7v-7z"/></svg><span>Themes</span></a>
   <a role="menuitem" href="../compare.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M8 3v18M16 3v18M4 8h4M4 16h4M16 8h4M16 16h4"/></svg><span>Compare</span></a>
@@ -1597,7 +1656,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
+<script src="../static/towers.js?v=1798504366"></script>
 
-<script src="../static/app.js?v=1788529944"></script>
+<script src="../static/app.js?v=1798504366"></script>
 </body>
 </html>
