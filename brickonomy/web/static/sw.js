@@ -34,6 +34,9 @@ self.addEventListener("fetch", (event) => {
   // Never a saved copy: it would outlive "Stop showing".
   if (url.pathname.endsWith("/portfolio-data.json")) return;
 
+  // BrickLink's terms do not allow keeping its answers.
+  if (url.pathname.startsWith("/api/live/")) return;
+
   const isStatic = url.pathname.includes("/static/");
   event.respondWith(isStatic ? cacheFirst(req) : networkFirst(req));
 });

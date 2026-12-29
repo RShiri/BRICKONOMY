@@ -19,6 +19,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from .. import db as dbq
+from .. import bricklink_api
 from .. import lockbox
 from .. import share
 from ..analytics import forecast as forecast_mod
@@ -225,6 +226,8 @@ def ctx(request: Request, conn, **extra):
         "base_path": static_prefix(),
         "u": static_url,
         "asset_v": asset_version(),
+        "bricklink_live": not STATIC_MODE and bricklink_api.load_keys() is not None,
+        "bricklink_notice": bricklink_api.NOTICE,
         **extra,
     }
 
@@ -1300,6 +1303,34 @@ def offers_api(request: Request, item_id: str):
         })
     finally:
         conn.close()
+
+
+@app.get("/api/live/{item_id}")
+def live_api(request: Request, item_id: str):
+    """BrickLink's sold averages for one item, straight from its API.
+
+    On the owner's computer only. Nothing here is written down, and the export
+    neither calls this route nor would get an answer from it.
+    """
+    headers = {"Cache-Control": "no-store"}
+    keys = None if STATIC_MODE else bricklink_api.load_keys()
+    if not keys:
+        return JSONResponse({"error": "BrickLink is not connected"},
+                            status_code=404, headers=headers)
+    conn = get_conn()
+    try:
+        row = dbq.get_item(conn, normalize_item_id(item_id))
+    finally:
+        conn.close()
+    if not row or row["item_id"].startswith("fig-"):
+        return JSONResponse({"error": "BrickLink does not list this item"},
+                            status_code=404, headers=headers)
+    try:
+        return JSONResponse({c: bricklink_api.sold(row["item_id"], row["item_type"], c,
+                                                   display_ccy(request), keys)
+                             for c in ("new", "used")}, headers=headers)
+    except bricklink_api.ApiError as exc:
+        return JSONResponse({"error": str(exc)}, status_code=502, headers=headers)
 
 
 @app.get("/api/sets/{item_id}/history")

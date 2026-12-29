@@ -308,3 +308,14 @@ taken from public rankings and never from a collection. The *popular scan*
 workflow runs it once a month on the committed database and republishes the
 site. It needs a free Brick Owl API key (https://www.brickowl.com/user/api_keys)
 in a repository secret named `BRICKOWL_API_KEY`. `--list` prints the sets.
+
+## Live BrickLink sales (official API, local app only)
+
+A registered BrickLink seller can see BrickLink's six-month sold averages on set
+and minifigure pages. Double-click `bricklink_key.bat` and paste the four codes
+(ConsumerKey, ConsumerSecret, TokenValue, TokenSecret). They are saved in
+`.brickonomy/bricklink_api.json` in your user folder, outside this repository.
+
+The [API terms](https://www.bricklink.com/v3/terms_of_use_api.page) limit how old
+shown data may be and how long it may be stored, so an answer is kept in memory
+for an hour and never reaches the database, the graphs or the exported site.
