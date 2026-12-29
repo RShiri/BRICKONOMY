@@ -176,13 +176,9 @@ def upload_url():
 
 
 def _git(*args, data=None, **env):
-    # With several GitHub accounts saved on the computer, git asks which one to
-    # use in a window that may never be seen. It is the one that owns the site.
-    account = ["-c", f"credential.https://github.com.username={_repo().split('/')[0]}"] \
-        if _repo() else []
     try:
         r = subprocess.run(
-            ["git", *account, *args], cwd=REPO_ROOT, input=data, capture_output=True, timeout=90,
+            ["git", *args], cwd=REPO_ROOT, input=data, capture_output=True, timeout=90,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **env})
     except FileNotFoundError as exc:
         raise ShareError("Git is not installed on this computer.") from exc
@@ -206,10 +202,16 @@ def publish(conn):
     with _LOCK:
         data = build(conn)
         before = state()
-        remote = _git("remote", "get-url", "origin").removesuffix(".git").lower()
+        origin = _git("remote", "get-url", "origin")
+        remote = origin.removesuffix(".git").lower()
         if not _repo() or not re.search(rf"[/:]{re.escape(_repo().lower())}$", remote):
             raise ShareError("This folder is not connected to the site on GitHub.")
-        _git("fetch", "--quiet", "origin", "main")
+        # With several GitHub accounts saved on the computer, git asks which one
+        # to use in a window that may never be seen. It is the one that owns the
+        # site, spelled as in the remote: saved names are matched by case.
+        account = {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_VALUE_0": origin.split("/")[-2].split(":")[-1],
+                   "GIT_CONFIG_KEY_0": "credential.https://github.com.username"}
+        _git("fetch", "--quiet", "origin", "main", **account)
         base = _git("rev-parse", "FETCH_HEAD")
         blob = _git("hash-object", "-w", "--stdin", data=data)
         with tempfile.TemporaryDirectory() as tmp:
@@ -221,7 +223,7 @@ def publish(conn):
             f"GIT_{role}_{k}": v for role in ("AUTHOR", "COMMITTER")
             for k, v in (("NAME", "BRICKONOMY"), ("EMAIL", "brickonomy@localhost"))}
         commit = _git("commit-tree", tree, "-p", base, "-m", "Update the locked portfolio", **who)
-        _git("push", "--quiet", "origin", f"{commit}:refs/heads/main")
+        _git("push", "--quiet", "origin", f"{commit}:refs/heads/main", **account)
         # A change made while this was uploading is not online yet.
         now = state()
         same = all(now.get(k) == before.get(k) for k in ("key", "guest"))

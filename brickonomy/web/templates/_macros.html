@@ -8,6 +8,12 @@
   {%- endif -%}
 {%- endmacro %}
 
+{# What was paid against today's value, both already in the shown currency. #}
+{% macro gained(paid, value, ccy) -%}
+  {%- set diff = value - paid -%}
+  <span class="delta {{ 'up' if diff >= 0 else 'down' }}">{{ '+' if diff >= 0 else '−' }}{{ diff|abs|money(ccy) }}</span>
+{%- endmacro %}
+
 {% macro phase_chip(ph) -%}
   {%- if ph.phase == 'NEW' -%}
     <span class="chip"><span class="dot" style="background:var(--up)"></span>Available</span>

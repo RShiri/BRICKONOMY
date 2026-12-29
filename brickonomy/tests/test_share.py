@@ -172,8 +172,17 @@ def test_it_is_not_sent_to_another_repository(site):
         share.publish(conn)
 
 
-def test_git_is_told_which_saved_account_owns_the_site(site):
-    assert share._git("config", "credential.https://github.com.username").lower() == "rshiri"
+def test_git_is_told_which_saved_account_owns_the_site(site, monkeypatch):
+    """In the remote's own spelling: a saved "RShiri" is not found as "rshiri"."""
+    real, told = share._git, {}
+
+    def git(*args, **kw):
+        told[args[0]] = kw.get("GIT_CONFIG_VALUE_0")
+        return real(*args, **kw)
+    monkeypatch.setattr(share, "_git", git)
+    share.set_password(PASSWORD)
+    share.publish(site[0])
+    assert (told["fetch"], told["push"]) == ("RShiri", "RShiri")
 
 
 def _client():

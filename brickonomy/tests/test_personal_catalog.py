@@ -1,4 +1,5 @@
 """The personal catalog: loose minifigures beside sets — offline."""
+import re
 import pytest
 from starlette.testclient import TestClient
 
@@ -166,7 +167,7 @@ class TestFiguresOfASet:
         c.close()
         assert app_mod._holdings_sum([{"value": 300.0, "paid": None, "qty": 1}]) == {
             "count": 1, "qty": 1, "value": 300.0, "paid": 0, "gain": None,
-            "gain_rows": 0, "unpriced": 0}
+            "gain_rows": 0, "cost": 0, "worth": 0, "unpriced": 0}
 
 
 class TestSearch:
@@ -183,6 +184,24 @@ class TestSearch:
 
     def test_a_percent_sign_is_not_a_wildcard(self, site):
         assert self.ids(site[0], q="%%") == []
+
+
+class TestPaidBesideTodaysValue:
+    def test_the_gain_is_shown_in_money_and_percent(self, site):
+        client, _ = site
+        add(client, item_id="76031", paid="200")
+        add(client, item_id="sh0173")
+        text = " ".join(re.sub(r"<[^>]+>", " ", client.get("/portfolio").text).split())
+        # The figure has no cost: its 40 stays out of the comparison.
+        assert "Paid ₪200, now ₪300: +₪100 ▲ 50.0% for the 1 of 2 with a purchase price" in text
+        assert "No purchase price" in text
+
+    def test_a_loss_and_a_set_without_a_price(self, site):
+        client, _ = site
+        add(client, item_id="76031")
+        assert "not recorded" in client.get("/portfolio").text
+        add(client, item_id="sh0173", paid="50")
+        assert "−₪10" in client.get("/portfolio").text
 
 
 class TestBackup:
