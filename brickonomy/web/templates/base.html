@@ -17,16 +17,16 @@
 })();
 </script>
 {# Inline so there is no /favicon.ico round trip (and no 404 in the log). #}
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23f7cf1d'/%3E%3C/svg%3E">
-{# Rubik for everything. sw.js ignores cross-origin requests; every font stack
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
+{# Golos Text for everything. sw.js ignores cross-origin requests; every font stack
    in style.css falls back to "Segoe UI"/system-ui for the static export
    opened without a network connection. #}
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400..700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
 <link rel="stylesheet" href="{{ u('/static/style.css') }}?v={{ asset_v }}">
 <link rel="manifest" href="{{ u('/static/manifest.webmanifest') }}">
-<meta name="theme-color" content="#ffffff" id="themeColor">
+<meta name="theme-color" content="#ffcf00" id="themeColor">
 {# iOS reads these, not the manifest, for Add to Home Screen. black-translucent
    lets the page paint under the status bar; the header pads itself with
    env(safe-area-inset-top) in standalone mode. #}
@@ -47,7 +47,7 @@
   <span class="headertitle">{% block headertitle %}{% endblock %}</span>
   <a class="logo" href="{{ u('/') }}">
     <svg width="28" height="22" viewBox="0 0 26 20" aria-hidden="true">
-      <path d="M4 0h7v4h4V0h7v4h4v16H0V4h4z" fill="var(--brand)"/>
+      <path d="M4 0h7v4h4V0h7v4h4v16H0V4h4z" fill="var(--logo)"/>
     </svg>
     <span>BRICK<b>O</b></span>
   </a>
@@ -72,11 +72,11 @@
           aria-controls="siteSearchRow" aria-label="Search sets and minifigs">{{ m.icon('search') }}</button>
   <div class="sitesearch" id="siteSearchRow">
     <input class="inp" id="siteSearch" type="search" autocomplete="off"
-           placeholder="Search sets &amp; minifigs…" aria-label="Search the catalog">
+           placeholder="Find a set or minifigure" aria-label="Search the catalog">
     <div class="sresults" id="siteSearchResults" hidden></div>
   </div>
   {% if static_mode %}
-  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">📄 snapshot · {{ ccy }}</span>
+  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">Prices in {{ ccy }}</span>
   {% else %}
   <form method="post" action="/settings/currency" class="ccyform">
     <select class="ccy" name="ccy" onchange="this.form.submit()" title="Display currency" aria-label="Display currency">
@@ -97,13 +97,13 @@
   {% if job.blocked %}
   {# A scan that never started is not a scan that found nothing. #}
   <a class="btn-ghost" href="{{ u('/refresh') }}"
-     title="Another scan already holds the lock — the nightly task, or one started from a terminal. Only one scraper runs at a time.">⏸ scan waiting</a>
+     title="Another scan already holds the lock — the nightly task, or one started from a terminal. Only one scraper runs at a time.">Scan waiting</a>
   {% elif job.running %}
-  <a class="btn-ghost" href="/refresh">⟳ Scanning {{ job.done }}/{{ job.total }}…</a>
+  <a class="btn-ghost" href="/refresh">Scanning {{ job.done }}/{{ job.total }}…</a>
   {% else %}
   <form method="post" action="/refresh">
     <input type="hidden" name="scope" value="portfolio">
-    <button class="btn-ghost" type="submit" title="Refresh portfolio prices">⟳ Refresh prices</button>
+    <button class="btn-ghost" type="submit" title="Refresh portfolio prices">Refresh prices</button>
   </form>
   {% endif %}
   {% endif %}
@@ -151,6 +151,7 @@
   {% if static_mode %}· static snapshot — run <code>python -m brickonomy.export</code> to update{% endif %}
   {% if rates.stale and not static_mode %}· <span title="Exchange-rate fetch failed; using {{ rates.source }}">⚠ exchange rates stale ({{ rates.source }})</span>{% endif %}
 </footer>
+<script src="{{ u('/static/towers.js') }}?v={{ asset_v }}"></script>
 {% block scripts %}{% endblock %}
 <script src="{{ u('/static/app.js') }}?v={{ asset_v }}"></script>
 </body>

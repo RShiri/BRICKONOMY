@@ -3,12 +3,13 @@
 {% block title %}Part-out{% endblock %}
 {% block content %}
 
-<div class="eyebrow">Opportunities</div>
+<div class="hero">
 <h1>Worth breaking up</h1>
 <p class="sub">
   Not "what are this set's parts worth" — <b>which set buyable today makes the most money
   broken up</b>. {{ profitable }} of {{ total }} sets clear their cost.
 </p>
+</div>
 
 {% if not static_mode %}
 <form class="searchrow" method="get" action="/partout">

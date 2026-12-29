@@ -3,19 +3,28 @@
 {% block title %}Deals · BRICKO{% endblock %}
 {% block content %}
 
-<div class="eyebrow">Sniper</div>
+<div class="hero">
 <h1>Deals</h1>
-<p class="sub">Live listings priced below the BrickLink average, after a 13% fee allowance.
-   A price quoted in a foreign currency is shown <b>delivered</b>, with VAT and shipping added;
-   BrickLink and BrickOwl quote in {{ ccy_symbol }} whatever country the seller is in, so those
-   rows are the sticker price and the real delivered cost can be higher. The ranking adjusts for
-   <b>how often the item actually sells</b>, because an edge you cannot realise is not an edge.
-   {{ total }} live listings across BrickLink, eBay and BrickOwl, priced against BrickLink’s
-   sold average.</p>
+<p class="sub">Live listings that cost less than the set sells for. Solid bricks are what you pay, see-through bricks are the gap up to its average abroad.</p>
+{% if deals %}
+{# The band shows deals a person might act on: not the 84-agorot polybags that
+   win on margin, nor asks so far under value that something must be missing. #}
+{% set sky = namespace(items=[], high=0, seen=[]) %}
+{% for d in deals if d.item_id not in sky.seen and sky.items|length < 5 and d.value >= 100 and d.landed >= d.value * 0.25 and d.landed < d.value %}
+{% set sky.seen = sky.seen + [d.item_id] %}
+{% set sky.high = [sky.high, d.value]|max %}
+{% set sky.items = sky.items + [{'href': u('/sets/' ~ d.item_id), 'name': d.name or d.item_id, 'height': d.value,
+    'img': img_url(d.item_id, d.item_type), 'price': d.landed|money(ccy) ~ ', worth ' ~ d.value|money(ccy),
+    'parts': [('price', d.landed), ('est', d.value - d.landed)]}] %}
+{% endfor %}
+{% if sky.items %}{{ m.skyline(sky.items, brick_unit(sky.high)) }}{% endif %}
+{% endif %}
+</div>
+{% if sky is defined and sky.items %}<p class="brickkey">{{ m.brick_key(brick_unit(sky.high), ccy) }}</p>{% endif %}
 
 <div class="searchrow">
   <a class="chip {{ 'on' if not rating }}" href="{{ u('/deals') }}">All ({{ total }})</a>
-  {% for r, label in (('EXCELLENT', '★ Excellent'), ('GREAT INVEST', '◆ Great invest'), ('GOOD', '● Good')) %}
+  {% for r, label in (('EXCELLENT', 'Excellent'), ('GREAT INVEST', 'Great invest'), ('GOOD', 'Good')) %}
   {% if counts[r] %}
   <a class="chip {{ 'on' if rating == r }}" href="{{ u('/deals?rating=' ~ r|urlencode) }}">{{ label }} ({{ counts[r] }})</a>
   {% endif %}
@@ -72,7 +81,14 @@
     </tbody>
   </table>
   </div>
-  <div style="color:var(--muted);font-size:12px;margin-top:8px">
+  <div class="fine">
+    Live listings priced below the BrickLink average, after a 13% fee allowance.
+       A price quoted in a foreign currency is shown <b>delivered</b>, with VAT and shipping added;
+       BrickLink and BrickOwl quote in {{ ccy_symbol }} whatever country the seller is in, so those
+       rows are the sticker price and the real delivered cost can be higher. The ranking adjusts for
+       <b>how often the item actually sells</b>, because an edge you cannot realise is not an edge.
+       {{ total }} live listings across BrickLink, eBay and BrickOwl, priced against BrickLink’s
+       sold average.<br>
     Margin = (market value − ask × 1.13) ÷ ask. Only listings that pass the completeness filters
     (no instructions-only, minifig-only, incomplete or bulk lots) are considered.
     Ratings follow the analyzer: ≥20% excellent, ≥10% good — upgraded to “great invest” for retired sets.

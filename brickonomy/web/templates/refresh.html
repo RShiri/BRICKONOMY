@@ -2,11 +2,12 @@
 {% block title %}Refresh & Sources · BRICKO{% endblock %}
 {% block content %}
 
-<div class="eyebrow">Data engine</div>
+<div class="hero">
 <h1>Refresh &amp; Sources</h1>
 <p class="sub">Every scraping job lives here — nothing needs the command line.
   {{ "{:,}".format(covered) }} of {{ "{:,}".format(n_items) }} catalog items have been priced
   ({{ "{:,}".format(fresh) }} still fresh).</p>
+</div>
 
 <div class="card">
   <h3>1 · Source health</h3>

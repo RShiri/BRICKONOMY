@@ -7,17 +7,30 @@
 {% set is_figs = kind == 'M' %}
 {% set noun = 'minifigures' if is_figs else 'sets' %}
 
-<div class="eyebrow">Catalog</div>
+<div class="hero">
 <h1>{{ 'Minifigures' if is_figs else 'Sets' }}</h1>
+
+<p class="sub">Every LEGO {{ 'minifigure' if is_figs else 'set' }} ever released —
+   {{ "{:,}".format(catalog_total) }} {{ noun }}.
+   Search by number, name or theme; {{ noun }} with scanned prices open their own page.</p>
+{% set top = items|selectattr('value_new')|sort(attribute='value_new', reverse=true) if items else [] %}
+{% if top %}
+{% set unit = brick_unit(top[0].value_new) %}
+{% set sky = namespace(items=[]) %}
+{% for i in top[:6] %}
+{% set sky.items = sky.items + [{'href': u('/sets/' ~ i.item_id), 'name': i.name or i.item_id, 'height': i.value_new,
+    'img': img_url(i.item_id, i.item_type), 'price': i.value_new|money(ccy), 'parts': [('fig' if kind == 'M' else 'price', i.value_new)]}] %}
+{% endfor %}
+{{ m.skyline(sky.items, unit) }}
+{% endif %}
+</div>
+{% if top %}<p class="brickkey">The towers show the average price abroad, new. {{ m.brick_key(unit, ccy) }}</p>{% endif %}
 
 {# Phone only — desktop already switches tabs via nav.tabs (Sets/Minifigs). #}
 <div class="segctl">
   <a href="{{ u('/sets') }}" class="{{ 'on' if not is_figs }}">{{ m.icon('sets', 16) }}Sets ({{ "{:,}".format(sets_total) }})</a>
   <a href="{{ u('/minifigs') }}" class="{{ 'on' if is_figs }}">{{ m.icon('minifig', 16) }}Minifigs ({{ "{:,}".format(figs_total) }})</a>
 </div>
-<p class="sub">Every LEGO {{ 'minifigure' if is_figs else 'set' }} ever released —
-   {{ "{:,}".format(catalog_total) }} {{ noun }}.
-   Search by number, name or theme; {{ noun }} with scanned prices open their own page.</p>
 
 <div class="searchrow">
   <input class="inp" id="catalogSearch" type="search" autocomplete="off"

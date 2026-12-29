@@ -35,7 +35,7 @@ from ..currency import CURRENCY_SYMBOLS, convert, money, rates_status
 from ..importer import (item_type_for, normalize_item_id, parse_condition,
                         parse_money, sold_off)
 from .. import refresh as refresh_mod
-from . import jobs
+from . import jobs, towers
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -99,6 +99,8 @@ app = FastAPI(title="Brickonomy")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 templates.env.filters["money"] = money
+templates.env.globals["brick_unit"] = towers.brick_unit
+templates.env.globals["brick_stack"] = towers.brick_stack
 
 
 # ── helpers ──────────────────────────────────────────────────────────────
@@ -177,7 +179,7 @@ def asset_version():
     ships and nobody who has already visited ever sees it.
     """
     stamp = 0
-    for name in ("style.css", "app.js"):
+    for name in ("style.css", "app.js", "towers.js"):
         try:
             stamp = max(stamp, int((BASE_DIR / "static" / name).stat().st_mtime))
         except OSError:

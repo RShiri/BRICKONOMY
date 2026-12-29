@@ -3,11 +3,22 @@
 {% block title %}Themes · BRICKO{% endblock %}
 {% block content %}
 
-<div class="eyebrow">Analysis</div>
+<div class="hero">
 <h1>Themes</h1>
-<p class="sub">How each LEGO theme is performing — total tracked value, average growth per year,
-   and the strongest set in each. Every figure covers the sets that have been scanned, which in most
+<p class="sub">What an average set costs in each theme, how fast prices grow and the strongest set in each. Every figure covers the sets that have been scanned, which in most
    themes is a small part of the theme; the Sets column says how many.</p>
+{% set priced = themes|selectattr('valued', 'ge', 3)|selectattr('avg_value')|sort(attribute='avg_value', reverse=true) if themes else [] %}
+{% if priced %}
+{% set unit = brick_unit(priced[0].avg_value) %}
+{% set sky = namespace(items=[]) %}
+{% for t in priced[:6] %}
+{% set sky.items = sky.items + [{'href': u('/sets?theme=' ~ t.theme|urlencode), 'name': t.theme, 'height': t.avg_value,
+    'img': img_url(t.best.item_id, 'S') if t.best else none, 'price': t.avg_value|money(ccy), 'parts': [('price', t.avg_value)]}] %}
+{% endfor %}
+{{ m.skyline(sky.items, unit) }}
+{% endif %}
+</div>
+{% if priced %}<p class="brickkey">The towers show the average price abroad, new. {{ m.brick_key(unit, ccy) }}</p>{% endif %}
 
 <div class="card">
   <h3>Average growth per year <span class="soft">— by theme</span></h3>

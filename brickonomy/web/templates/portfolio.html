@@ -3,9 +3,10 @@
 {% block title %}Portfolio · BRICKO{% endblock %}
 {% block content %}
 
-<div class="eyebrow">My collection</div>
+<div class="hero">
 <h1>Portfolio</h1>
 <p class="sub">{{ entries|length }} sets, each valued at the BrickLink average <b>for the condition you hold it in</b>{% if not static_mode %}. Import from BrickEconomy or BrickLink, edit inline{% endif %}.</p>
+</div>
 
 {% if imported is not none %}
 <div class="notice">Imported {{ imported }} row(s){% if skipped %}, skipped {{ skipped }}{% endif %}{% if removed %}, removed {{ removed }} sold set(s){% endif %}.</div>

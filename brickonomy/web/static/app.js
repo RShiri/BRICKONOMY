@@ -66,7 +66,7 @@
     "--accent", "--up", "--down", "--warn", "--muted"];
   const syncThemeColor = () => {
     const meta = document.getElementById("themeColor");
-    if (meta) meta.content = css("--surface");
+    if (meta) meta.content = css("--hero");
   };
   syncThemeColor();
   const themeToggle = document.getElementById("themeToggle");
@@ -603,12 +603,12 @@
       }
       document.title = `${item.id} ${item.name} · Brickonomy`;
       document.getElementById("liteTheme").textContent = item.theme || "Catalog";
-      document.getElementById("liteName").innerHTML =
-        `${esc(item.name)} <span style="color:var(--muted);font-weight:400">· ${esc(item.id)}</span>`;
+      document.getElementById("liteName").textContent = item.name;
       document.getElementById("liteMeta").textContent = [
-        item.year ? `Released ${item.year}` : null,
+        `Set ${item.id}`,
+        item.year ? `released ${item.year}` : null,
         item.parts ? `${item.parts.toLocaleString()} parts` : null,
-      ].filter(Boolean).join(" · ");
+      ].filter(Boolean).join(", ") + ".";
 
       const related = items
         .filter((i) => i.theme && i.theme === item.theme && i.id !== item.id)
@@ -751,8 +751,10 @@
           const share = tile.querySelector(".figtile-share");
           if (price) price.textContent = tile.dataset[cond === "used" ? "priceUsed" : "priceNew"];
           if (share) share.textContent = tile.dataset[cond === "used" ? "shareUsed" : "shareNew"] || "";
-          const bar = tile.querySelector(".figtile-bar i");
-          if (bar) bar.style.width = `${Math.min(parseFloat(share && share.textContent) || 0, 100)}%`;
+          const old = tile.querySelector(".tw");
+          if (old) old.remove();
+          tile.querySelector(".figtile-img").insertAdjacentHTML("beforeend",
+            BRICKS.tower([["fig", parseFloat(tile.dataset.value)]], parseFloat(figGrid.dataset.unit)));
         });
 
         document.querySelectorAll(".figcell-value").forEach((td) => {
@@ -788,8 +790,8 @@
           const pct = chip.dataset[cond === "used" ? "used" : "new"];
           const partial = chip.dataset[cond === "used" ? "partialUsed" : "partialNew"];
           chip.textContent = pct
-            ? `🧍 ${pct}% in figs${partial ? " (partial)" : ""}`
-            : "🧍 figs not priced";
+            ? `${pct}% of its value in the figures${partial ? " (partial)" : ""}`
+            : "figures not priced";
         }
 
         localStorage.setItem("figCond", cond);
@@ -882,7 +884,7 @@
   // ── rescan button: re-price the set and every minifig in it, then reload ──
   const rescanBtn = document.getElementById("rescanBtn");
   if (rescanBtn) {
-    const IDLE = "↻ Rescan prices";
+    const IDLE = "Rescan prices";
     const notes = document.getElementById("rescanNotes");
     const notesLog = document.getElementById("rescanLog");
     const notesHead = document.getElementById("rescanNotesHead");
@@ -1150,6 +1152,17 @@
       }).join("");
 
       tableCard.querySelector("tbody").innerHTML = head + body;
+
+      const priced = all.filter((f) => f.value_new > 0);
+      const high = Math.max(0, ...priced.map((f) => f.value_new));
+      const per = BRICKS.unit(high);
+      const towers = document.getElementById("cmpTowers");
+      towers.innerHTML = priced.length < 2 ? "" :
+        `<div class="towers skyline" style="--plates:${high / per}">${priced.map((f) =>
+          `<a class="tw-col" href="${itemHref(f.id)}"><img class="cutout tw-photo" src="${
+            setImg(f.id, f.item_type)}" alt="">${BRICKS.tower([["price", f.value_new]], per)}
+            <span class="tw-foot"><b>${money(f.value_new, f.currency)}</b><span>${esc(f.name || f.id)}</span></span></a>`).join("")}</div>`;
+      BRICKS.cutouts(towers);
       tableCard.hidden = false;
     };
 
@@ -1196,6 +1209,7 @@
       if (chosen.length < 2) {
         tableCard.hidden = true;
         chartCard.hidden = true;
+        document.getElementById("cmpTowers").innerHTML = "";
         if (cmpChart) { cmpChart.destroy(); cmpChart = null; }
         hintEl.textContent = chosen.length
           ? "One more to compare against."

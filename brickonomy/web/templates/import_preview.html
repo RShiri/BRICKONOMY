@@ -2,9 +2,10 @@
 {% block title %}Import preview · BRICKO{% endblock %}
 {% block content %}
 
-<div class="eyebrow">My collection</div>
+<div class="hero">
 <h1>Import preview</h1>
 <p class="sub">{{ filename }} — nothing is saved until you confirm.</p>
+</div>
 
 {% if parse_error %}
 <div class="card"><b style="color:var(--down)">Could not parse the file:</b> {{ parse_error }}</div>

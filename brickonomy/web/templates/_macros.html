@@ -30,13 +30,13 @@
 {# How often the thing actually sells. A price with no sales rate behind it is
    a fantasy; this is the half BrickEconomy never shows. #}
 {% macro velocity_chip(v) -%}
-  {%- if not v -%}<span class="chip" style="color:var(--muted)" title="No sold data scraped yet — which is not the same as “does not sell”.">↻ sales unknown</span>
+  {%- if not v -%}<span class="chip" style="color:var(--muted)" title="No sold data scraped yet — which is not the same as “does not sell”.">Sales unknown</span>
   {%- else -%}
   {%- set colour = {'weekly': 'var(--ok)', 'monthly': 'var(--ink-2)',
                     'slow': 'var(--warn)', 'rare': 'var(--down)'}[v.band] -%}
   <span class="chip" style="color:{{ colour }}"
         title="{{ v.sales }} BrickLink sale{{ '' if v.sales == 1 else 's' }} ({{ v.units }} unit{{ '' if v.units == 1 else 's' }}) in the last six months — {{ v.phrase }}.">
-    ⇄ {{ v.sales }} sold/6mo</span>
+    {{ v.sales }} sold / 6 mo</span>
   {%- endif -%}
 {%- endmacro %}
 
@@ -46,7 +46,7 @@
   {%- if sig and sig.fire -%}
   <span class="chip" style="color:var(--warn);border-color:var(--warn)"
         title="{{ sig.reasons|join('; ') }}. Based on {{ sig.points }} price points at {{ sig.confidence }} confidence.">
-    ▲ consider selling</span>
+    Consider selling</span>
   {%- endif -%}
 {%- endmacro %}
 
@@ -56,7 +56,7 @@
   {%- if share and share.part_out -%}
   <span class="chip" style="color:var(--ok);border-color:var(--ok)"
         title="Its {{ share.figs }} minifigure{{ ' is' if share.figs == 1 else 's are' }} worth {{ share.value|money(ccy) }} — {{ '%.0f'|format(share.pct) }}% of what the set itself fetches.{% if share.partial %} Only {{ share.priced }} of {{ share.figs }} have been priced, so the real share is higher.{% endif %} Selling the figures separately would beat selling it whole.">
-    ✂ worth more in pieces</span>
+    Worth more in pieces</span>
   {%- endif -%}
 {%- endmacro %}
 
@@ -64,7 +64,7 @@
   {%- if w and w.fire -%}
   <span class="chip" style="color:var(--ok);border-color:var(--ok)"
         title="Production is expected to end {{ 'this year' if w.years_left == 0 else 'within a year' }}, after which prices usually rise.{% if w.estimated %} The retirement date is estimated — release year plus a flat allowance, not a published date.{% endif %}">
-    ◷ buy window closing{% if w.estimated %}*{% endif %}</span>
+    Buy window closing{% if w.estimated %}*{% endif %}</span>
   {%- endif -%}
 {%- endmacro %}
 
@@ -74,9 +74,9 @@
 {%- endmacro %}
 
 {% macro rating_chip(rating) -%}
-  {%- if rating == 'EXCELLENT' -%}<span class="chip rating-excellent">★ Excellent</span>
-  {%- elif rating == 'GREAT INVEST' -%}<span class="chip rating-great">◆ Great invest</span>
-  {%- elif rating == 'GOOD' -%}<span class="chip rating-good">● Good</span>
+  {%- if rating == 'EXCELLENT' -%}<span class="chip rating-excellent">Excellent</span>
+  {%- elif rating == 'GREAT INVEST' -%}<span class="chip rating-great">Great invest</span>
+  {%- elif rating == 'GOOD' -%}<span class="chip rating-good">Good</span>
   {%- else -%}<span class="chip" style="color:var(--muted)">—</span>{%- endif -%}
 {%- endmacro %}
 
@@ -167,4 +167,38 @@
 {%- elif name == 'flight' -%}
 <svg width="{{ size }}" height="{{ size }}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M3 15l18-6-6 9-2-5-5-2z"/><path d="M3 20h18"/></svg>
 {%- endif -%}
+{%- endmacro %}
+
+{# A price as a stack of bricks. `parts` runs from the ground up, as
+   [(kind, amount), …]; kinds are the .k-… colours in style.css. Three plates
+   make a brick, and `unit` (from brick_unit) is what one plate is worth, so
+   towers drawn with the same unit compare by eye. A part whose kind is in
+   `notes` gets that label beside it. static/towers.js writes the same markup. #}
+{% macro tower(parts, unit, notes=None) -%}
+{%- set segs = brick_stack(parts, unit)|reverse|list -%}
+{%- if segs -%}
+<span class="tw" aria-hidden="true"><i class="tw-studs k-{{ segs[0].kind }}"></i>
+{%- for s in segs %}<span class="tw-seg k-{{ s.kind }}">
+{%- if notes and notes.get(s.kind) %}<span class="tw-note">{{ notes[s.kind] }}</span>{% endif -%}
+{%- for n in s.blocks|reverse %}<i class="b{{ n }}"></i>{% endfor %}</span>{% endfor %}</span>
+{%- endif -%}
+{%- endmacro %}
+
+{# What the bricks are worth, in words. #}
+{% macro brick_key(unit, ccy) -%}
+One brick is {{ (unit * 3)|money(ccy)|replace('.00', '') }}, one flat plate is {{ unit|money(ccy)|replace('.00', '') }}.
+{%- endmacro %}
+
+{# A row of items, each standing on its own tower. `items` need href, name,
+   img (or none), price (as text) and parts. #}
+{% macro skyline(items, unit) -%}
+<div class="towers skyline" style="--plates:{{ items|map(attribute='height')|max / unit }}">
+  {% for i in items %}
+  <a class="tw-col" href="{{ i.href }}" title="{{ i.name }}">
+    {% if i.img %}<img class="cutout tw-photo" src="{{ i.img }}" alt="" onerror="this.style.visibility='hidden'">{% endif %}
+    {{ tower(i.parts, unit) }}
+    <span class="tw-foot"><b>{{ i.price }}</b><span>{{ i.name }}</span></span>
+  </a>
+  {% endfor %}
+</div>
 {%- endmacro %}

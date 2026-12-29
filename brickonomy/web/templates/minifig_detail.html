@@ -5,54 +5,51 @@
 
 {{ m.autoscan_banner(auto_scan, item.item_id) }}
 
-<div class="sethead">
-  <figure class="setimg" style="margin:0;width:220px;min-height:220px">
-    <img src="{{ img_url(item.item_id, 'M') }}" alt="{{ item.name }}"
-         onerror="this.parentElement.innerHTML='<div style=&quot;color:var(--muted);text-align:center&quot;>image unavailable<br>({{ item.item_id }})</div>'">
-  </figure>
-  <div style="flex:1;min-width:280px">
-    <div class="eyebrow">Minifigure{% if item.theme %} · {{ item.theme }}{% endif %}</div>
-    <h1 style="font-size:26px">{{ item.name or item.item_id }} <span style="color:var(--muted);font-weight:400">· {{ item.item_id }}</span></h1>
-    <p class="sub" style="margin-bottom:6px">
-      {% if item.year %}First appeared {{ item.year }} · {% endif %}
-      appears in {{ appears_in|length }} set(s)
-    </p>
-    <div class="facts sourcelinks" style="margin-bottom:8px">
-      <a class="chip" href="{{ source_url('bricklink', item.item_id, 'M') }}" target="_blank" rel="noopener"
-         title="BrickLink catalog entry and price guide — where the headline value comes from">🔗 BrickLink ↗</a>
-      <a class="chip" href="{{ source_url('brickowl', item.item_id, 'M') }}" target="_blank" rel="noopener"
-         title="Search BrickOwl for this figure">🔗 BrickOwl ↗</a>
-      <a class="chip" href="{{ source_url('ebay', item.item_id, 'M') }}" target="_blank" rel="noopener"
-         title="Buy-it-now listings for this figure on eBay">🔗 eBay ↗</a>
+{% set vn, vu = values.new.value or 0, values.used.value or 0 %}
+{% set unit = brick_unit([vn, vu]|max) %}
+<div class="hero">
+  <div class="sethead fighead">
+    <div class="hero-text">
+      <h1>{{ item.name or item.item_id }}</h1>
+      <p class="sub">Minifigure {{ item.item_id }}{% if item.theme %}, {{ item.theme }}{% endif %}{% if item.year %}, {{ item.year }}{% endif %}.
+        {% if appears_in %}Comes in {{ appears_in|length }} set{{ 's' if appears_in|length != 1 }} we know of.{% endif %}</p>
     </div>
-    <div class="facts">
-      <span class="chip">🧍 minifigure</span>
-      {% if appears_in %}<span class="chip">📦 {{ appears_in|length }} sets</span>{% endif %}
-      {{ m.confidence_chip(values.new.confidence) }}
+    <figure class="setimg">
+      <img class="cutout" src="{{ img_url(item.item_id, 'M') }}" alt="{{ item.name }}"
+           onerror="this.parentElement.innerHTML='No photo of {{ item.item_id }}'">
+    </figure>
+    {% if vn or vu %}
+    <div class="towers answer" style="--plates:{{ [vn, vu]|max / unit }}">
+      {% for v, label, kind in ((vn, 'New', 'price'), (vu, 'Used', 'used')) if v %}
+      <div class="tw-col lead">
+        <b class="tw-price">{{ v|money(ccy) }}</b>
+        {{ m.tower([(kind, v)], unit) }}
+        <span class="tw-foot"><b>{{ label }}, average abroad</b></span>
+      </div>
+      {% endfor %}
     </div>
+    {% else %}
+    <div class="towers answer empty"><p>Nobody has priced this one yet, so there is nothing to stack.</p></div>
+    {% endif %}
   </div>
 </div>
+{% if vn or vu %}<p class="brickkey">{{ m.brick_key(unit, ccy) }}{% if 'LOW' in (values.new.confidence, values.used.confidence) %} <b>Few sales stand behind the {{ 'new and used prices' if values.new.confidence == values.used.confidence else 'new price' if values.new.confidence == 'LOW' else 'used price' }}, so take it as a guess.</b>{% endif %}</p>{% endif %}
 
-<div class="tiles" style="margin-top:16px">
-  <div class="tile">
-    <div class="label">Value — new</div>
-    <div class="value">{{ values.new.value|money(ccy) if values.new.value else '—' }}</div>
-    <div class="delta">{{ m.delta(delta30) }} last 30 days</div>
+<div class="aboutset">
+  <div class="facts">
+    <span class="chip">{{ m.delta(delta30) }}&nbsp;in 30 days</span>
+    {% if growth_cagr is not none %}<span class="chip">{{ m.delta(growth_cagr) }}&nbsp;a year</span>{% endif %}
+    {% if vn %}<span class="chip" title="80% of the BrickLink average">Good buy under {{ (vn * 0.8)|money(ccy) }}</span>{% endif %}
+    {{ m.confidence_chip(values.new.confidence) }}
   </div>
-  <div class="tile">
-    <div class="label">Value — used</div>
-    <div class="value">{{ values.used.value|money(ccy) if values.used.value else '—' }}</div>
-    <div class="delta">{{ m.confidence_chip(values.used.confidence) }}</div>
-  </div>
-  <div class="tile">
-    <div class="label">Growth / yr</div>
-    <div class="value">{% if growth_cagr is not none %}{{ "%+.1f"|format(growth_cagr) }}%{% else %}—{% endif %}</div>
-    <div class="delta">annualized</div>
-  </div>
-  <div class="tile">
-    <div class="label">Buy target</div>
-    <div class="value">{% if values.new.value %}{{ (values.new.value * 0.8)|money(ccy) }}{% else %}—{% endif %}</div>
-    <div class="delta">80% of the BrickLink average</div>
+  <div class="facts sourcelinks">
+    <span>Look it up on</span>
+    <a href="{{ source_url('bricklink', item.item_id, 'M') }}" target="_blank" rel="noopener"
+       title="BrickLink catalog entry and price guide — where the headline value comes from">BrickLink</a>
+    <a href="{{ source_url('brickowl', item.item_id, 'M') }}" target="_blank" rel="noopener"
+       title="Search BrickOwl for this figure">BrickOwl</a>
+    <a href="{{ source_url('ebay', item.item_id, 'M') }}" target="_blank" rel="noopener"
+       title="Buy-it-now listings for this figure on eBay">eBay</a>
   </div>
 </div>
 
