@@ -212,6 +212,9 @@ h1 { font-size: 62px; font-weight: 900; line-height: .98; letter-spacing: -.03em
 .hero .sub { color: inherit; font-size: 17px; margin: 14px 0 0; max-width: 62ch; }
 .hero .eyebrow { color: inherit; }
 
+/* A page that has not put its title in a .hero still clears the header. */
+main > h1 { margin-top: 26px; }
+
 /* ── price towers ───────────────────────────────────────────────────── */
 .towers {
   --tower-h: 370px; --pl: calc(var(--tower-h) / var(--plates));
