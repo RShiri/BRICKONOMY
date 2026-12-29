@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="static/style.css?v=">
+<link rel="stylesheet" href="static/style.css?v=1798507285">
 <link rel="manifest" href="static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -81,24 +81,53 @@
 <main>
 
 
-
-<div id="lockIntro" class="hero">
-  <h1>Portfolio</h1>
-  <p class="sub">
-    Not published in this snapshot.
-  </p>
+<link rel="stylesheet" href="static/collection.css?v=1798507285">
+<div class="hero">
+  <h1 id="onTitle">My collection</h1>
+  <p class="sub" id="onSub">Locked. Enter the password to see it.</p>
 </div>
-
-
-
-<div class="card" style="max-width:520px;color:var(--ink-2)">
-  Holdings and purchase prices are not part of this published site. Run
-  BRICKO locally to see them, or re-export with
-  <code>BRICKONOMY_PORTFOLIO_PASSWORD</code> set to publish this page
-  encrypted behind a password.
+<div id="onApp" data-src="portfolio-data.json">
+  <noscript><div class="card">This page needs JavaScript.</div></noscript>
+  <div class="notice" id="onMsg" role="status" hidden></div>
+  <div class="card onlogin" id="onLogin" hidden>
+    <h3>Open the portfolio</h3>
+    <form id="onForm">
+      
+      <input type="text" name="username" value="portfolio" autocomplete="username" hidden>
+      <label>Password <input class="inp" type="password" name="password" required autocomplete="current-password"></label>
+      <button class="btn-primary" type="submit">Open</button>
+    </form>
+  </div>
+  <div id="onView" hidden>
+    <div class="card" id="onShare" hidden>
+      <h3>Show to others</h3>
+      <p id="onShareText" style="margin-top:0"></p>
+      <div class="searchrow">
+        <input class="inp" id="onLink" readonly aria-label="Link to share" hidden>
+        <button class="btn-primary" type="button" id="onCopy" hidden>Copy link</button>
+        <button class="btn-primary" type="button" id="onStart" hidden>Create a link</button>
+        <button class="btn-ghost btn-danger" type="button" id="onStop" hidden>Stop showing</button>
+        <button class="btn-ghost" type="button" id="onOut">Sign out</button>
+      </div>
+    </div>
+    <div class="tiles" id="onSums"></div>
+    <div class="card">
+      <h3>Items</h3>
+      <div class="searchrow" style="margin-bottom:12px">
+        <input class="inp" type="search" id="onFilter" placeholder="Filter by name, number or theme" aria-label="Filter items">
+        <div class="toggle" id="onKind" role="group" aria-label="Show">
+          <button type="button" class="chip on" data-kind="" aria-pressed="true">All</button>
+          <button type="button" class="chip" data-kind="S" aria-pressed="false">Sets</button>
+          <button type="button" class="chip" data-kind="M" aria-pressed="false">Minifigures</button>
+        </div>
+        <button class="btn-ghost" type="button" id="onLock" hidden>Lock</button>
+      </div>
+      <div class="figgrid ongrid" id="onGrid"></div>
+      <p class="soft" id="onNone" hidden>Nothing matches that filter.</p>
+    </div>
+    <div class="card" id="onWanted" hidden><h3>Wishlist</h3><ul id="onWantedList"></ul></div>
+  </div>
 </div>
-
-
 
 </main>
 
@@ -128,12 +157,12 @@
 </div>
 
 <footer class="note">
-  BRICKO · self-hosted, no API keys · sources: BrickLink, eBay, BrickOwl
+  BRICKO · self-hosted, sources: BrickLink, eBay, <a href="https://www.brickowl.com" target="_blank" rel="noopener">Brick Owl</a>
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
-<script src="static/towers.js?v="></script>
-
-<script src="static/app.js?v="></script>
+<script src="static/towers.js?v=1798507285"></script>
+<script src="static/online.js?v=1798507285" defer></script>
+<script src="static/app.js?v=1798507285"></script>
 </body>
 </html>

@@ -337,13 +337,7 @@
   // ── portfolio: value over time ─────────────────────────────────────────
   const pfCanvas = document.getElementById("portfolioChart");
   if (pfCanvas && window.Chart) {
-    // On the encrypted export the history arrives inside the decrypted
-    // payload — it is never published as a fetchable .json, or it would give
-    // away what the encryption is there to protect.
-    const preloaded = window.__portfolioHistory;
-    (preloaded
-      ? Promise.resolve(preloaded)
-      : fetch(apiURL("/api/portfolio/history")).then((r) => r.json()))
+    fetch(apiURL("/api/portfolio/history")).then((r) => r.json())
       .then((data) => {
         const pts = (data.series || []).map((p) => ({ x: p.t, y: p.v }));
         if (!pts.length) {
@@ -592,6 +586,9 @@
       `https://www.brickeconomy.com/set/${encodeURIComponent(blNum)}`;
     document.getElementById("liteEbay").href =
       `https://www.ebay.com/sch/i.html?_nkw=lego+${encodeURIComponent(id)}`;
+    const shops = document.getElementById("liteFliplop");
+    shops.href = `https://fliplop.co.il/products/${encodeURIComponent(id.replace(/-1$/, ""))}`;
+    if (/^[a-z]/i.test(id)) shops.remove();      // sets only
 
     loadCatalog().then((items) => {
       const item = items.find((i) => i.id === id);
