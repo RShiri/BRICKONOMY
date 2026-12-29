@@ -39,6 +39,7 @@
 </div>
 {% if vn or vu %}<p class="brickkey">{{ m.brick_key(unit, ccy) }}{% if 'LOW' in (values.new.confidence, values.used.confidence) %} <b>Few sales stand behind the {{ 'new and used prices' if values.new.confidence == values.used.confidence else 'new price' if values.new.confidence == 'LOW' else 'used price' }}, so take it as a guess.</b>{% endif %}</p>{% endif %}
 
+{% include "_livebl.html" %}
 <div class="aboutset">
   <div class="facts">
     <span class="chip">{{ m.delta(delta30) }}&nbsp;in 30 days</span>

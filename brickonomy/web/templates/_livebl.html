@@ -1,0 +1,10 @@
+{# Live BrickLink sales, on the owner's computer only. Never rendered into the
+   exported site: the API terms do not allow a copy that ages there. #}
+{% if not static_mode and bricklink_live %}
+<div class="shopprice" id="liveBl" data-item="{{ item.item_id }}">
+  <h3>Sold on BrickLink, last six months</h3>
+  <div role="status"><p class="soft">Asking BrickLink…</p></div>
+  <p class="soft" style="font-size:12px">Average of completed sales, before shipping and VAT. Looked up when you open the page and not saved, so it is not part of the value or the graph. {{ bricklink_notice }}</p>
+</div>
+<script src="{{ u('/static/livebl.js') }}?v={{ asset_v }}" defer></script>
+{% endif %}
