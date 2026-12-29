@@ -73,11 +73,24 @@ def test_the_password_opens_everything_and_the_link_only_the_guest_view(site):
     assert full["wanted"]
 
     shared = lockbox.unseal(data["guest"], link_key())
-    assert set(shared) == {"currency", "as_of", "items"}
+    assert set(shared) == {"currency", "as_of", "items", "in_sets"}
+    for fig in shared["in_sets"]:
+        assert set(fig) == {"id", "type", "name", "qty", "sets", "value"}
     for item in shared["items"]:
         assert set(item) == {"id", "type", "name", "theme", "year", "qty", "condition", "value"}
     with pytest.raises(Exception):
         lockbox.unseal(owner, link_key())
+
+
+def test_figures_inside_owned_sets_are_listed_apart_from_the_items(site):
+    conn = site[0]
+    dbq.add_holding(conn, "10179", qty=2)
+    dbq.upsert_set_minifigs(conn, "10179", [{"id": "sw0111", "name": "Leia", "qty": 3}])
+    full, shared = share.payloads(conn)
+    for data in (full, shared):
+        fig = next(f for f in data["in_sets"] if f["id"] == "sw0111")
+        assert (fig["qty"], fig["sets"]) == (6, "10179")
+        assert "sw0111" not in [i["id"] for i in data["items"]]
 
 
 def test_the_password_is_not_kept(site):
@@ -157,6 +170,10 @@ def test_it_is_not_sent_to_another_repository(site):
     share.set_password(PASSWORD)
     with pytest.raises(share.ShareError, match="not connected"):
         share.publish(conn)
+
+
+def test_git_is_told_which_saved_account_owns_the_site(site):
+    assert share._git("config", "credential.https://github.com.username").lower() == "rshiri"
 
 
 def _client():

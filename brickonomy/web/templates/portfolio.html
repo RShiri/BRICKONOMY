@@ -109,8 +109,8 @@
 {% endif %}
 
 <div class="card" id="figures">
-  <h3>Minifigures <span class="soft">— {{ figs_sum.qty }} loose{% if in_sets %}, {{ in_sets|sum(attribute='qty') }} more inside your sets{% endif %}</span></h3>
-  {% if figs %}
+  <h3>Minifigures <span class="soft">— {{ figs_sum.qty + in_sets|sum(attribute='qty') }} in all: {{ figs_sum.qty }} loose, {{ in_sets|sum(attribute='qty') }} inside my sets</span></h3>
+  {% if figs or in_sets %}
   <div class="searchrow" style="margin-bottom:12px">
     <input class="inp" type="search" id="ownFigFilter" placeholder="Filter my minifigures…" aria-label="Filter my minifigures">
     <label class="chip" style="gap:8px">Sort
@@ -122,6 +122,10 @@
       </select>
     </label>
   </div>
+  <p class="soft" id="ownFigNone" hidden>No minifigure matches that filter.</p>
+  {% endif %}
+  {% if figs %}
+  <h4>Loose</h4>
   {% set figunit = brick_unit((figs|map(attribute='value')|select|list + [0])|max, 30) %}
   <div class="figgrid" id="ownFigs">
     {% for e in figs %}
@@ -145,26 +149,36 @@
     </div>
     {% endfor %}
   </div>
-  <p class="soft" id="ownFigNone" hidden>No minifigure matches that filter.</p>
   {% else %}
   <p style="color:var(--muted);margin:0">No loose minifigures yet{% if not static_mode %}. Search for one above, or open a set and add its figures{% endif %}.</p>
   {% endif %}
 
   {% if in_sets %}
-  <details class="insets">
-    <summary>Inside my sets <span class="soft">— {{ in_sets|length }} different figures, already counted in the value of the sets</span></summary>
-    <div class="figgrid">
+  <div class="insets">
+    <h4>Inside my sets <span class="soft">— {{ in_sets|sum(attribute='qty') }} figures, {{ in_sets|length }} different. Their value is already counted in the sets.</span></h4>
+    <div class="figgrid" id="setFigs">
       {% for f in in_sets %}
-      <a class="figtile" href="{{ u('/sets/' ~ f.item_id) }}" title="{{ f.name }} · in {{ f.set_ids }}">
-        <div class="figtile-img">
-          <img class="cutout" src="{{ img_url(f.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-        </div>
-        <div class="figtile-name">{% if f.qty > 1 %}<b class="figtile-qty">{{ f.qty }} of</b> {% endif %}{{ f.name }}</div>
+      <div class="figtile owntile" data-id="{{ f.item_id }}" data-name="{{ (f.name or '')|lower }}" data-gain=""
+           data-value="{{ (f.value or 0) * f.qty }}" data-text="{{ (f.item_id ~ ' ' ~ (f.name or '') ~ ' ' ~ f.set_ids)|lower }}">
+        <a href="{{ u('/sets/' ~ f.item_id) }}" title="{{ f.name }}">
+          <div class="figtile-img">
+            <img class="cutout" src="{{ img_url(f.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          </div>
+          <div class="figtile-value">{{ f.value|money(ccy) if f.value else 'not priced' }}</div>
+          <div class="figtile-name">{% if f.qty > 1 %}<b class="figtile-qty">{{ f.qty }} of</b> {% endif %}{{ f.name or f.item_id }}</div>
+        </a>
         <div class="figtile-share">{{ f.item_id }}, in {{ f.set_ids }}</div>
-      </a>
+        {% if not static_mode %}
+        <form method="post" action="/portfolio/add">
+          <input type="hidden" name="item_id" value="{{ f.item_id }}">
+          <input type="hidden" name="condition" value="{{ f.condition }}">
+          <button class="btn-ghost ownedit" type="submit" aria-label="Add an extra copy of {{ f.name or f.item_id }}">I have an extra</button>
+        </form>
+        {% endif %}
+      </div>
       {% endfor %}
     </div>
-  </details>
+  </div>
   {% endif %}
 </div>
 
