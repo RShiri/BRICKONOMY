@@ -154,6 +154,12 @@ class TestOffersApi:
         assert client.get("/api/sets/76178/offers").json()["links"]["fliplop"] == url
         assert url in client.get("/sets/76178").text
 
+    def test_shop_prices_are_offered_for_sets_only(self, client, conn):
+        dbq.upsert_item(conn, "sh0684", name="Spider-Man", item_type="M")
+        conn.commit()
+        assert 'data-shop-id="76178"' in client.get("/sets/76178").text
+        assert "data-shop-id" not in client.get("/sets/sh0684").text
+
     def test_an_unscanned_item_is_empty_not_an_error(self, client):
         d = client.get("/api/sets/10000/offers").json()
         assert d["conditions"]["new"]["value"] is None

@@ -187,7 +187,7 @@ def asset_version():
     ships and nobody who has already visited ever sees it.
     """
     stamp = 0
-    for name in ("style.css", "app.js", "towers.js", "check.js", "collection.css", "collection.js"):
+    for name in ("style.css", "app.js", "towers.js", "check.js", "shop.js", "collection.css", "collection.js"):
         try:
             stamp = max(stamp, int((BASE_DIR / "static" / name).stat().st_mtime))
         except OSError:

@@ -117,6 +117,11 @@
           label: `${name}, in Israel`, price: `${money(range[0])} <span>to ${money(range[1])}</span>` });
       }
     }
+    const shop = data.links.fliplop && SHOP.get(data.id);
+    if (shop) {
+      const p = shop.price * data.rates.ILS;
+      cols.splice(2, 0, { parts: [["price", p]], label: "New, in a shop", price: money(p) });
+    }
     if (q) cols.push({ parts: [["quote", q.total]], label: "Your price", price: money(q.total) });
     const high = Math.max(0, ...cols.map((c) => c.parts.reduce((n, p) => n + (p[1] || 0), 0)));
     const per = BRICKS.unit(high);
@@ -210,7 +215,7 @@
     html += `<p class="chk-foot">One brick is ${key}. “From abroad” is ${cheap ? "the cheapest offer on record, delivered" : "the average price, delivered"}:
       white bricks are VAT and red ones shipping. The value in Israel is an estimate, not recorded local sales, so its uncertain part is see-through. It runs from
       the BrickLink average abroad to the cost of importing one at that price. ${data.links.fliplop
-        ? `Israeli shops often ask more for sets they still stock: <a href="${esc(data.links.fliplop)}" target="_blank" rel="noopener">see their prices for a new one on FlipLop ↗</a>.` : ""}${data.retail_native
+        ? "Israeli shops often ask more for sets they still stock." : ""}${data.retail_native
         ? ` LEGO's launch price was ${money(data.retail_native, data.retail_ccy)}.` : ""}${backing ? ` What stands behind it: ${esc(backing)}.` : ""}</p>`;
 
     html += data.item_type === "M" ? setsCard(state.cond, c.value) : figsCard(state.cond, c.value);
@@ -283,6 +288,7 @@
   function load(id) {
     const mine = ++request;
     state.id = id;
+    $("chkShop").hidden = true;
     $("chkResult").innerHTML = '<p class="soft">Loading…</p>';
     fetch(apiURL(`/api/sets/${encodeURIComponent(id)}/offers`))
       .then((r) => {
@@ -310,6 +316,11 @@
         state.id = d.id;
         $("chkShip").value = d.import.shipping_usd;
         marks();
+        // A fresh box for each item, so the last one's handlers go with it.
+        const box = $("chkShop").cloneNode(false);
+        $("chkShop").replaceWith(box);
+        box.hidden = !d.links.fliplop;
+        if (d.links.fliplop) SHOP.mount(box, d.id, d.links.fliplop, render);
         render();
       })
       .catch(() => {
