@@ -57,15 +57,8 @@ jobs:
       - name: Rebuild the site
         run: |
           python -m brickonomy.publicdb
-          cp docs/portfolio.html "$RUNNER_TEMP/portfolio.html" || true
           rm -rf docs
           BRICKONOMY_DB_PATH="$PWD/data/brickonomy.db" python -m brickonomy.export --out docs
-          # A password-locked portfolio is made on the owner's machine and
-          # cannot be remade here, so the published one stays as it is.
-          if [ -f "$RUNNER_TEMP/portfolio.html" ] &&
-             ! grep -q "Not published in this snapshot" "$RUNNER_TEMP/portfolio.html"; then
-            cp "$RUNNER_TEMP/portfolio.html" docs/portfolio.html
-          fi
 
       - name: Publish
         run: |
