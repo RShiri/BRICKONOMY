@@ -28,12 +28,16 @@ from .rebase import backup
 
 
 def find_bad_inventory_rows(conn):
-    """set_minifigs rows whose fig_id is not a minifig id."""
+    """set_minifigs rows whose fig_id is not a minifig id.
+
+    A statuette the catalog already knows as a printed part was put there on
+    purpose, to say it comes with the set. The old parser stamped its own 'M'.
+    """
     return [dict(r) for r in conn.execute(
         """SELECT sm.set_id, sm.fig_id, sm.fig_name, i.item_type, i.name
            FROM set_minifigs sm LEFT JOIN items i ON i.item_id = sm.fig_id
            ORDER BY sm.set_id, sm.fig_id""")
-        if item_type_for(r["fig_id"]) != "M"]
+        if item_type_for(r["fig_id"]) != "M" and r["item_type"] != "P"]
 
 
 def find_bad_names(conn):

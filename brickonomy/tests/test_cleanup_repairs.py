@@ -5,7 +5,7 @@ import pytest
 from brickonomy import db as dbq
 from brickonomy.cleanup import (backfill_minifig_themes, backfill_minifig_years,
                                 derivable_minifig_themes, derivable_minifig_years,
-                                find_bad_names)
+                                find_bad_inventory_rows, find_bad_names)
 
 
 @pytest.fixture()
@@ -47,6 +47,14 @@ class TestNamesThatAreReallyIds:
         # "Iron Man - Mark 46 Armor" has digits, but it also has spaces.
         self._fig(conn, "76051", "sh0254", "Iron Man - Mark 46 Armor")
         assert find_bad_names(conn) == []
+
+
+def test_a_statuette_recorded_as_a_part_is_kept(conn):
+    """The old parser stamped its bad rows 'M'; one typed 'P' was put in on purpose."""
+    for fig_id, kind in (("90398pb007", "M"), ("90398pb040", "P")):
+        dbq.upsert_item(conn, fig_id, name="Ant-Man Statuette", item_type=kind)
+        dbq.upsert_set_minifigs(conn, "76131", [{"id": fig_id, "name": "Ant-Man", "qty": 1}])
+    assert [r["fig_id"] for r in find_bad_inventory_rows(conn)] == ["90398pb007"]
 
 
 class TestMinifigYears:
