@@ -161,6 +161,10 @@ def source_url(source: str, item_id: str, item_type: str = None) -> str:
         return f"https://www.brickowl.com/search/catalog?query={quote(item_id)}"
     if source == "ebay":
         return f"https://www.ebay.com/sch/i.html?_nkw={quote_plus('lego ' + item_id)}&LH_BIN=1"
+    if source == "fliplop" and not is_fig:
+        # New-set prices in Israeli shops. A link and nothing more: their terms
+        # (read 2026-12-29) forbid automated access and copying content.
+        return f"https://fliplop.co.il/products/{quote(item_id.removesuffix('-1'))}"
     return ""
 
 
@@ -1279,7 +1283,7 @@ def offers_api(request: Request, item_id: str):
             "retail_ccy": row["retail_currency"] or "USD",
             "conditions": conditions,
             "links": {s: source_url(s, item_id, kind)
-                      for s in ("bricklink", "ebay", "brickowl")},
+                      for s in ("bricklink", "ebay", "brickowl", "fliplop")},
             # One unit of each currency in the display currency, for a price
             # typed in dollars.
             "rates": {c: disp(conn, 1.0, c, ccy) for c in SUPPORTED_CURRENCIES},

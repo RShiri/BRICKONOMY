@@ -117,6 +117,8 @@
          title="Search BrickOwl for this set">BrickOwl</a>
       <a href="{{ source_url('ebay', item.item_id, item.item_type) }}" target="_blank" rel="noopener"
          title="Buy-it-now listings for this set on eBay">eBay</a>
+      <a href="{{ source_url('fliplop', item.item_id, 'S') }}" target="_blank" rel="noopener"
+         title="FlipLop compares what Israeli shops ask for new sets. It may not list every set.">FlipLop (shops in Israel)</a>
     </div>
     {% if not static_mode %}
     <div class="facts">

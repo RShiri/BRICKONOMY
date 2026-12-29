@@ -149,6 +149,11 @@ class TestOffersApi:
         assert d["in_sets"][0]["id"] == "76178" and d["in_sets"][0]["new"] == 1000.0
         assert d["figs"] == []
 
+    def test_a_set_links_to_its_israeli_shop_prices(self, client):
+        url = "https://fliplop.co.il/products/76178"
+        assert client.get("/api/sets/76178/offers").json()["links"]["fliplop"] == url
+        assert url in client.get("/sets/76178").text
+
     def test_an_unscanned_item_is_empty_not_an_error(self, client):
         d = client.get("/api/sets/10000/offers").json()
         assert d["conditions"]["new"]["value"] is None

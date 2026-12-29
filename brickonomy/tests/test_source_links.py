@@ -29,6 +29,11 @@ class TestSourceUrl:
         assert source_url("ebay", "76105", "S") == (
             "https://www.ebay.com/sch/i.html?_nkw=lego+76105&LH_BIN=1")
 
+    def test_israeli_shop_prices_are_for_sets_only(self):
+        assert source_url("fliplop", "76178", "S") == "https://fliplop.co.il/products/76178"
+        assert source_url("fliplop", "76178-1", "S").endswith("/products/76178")
+        assert source_url("fliplop", "sh0571", "M") == ""
+
     def test_unknown_source_is_empty_not_an_error(self):
         assert source_url("brickeconomy", "76105", "S") == ""
 

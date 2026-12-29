@@ -209,7 +209,8 @@
     const cheap = ["new", "used"].some((k) => data.conditions[k].offers.some((o) => o.orderable));
     html += `<p class="chk-foot">One brick is ${key}. “From abroad” is ${cheap ? "the cheapest offer on record, delivered" : "the average price, delivered"}:
       white bricks are VAT and red ones shipping. The value in Israel is an estimate, not recorded local sales, so its uncertain part is see-through. It runs from
-      the BrickLink average abroad to the cost of importing one at that price. Israeli shops often ask more for sets they still stock.${data.retail_native
+      the BrickLink average abroad to the cost of importing one at that price. ${data.links.fliplop
+        ? `Israeli shops often ask more for sets they still stock: <a href="${esc(data.links.fliplop)}" target="_blank" rel="noopener">see their prices for a new one on FlipLop ↗</a>.` : ""}${data.retail_native
         ? ` LEGO's launch price was ${money(data.retail_native, data.retail_ccy)}.` : ""}${backing ? ` What stands behind it: ${esc(backing)}.` : ""}</p>`;
 
     html += data.item_type === "M" ? setsCard(state.cond, c.value) : figsCard(state.cond, c.value);
@@ -302,7 +303,8 @@
             <p>It has not been scanned. Look it up directly:</p>
             <a class="btn-ghost" target="_blank" rel="noopener" href="https://www.bricklink.com/v2/catalog/catalogitem.page?${fig ? "M" : "S"}=${encodeURIComponent(num)}#T=P">BrickLink ↗</a>
             <a class="btn-ghost" target="_blank" rel="noopener" href="https://www.brickowl.com/search/catalog?query=${encodeURIComponent(id)}">BrickOwl ↗</a>
-            <a class="btn-ghost" target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent("lego " + id)}&LH_BIN=1">eBay ↗</a></div>`;
+            <a class="btn-ghost" target="_blank" rel="noopener" href="https://www.ebay.com/sch/i.html?_nkw=${encodeURIComponent("lego " + id)}&LH_BIN=1">eBay ↗</a>
+            ${fig ? "" : `<a class="btn-ghost" target="_blank" rel="noopener" href="https://fliplop.co.il/products/${encodeURIComponent(id.replace(/-1$/, ""))}">FlipLop, shops in Israel ↗</a>`}</div>`;
           return;
         }
         state.id = d.id;
