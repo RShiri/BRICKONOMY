@@ -37,8 +37,11 @@
 <div class="tile">
   <div class="label">{{ label }}</div>
   <div class="value">{{ s.value|money(ccy) if s.value else '—' }}</div>
-  <div class="delta">{{ s.qty }} {{ noun }}{% if s.gain is not none %} · {{ m.delta(s.gain, 1) }}
-    <span class="soft" title="Compares value with cost only where both are known">on {{ s.gain_rows }} with a cost</span>{% endif %}</div>
+  <div class="delta">{{ s.qty }} {{ noun }}</div>
+  {% if s.gain is not none %}
+  <div class="delta" title="Compares only the ones with both a purchase price and a value, at today's exchange rate">Paid {{ s.cost|money(ccy) }}, now {{ s.worth|money(ccy) }}: {{ m.gained(s.cost, s.worth, ccy) }} {{ m.delta(s.gain, 1) }}
+    <span class="soft">for the {{ s.gain_rows }} of {{ s.count }} with a purchase price</span></div>
+  {% endif %}
 </div>
 {% endmacro %}
 
@@ -140,8 +143,8 @@
         <div class="figtile-value">{{ e.value|money(ccy) if e.value else 'not priced' }}</div>
         <div class="figtile-name">{% if e.qty > 1 %}<b class="figtile-qty">{{ e.qty }} of</b> {% endif %}{{ e.name }}</div>
       </a>
-      <div class="figtile-share">{{ e.item_id }} · {{ 'Used' if e.condition == 'used' else 'New' }}{% if e.paid %} · paid {{ e.paid|money(ccy) }}{% endif %}
-        {% if e.gain is not none %}{{ m.delta(e.gain, 0) }}{% endif %}</div>
+      <div class="figtile-share">{{ e.item_id }} · {{ 'Used' if e.condition == 'used' else 'New' }}</div>
+      <div class="figtile-share">{% if e.paid %}Paid {{ e.paid|money(ccy) }}{% if e.value %}: {{ m.gained(e.paid, e.value, ccy) }} {{ m.delta(e.gain, 0) }}{% endif %}{% else %}No purchase price{% endif %}</div>
       {% if e.item_id.startswith('fig-') %}<div class="figtile-share">No BrickLink number, so it has no market price</div>{% endif %}
       {% if e.notes %}<div class="ownnote" title="{{ e.notes }}">{{ e.notes }}</div>{% endif %}
       {{ m.sell_chip(e.signal) }}
@@ -212,10 +215,10 @@
           {% if e.notes %}<div class="ownnote" title="{{ e.notes }}">{{ e.notes }}</div>{% endif %}</td>
       <td class="theme">{{ e.theme or '—' }}<span class="rowmeta">{{ 'Used' if e.condition == 'used' else 'New' }}</span></td>
       <td class="num" data-v="{{ e.qty }}">{{ e.qty }}</td>
-      <td class="num" data-v="{{ e.paid or '' }}">{{ e.paid|money(ccy) if e.paid else '—' }}</td>
+      <td class="num" data-v="{{ e.paid or '' }}">{% if e.paid %}{{ e.paid|money(ccy) }}{% else %}<span class="soft">not recorded</span>{% endif %}</td>
       <td data-v="{{ e.condition }}"><span class="chip">{{ 'Used' if e.condition == 'used' else 'New' }}</span></td>
       <td class="num rc-value" data-v="{{ e.value or '' }}"><b>{{ e.value|money(ccy) if e.value else '—' }}</b></td>
-      <td class="num rc-delta" data-v="{{ e.gain if e.gain is not none else '' }}">{{ m.delta(e.gain, 0) }}</td>
+      <td class="num rc-delta" data-v="{{ e.gain if e.gain is not none else '' }}">{% if e.gain is not none %}{{ m.gained(e.paid, e.value, ccy) }} {% endif %}{{ m.delta(e.gain, 0) }}</td>
       <td class="num" data-v="{{ e.delta30 if e.delta30 is not none else '' }}">{{ m.delta(e.delta30) }}</td>
       {% if not static_mode %}<td><a class="btn-ghost" style="padding:2px 9px" href="/portfolio?edit={{ e.item_id }}" title="Edit">✎</a></td>{% endif %}
     </tr>
@@ -233,7 +236,7 @@
       <td class="num">{{ sets_sum.paid|money(ccy) }}</td>
       <td></td>
       <td class="num">{{ sets_sum.value|money(ccy) }}</td>
-      <td class="num">{{ m.delta(sets_sum.gain, 1) }}</td>
+      <td class="num">{% if sets_sum.gain is not none %}{{ m.gained(sets_sum.cost, sets_sum.worth, ccy) }} {% endif %}{{ m.delta(sets_sum.gain, 1) }}</td>
       <td></td>{% if not static_mode %}<td></td>{% endif %}
     </tr>
     </tfoot>

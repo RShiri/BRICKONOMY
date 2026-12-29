@@ -1384,6 +1384,7 @@ def _holdings_sum(entries):
         "paid": sum((e["paid"] or 0) * e["qty"] for e in entries),
         "gain": (worth - cost) / cost * 100.0 if cost else None,
         "gain_rows": len(both),
+        "cost": cost, "worth": worth,          # of those with both known
         "unpriced": sum(1 for e in entries if not e["value"]),
     }
 
