@@ -59,7 +59,7 @@ To stop it: press `Ctrl+C` in the black window, or just close the window.
 | **Minifig page** | Same idea for a single minifigure, plus which sets it appears in |
 | **Themes** | Which themes hold value, average growth per year, best performer |
 | **Deals** | Live listings priced below market value after fees, ranked by margin |
-| **Portfolio** | Sets you own, what you paid, gain/loss, value over time, plus a wishlist |
+| **Portfolio** | Sets and minifigures you own (search by name to add), what you paid, gain/loss, value over time, plus a wishlist |
 | **Refresh & Sources** | Which sources are healthy, and the button that starts a scan |
 
 ## Getting prices

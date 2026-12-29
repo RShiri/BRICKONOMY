@@ -5,6 +5,10 @@
 
 {{ m.autoscan_banner(auto_scan, item.item_id) }}
 
+{% if request.query_params.get('added') %}
+<div class="notice" role="status">Saved — <a href="{{ u('/portfolio') }}">see my collection</a>.</div>
+{% endif %}
+
 {% set vn, vu = values.new.value or 0, values.used.value or 0 %}
 {% set unit = brick_unit([vn, vu]|max) %}
 <div class="hero">
@@ -51,6 +55,24 @@
     <a href="{{ source_url('ebay', item.item_id, 'M') }}" target="_blank" rel="noopener"
        title="Buy-it-now listings for this figure on eBay">eBay</a>
   </div>
+  {% if not static_mode %}
+  <div class="facts">
+    <form method="post" action="/portfolio/add" style="display:inline">
+      <input type="hidden" name="item_id" value="{{ item.item_id }}">
+      <input type="hidden" name="back" value="/sets/{{ item.item_id }}">
+      <input type="hidden" name="condition" value="used">
+      <button class="btn-ghost" type="submit" title="Adds one used copy. Condition, cost and notes can be edited in the portfolio.">
+        {% if holding.owned %}✓ owned ×{{ holding.owned }} · add another{% else %}+ I own this{% endif %}</button>
+    </form>
+    <form method="post" action="/portfolio/add" style="display:inline">
+      <input type="hidden" name="item_id" value="{{ item.item_id }}">
+      <input type="hidden" name="back" value="/sets/{{ item.item_id }}">
+      <input type="hidden" name="want" value="true">
+      <button class="btn-ghost" type="submit">{% if holding.wanted %}✓ wanted ×{{ holding.wanted }}{% else %}+ I want this{% endif %}</button>
+    </form>
+    {% if holding.in_sets %}<span class="chip" title="These came with sets you own and are part of their value">{{ holding.in_sets }} more in your sets</span>{% endif %}
+  </div>
+  {% endif %}
 </div>
 
 <div class="card">

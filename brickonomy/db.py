@@ -105,6 +105,8 @@ MIGRATIONS = [
     # that rather than the set number, and looking it up costs a page fetch —
     # so it is cached here and looked up once per item, not once per scan.
     "ALTER TABLE items ADD COLUMN bricklink_id INTEGER",
+    # Free text about one holding: where it is stored, a missing accessory.
+    "ALTER TABLE portfolio ADD COLUMN notes TEXT",
 ]
 
 
@@ -513,6 +515,134 @@ def get_portfolio(conn):
 def delete_portfolio(conn, item_id):
     conn.execute("DELETE FROM portfolio WHERE item_id=?", (item_id,))
     conn.commit()
+
+
+def get_holding(conn, item_id):
+    return conn.execute("SELECT * FROM portfolio WHERE item_id=?",
+                        (item_id,)).fetchone()
+
+
+def update_holding(conn, item_id, **cols):
+    """Change only the named columns of a portfolio row.
+
+    upsert_portfolio rewrites the whole row, so every caller that meant to
+    change one thing had to restate the rest, and the ones that did not lost
+    it: adding a second copy blanked what the first had cost.
+    """
+    allowed = {"owned", "wanted", "purchase_price", "purchase_currency",
+               "purchase_date", "condition", "notes"}
+    cols = {k: v for k, v in cols.items() if k in allowed}
+    if cols:
+        conn.execute(
+            f"UPDATE portfolio SET {', '.join(f'{k}=?' for k in cols)} "
+            "WHERE item_id=?", [*cols.values(), item_id])
+    # A row that is neither owned nor wanted says nothing.
+    conn.execute("DELETE FROM portfolio WHERE item_id=? "
+                 "AND owned <= 0 AND wanted <= 0", (item_id,))
+    conn.commit()
+
+
+def add_holding(conn, item_id, qty=1, condition="used", paid=None,
+                currency="ILS", date=None, notes=None, to_currency=None):
+    """Add copies to a holding, keeping what is already known about it.
+
+    One row holds one cost and one condition, so copies are combined the way
+    the CSV importer combines them: cost becomes the average per copy, and if
+    the conditions differ the holding is kept as used, so it is never valued
+    as sealed on the strength of one sealed copy. `to_currency(amount, from,
+    to)` converts a cost paid in another currency.
+    """
+    row = get_holding(conn, item_id)
+    if row is None or row["owned"] <= 0:
+        wanted = row["wanted"] if row else 0
+        upsert_portfolio(conn, item_id, owned=qty, wanted=wanted,
+                         purchase_price=paid, purchase_currency=currency,
+                         purchase_date=date, condition=condition)
+        if notes:
+            update_holding(conn, item_id, notes=notes)
+        return
+    changes = {"owned": row["owned"] + qty}
+    if paid is not None:
+        # Older imports stored an unknown cost as 0; averaging that in would
+        # halve a real one.
+        if not row["purchase_price"]:
+            changes.update(purchase_price=paid, purchase_currency=currency)
+        else:
+            held_ccy = row["purchase_currency"] or "USD"
+            if currency != held_ccy:
+                paid = to_currency(paid, currency, held_ccy) if to_currency else None
+            if paid is not None:
+                changes["purchase_price"] = (
+                    (row["purchase_price"] * row["owned"] + paid * qty)
+                    / (row["owned"] + qty))
+    if condition != (row["condition"] or "new"):
+        changes["condition"] = "used"
+    if date and not row["purchase_date"]:
+        changes["purchase_date"] = date
+    if notes:
+        changes["notes"] = "; ".join(filter(None, [row["notes"], notes]))
+    update_holding(conn, item_id, **changes)
+
+
+def add_wanted(conn, item_id, qty=1):
+    if get_holding(conn, item_id) is None:
+        upsert_portfolio(conn, item_id, owned=0, wanted=qty)
+    else:
+        conn.execute("UPDATE portfolio SET wanted = wanted + ? WHERE item_id=?",
+                     (qty, item_id))
+        conn.commit()
+
+
+def figs_in_owned_sets(conn, fig_id=None):
+    """Figures that come with the sets owned, with how many of each.
+
+    Reported beside the loose figures and never added to their value: a set's
+    own price already includes the figures inside it.
+    """
+    return conn.execute(
+        f"""SELECT sm.fig_id AS item_id,
+                   COALESCE(i.name, MAX(sm.fig_name)) AS name,
+                   SUM(sm.qty * p.owned) AS qty,
+                   GROUP_CONCAT(sm.set_id, ', ') AS set_ids
+            FROM set_minifigs sm
+            JOIN portfolio p ON p.item_id = sm.set_id AND p.owned > 0
+            LEFT JOIN items i ON i.item_id = sm.fig_id
+            {'WHERE sm.fig_id = ?' if fig_id else ''}
+            GROUP BY sm.fig_id ORDER BY name""",
+        (fig_id,) if fig_id else ()).fetchall()
+
+
+def search_catalog(conn, q, limit=12, item_type=""):
+    """Sets and figures matching every word typed, best match first.
+
+    Every word rather than the whole phrase, because catalog names read
+    "Iron Man - Mark 3 Armor" and nobody types the dash. BrickLink ids come
+    ahead of Rebrickable's `fig-` ones: only the former can be priced.
+    """
+    q = (q or "").strip()
+    if not q:
+        return []
+    esc = lambda s: (s.replace("\\", "\\\\").replace("%", "\\%")
+                     .replace("_", "\\_"))
+    where, args = ["i.item_type IN ('S','M')"], []
+    if item_type:
+        where = ["i.item_type = ?"]
+        args.append(item_type)
+    for word in q.split()[:8]:
+        where.append("(i.item_id LIKE ? ESCAPE '\\' OR i.name LIKE ? ESCAPE '\\')")
+        args += [f"%{esc(word)}%"] * 2
+    return conn.execute(
+        f"""SELECT i.item_id, i.name, i.theme, i.year, i.item_type,
+                   COALESCE(p.owned, 0) AS owned, COALESCE(p.wanted, 0) AS wanted
+            FROM items i LEFT JOIN portfolio p ON p.item_id = i.item_id
+            WHERE {' AND '.join(where)}
+            ORDER BY i.item_id = ? COLLATE NOCASE DESC,
+                     i.item_id LIKE ? ESCAPE '\\' DESC,
+                     i.item_id LIKE 'fig-%',
+                     i.item_id IN (SELECT item_id FROM price_snapshots) DESC,
+                     i.year IS NULL, i.year DESC, i.item_id
+            LIMIT ?""",
+        (*args, q, esc(q) + "%", limit)).fetchall()
 
 
 # ── parts / part-out ─────────────────────────────────────────────────────

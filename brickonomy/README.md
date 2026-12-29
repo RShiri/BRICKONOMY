@@ -156,7 +156,7 @@ currency, `--out <dir>` a different output folder.
 | `/sets/{fig}` | Minifig page: values, history, best prices, appears-in-sets |
 | `/themes` | Theme analysis — totals, average growth, best performer |
 | `/deals` | Bargain finder ranked by margin, filterable by rating |
-| `/portfolio` | Owned sets with gain/loss, value-over-time chart, import/edit, wishlist |
+| `/portfolio` | Personal catalog: owned sets and loose minifigures, add by name or number, gain/loss, notes, wishlist, CSV backup and import |
 | `/refresh` | Source health, scan trigger with live progress, configuration |
 
 ## Configuration
