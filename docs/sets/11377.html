@@ -6,14 +6,24 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>11377 The Lord of the Rings: Minas Tirith · BRICKO</title>
 
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230c0d10'/%3E%3Crect x='7' y='13' width='18' height='11' fill='%23d7ff3a'/%3E%3Crect x='10' y='9' width='5' height='5' fill='%23d7ff3a'/%3E%3Crect x='17' y='9' width='5' height='5' fill='%23d7ff3a'/%3E%3C/svg%3E">
+<script>
+(function () {
+  var t = null;
+  try { t = localStorage.getItem("theme"); } catch (e) { /* storage blocked */ }
+  if (t !== "light" && t !== "dark")
+    t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+  document.documentElement.dataset.theme = t;
+})();
+</script>
+
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Barlow:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1788529944">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
+<link rel="stylesheet" href="../static/style.css?v=1798504366">
 <link rel="manifest" href="../static/manifest.webmanifest">
-<meta name="theme-color" content="#0c0d10">
+<meta name="theme-color" content="#ffcf00" id="themeColor">
 
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -29,14 +39,9 @@
   <span class="headertitle">Set detail</span>
   <a class="logo" href="../index.html">
     <svg width="28" height="22" viewBox="0 0 26 20" aria-hidden="true">
-      <defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0" stop-color="#d7ff3a"/><stop offset="1" stop-color="#d7ff3a"/>
-      </linearGradient></defs>
-      <rect x="4"  y="0" width="7" height="4" fill="url(#lg)"/>
-      <rect x="15" y="0" width="7" height="4" fill="url(#lg)"/>
-      <rect x="0" y="4" width="26" height="16" fill="url(#lg)"/>
+      <path d="M4 0h7v4h4V0h7v4h4v16H0V4h4z" fill="var(--logo)"/>
     </svg>
-    BRICK<b>O</b>
+    <span>BRICK<b>O</b></span>
   </a>
   <nav class="tabs">
     
@@ -45,6 +50,7 @@
     <a href="../minifigs.html" class="">Minifigs</a>
     <a href="../themes.html" class="">Themes</a>
     <a href="../compare.html" class="">Compare</a>
+    <a href="../check.html" class="">Price check</a>
     <a href="../deals.html" class="">Deals</a>
     <a href="../partout.html" class="">Part-out</a>
     <a href="../portfolio.html" class="">Portfolio</a>
@@ -56,12 +62,16 @@
           aria-controls="siteSearchRow" aria-label="Search sets and minifigs"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M20 20l-4.8-4.8"/></svg></button>
   <div class="sitesearch" id="siteSearchRow">
     <input class="inp" id="siteSearch" type="search" autocomplete="off"
-           placeholder="Search sets &amp; minifigs…" aria-label="Search the catalog">
+           placeholder="Find a set or minifigure" aria-label="Search the catalog">
     <div class="sresults" id="siteSearchResults" hidden></div>
   </div>
   
-  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">📄 snapshot · ILS</span>
+  <span class="chip ccychip" title="Static snapshot published to GitHub Pages">Prices in ILS</span>
   
+  <button class="themebtn" type="button" id="themeToggle" aria-label="Switch between light and dark">
+    <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/></svg>
+    <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 019.5 4a8.5 8.5 0 1010.5 10.5z"/></svg>
+  </button>
   
   <div class="refreshctl">
   
@@ -76,337 +86,102 @@
 
 
 
-<div class="sethead">
-  <div class="setimg-wrap">
-    <figure class="setimg" style="margin:0">
-      <span class="setimg-tag">Status: Available</span>
-      <img src="https://img.bricklink.com/ItemImage/SN/0/11377-1.png" alt="The Lord of the Rings: Minas Tirith"
-           onerror="this.parentElement.innerHTML='<div style=&quot;color:var(--muted);text-align:center&quot;>image unavailable<br>(11377)</div>'">
+
+
+
+
+
+
+<div class="hero">
+  <div class="sethead">
+    <div class="hero-text">
+      <h1>The Lord of the Rings: Minas Tirith</h1>
+      <p class="sub">Set 11377, Icons, 2026.
+        8,278 pieces.
+        </p>
+    </div>
+    <figure class="setimg">
+      <img class="cutout" src="https://img.bricklink.com/ItemImage/SN/0/11377-1.png" alt="The Lord of the Rings: Minas Tirith"
+           onerror="this.parentElement.innerHTML='No photo of 11377'">
     </figure>
     
-    <div class="setimg-foot"><span>11377</span></div>
-  </div>
-  <div style="flex:1;min-width:280px">
-    <div class="eyebrow">Icons</div>
-    <h1 style="font-size:26px">The Lord of the Rings: Minas Tirith <span style="color:var(--muted);font-weight:400">· 11377</span></h1>
-    <p class="sub" style="margin-bottom:6px">
-      Released 2026
-      
-    </p>
     
-    <div class="facts sourcelinks" style="margin-bottom:8px">
-      <a class="chip" href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=11377-1#T=P" target="_blank" rel="noopener"
-         title="BrickLink catalog entry and price guide — where the headline value comes from">🔗 BrickLink ↗</a>
-      <a class="chip" href="https://www.brickowl.com/search/catalog?query=11377" target="_blank" rel="noopener"
-         title="Search BrickOwl for this set">🔗 BrickOwl ↗</a>
-      <a class="chip" href="https://www.ebay.com/sch/i.html?_nkw=lego+11377&amp;LH_BIN=1" target="_blank" rel="noopener"
-         title="Buy-it-now listings for this set on eBay">🔗 eBay ↗</a>
-    </div>
-    <div class="facts">
-      <span class="chip">🧱 8,278 parts</span>
+    
+    <div class="towers answer" style="--plates:38.815612">
+      <div class="tw-col lead">
+        <b class="tw-price">₪1,941</b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-ship"></i><span class="tw-seg k-ship"><span class="tw-note">shipping ₪75.30</span><i class="b1"></i><i class="b1"></i></span><span class="tw-seg k-tax"><span class="tw-note">VAT ₪285</span><i class="b1"></i><i class="b1"></i><i class="b3"></i></span><span class="tw-seg k-price"><span class="tw-note">price ₪1,581</span><i class="b1"></i><i class="b1"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>New, from abroad</b></span>
+      </div>
       
-      <span class="chip"
-            title="BrickLink's inventory lists 11. The catalog says 12, counting printed parts — statuettes and trophies — that are filed under minifigures but are not ones.">🧍 11 minifigs</span>
       
-      <span class="chip">⚖️ 10,944 g</span>
-      <span class="chip">₪0.19 / part</span>
+      <div class="tw-col">
+        <b class="tw-price">₪1,581 <span>to ₪1,941</span></b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-est"></i><span class="tw-seg k-est"><i class="b1"></i><i class="b3"></i><i class="b3"></i></span><span class="tw-seg k-price"><i class="b1"></i><i class="b1"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>New, in Israel</b></span>
+      </div>
       
-      <span class="chip" title="This set's minifigs have never been priced. Rescan to fetch them.">🧍 figs not priced yet</span>
       
-      <span class="chip"><span class="dot" style="background:var(--s3)"></span>Available</span>
+      
+      <div class="tw-col">
+        <b class="tw-price">₪1,316 <span>to ₪1,629</span></b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-usedest"></i><span class="tw-seg k-usedest"><i class="b1"></i><i class="b3"></i><i class="b3"></i></span><span class="tw-seg k-used"><i class="b1"></i><i class="b1"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>Used, in Israel</b></span>
+      </div>
+      
       
     </div>
-    
-    
-    
-    <div class="lifecyclehead">
-      <span>/ Lifecycle tracker</span>
-      <span class="cur">Available</span>
-    </div>
-    <div class="phasebar" style="margin-top:16px">
-      <div class="phase current" style="flex:4">Available 2026–2029</div>
-      <div class="phase " style="flex:2">Retirement</div>
-      <div class="phase " style="flex:2">Acceleration</div>
-      <div class="phase " style="flex:3">Steady growth</div>
-    </div>
-    <div class="phaselbl"><span style="flex:4">2026</span><span style="flex:2">2029</span><span style="flex:2">2030</span><span style="flex:3">2031 →</span></div>
-    
-    <div style="color:var(--muted);font-size:11px;margin-top:4px">
-      Retirement 2029 is <b>estimated</b> — release year plus a flat
-      allowance, not a published date. Real runs vary from 18 months to eight years.
-    </div>
-    
     
   </div>
 </div>
 
-<div class="tiles" style="margin-top:16px">
-  <div class="tile">
-    <div class="label-row"><div class="label">Value — new / sealed</div><span class="tile-dot up"></span></div>
-    <div class="value" style="">₪1,577</div>
-    <div class="delta">
-      
-      
-    </div>
-    <div style="margin-top:6px"><span class="chip" style="color:var(--ok)"
-        title="54 BrickLink sales (56 units) in the last six months — sells about weekly.">
-    ⇄ 54 sold/6mo</span></div>
-  </div>
-  <div class="tile">
-    <div class="label-row"><div class="label">Value — used</div><span class="tile-dot"></span></div>
-    <div class="value" style="">₪1,316</div>
-    <div class="delta"><span class="chip">◑ MEDIUM</span></div>
-    <div style="margin-top:6px"><span class="chip" style="color:var(--warn)"
-        title="4 BrickLink sales (4 units) in the last six months — a few sales in six months.">
-    ⇄ 4 sold/6mo</span></div>
-  </div>
-  <div class="tile">
-    <div class="label-row"><div class="label">Forecast 2028 <span title="Trend estimate, not a guarantee">ⓘ</span></div><span class="tile-dot info"></span></div>
-    <div class="value">₪1,657</div>
-    <div class="delta">trend estimate · ±20% band</div>
-  </div>
-  <div class="tile">
-    <div class="label-row"><div class="label">Buy target</div><span class="tile-dot up"></span></div>
-    <div class="value">₪1,262</div>
-    <div class="delta">80% of the BrickLink average</div>
-  </div>
-</div>
+<p class="brickkey">One brick is ₪150, one flat plate is ₪50.
+  See-through bricks are the part we can only estimate: from what it sells for abroad, up to the cost of importing one.</p>
+
 
 
 <div class="dealbanner">
   <div>
-    <span class="chip rating-excellent">★ Excellent</span>
+    <span class="chip rating-excellent">Excellent</span>
     <b>Buy signal</b> — cheapest clean listing is
-    <b>₪232</b> on
+    <b>₪1,038</b> delivered, on
     eBay,
-    <b>338%</b> under market after fees
-    (potential ₪1,182).
+    <b>39%</b> under market after fees
+    (potential ₪408).
   </div>
   <a class="btn-ghost" href="../deals.html">All deals →</a>
 </div>
 
 
-<div class="card">
-  <h3>Price history &amp; forecast <span class="soft">(ILS, BrickLink average · new/sealed)</span>
-    <span class="rangebtns" role="group" aria-label="Chart range">
+<div class="aboutset">
+    <div class="facts">
       
-      <button class="rangebtn" data-range="365">1Y</button>
-      <button class="rangebtn active" data-range="1095">3Y</button>
-      <button class="rangebtn" data-range="0">All</button>
-    </span>
-  </h3>
-  <div class="legend">
-    <span><span class="sw" style="background:var(--s1)"></span>Value (new)</span>
-    <span><span class="sw" style="background:var(--s5)"></span>Used</span>
-    <span><span class="sw" style="background:var(--s2)"></span>BrickLink</span>
-    <span><span class="sw" style="background:var(--s3)"></span>eBay</span>
-    <span><span class="sw" style="background:var(--s4)"></span>BrickOwl</span>
-    <span><span class="sw" style="background:var(--s1);opacity:.35"></span>Forecast ±20%</span>
-  </div>
-  <div class="chart-wrap"><canvas id="historyChart" data-item="11377"
-       data-retired="2029"></canvas></div>
-  <div style="color:var(--muted);font-size:12px;margin-top:6px">
-    Points before today are scraped snapshots; the dashed line is a trend estimate from observed growth and retirement phase.
-    The vertical marker is the estimated retirement (2029).
-  </div>
-</div>
-
-
-<div class="two-col">
-  
-  
-  <div class="card">
-    <h3>Price per piece</h3>
-    <div class="tiles" style="grid-template-columns:1fr 1fr">
-      <div class="tile" style="background:transparent;border:0;padding:0">
-        <div class="label">This set</div>
-        <div class="value" style="font-size:22px">₪0.19</div>
-        <div class="delta">8,278 parts</div>
-      </div>
+      <span class="chip"
+            title="BrickLink's inventory lists 11. The catalog says 12, counting printed parts — statuettes and trophies — that are filed under minifigures but are not ones.">11 minifigures</span>
       
-      <div class="tile" style="background:transparent;border:0;padding:0">
-        <div class="label">Icons average</div>
-        <div class="value" style="font-size:22px">₪0.91</div>
-        <div class="delta up">
-          −79% vs theme
-        </div>
-      </div>
+      <span class="chip">10.9 kg</span>
+      <span class="chip">₪0.19 a piece</span>
       
+      <span class="chip" title="This set's minifigs have never been priced. Rescan to fetch them.">figures not priced yet</span>
+      
+      <span class="chip"><span class="dot" style="background:var(--up)"></span>Available</span>
     </div>
-    <div style="color:var(--muted);font-size:12px;margin-top:8px">
-      Lower is better for part-out; higher usually means minifig- or licence-driven value.
+    
+    <div class="facts sourcelinks">
+      <span>Look it up on</span>
+      <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=11377-1#T=P" target="_blank" rel="noopener"
+         title="BrickLink catalog entry and price guide — where the headline value comes from">BrickLink</a>
+      <a href="https://www.brickowl.com/search/catalog?query=11377" target="_blank" rel="noopener"
+         title="Search BrickOwl for this set">BrickOwl</a>
+      <a href="https://www.ebay.com/sch/i.html?_nkw=lego+11377&amp;LH_BIN=1" target="_blank" rel="noopener"
+         title="Buy-it-now listings for this set on eBay">eBay</a>
     </div>
-  </div>
-  
+    
+    
 </div>
 
-
-
-<div class="card">
-  <h3>Best live prices <span class="soft">— cheapest clean listing per marketplace, converted to ILS</span></h3>
-  <div class="three-col">
-    
-      
-      
-      <div class="offer">
-        
-        <div><span class="dot" style="background:var(--s2)"></span> <b><a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=11377-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a></b></div>
-        <div class="price">₪1,781</div>
-        <div class="meta">₪1,781 native</div>
-      </div>
-      
-    
-      
-      
-      <div class="best">
-        <span class="tag">Best deal</span>
-        <div><span class="dot" style="background:var(--s3)"></span> <b><a href="https://www.ebay.com/sch/i.html?_nkw=lego+11377&amp;LH_BIN=1" target="_blank" rel="noopener" title="Open this item on the marketplace">eBay ↗</a></b></div>
-        <div class="price">₪232</div>
-        <div class="meta">$76.30 native<br>“Lego - Minifigure - Lord of the Rings - Shadowfax - 10352c01pb10 / 11377 Opens in a new window or tab”</div>
-      </div>
-      
-    
-      
-      
-      <div class="offer">
-        
-        <div><span class="dot" style="background:var(--s4)"></span> <b><a href="https://www.brickowl.com/search/catalog?query=11377" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickOwl ↗</a></b></div>
-        <div class="price">₪2,557</div>
-        <div class="meta">₪2,557 native<br>“New (Sealed) LEGO The Lord of the Rings: Minas Tirith Set 11377 New in unopened box – 100% complete, carefully”</div>
-      </div>
-      
-    
-  </div>
-</div>
-
-
-
-
-
-<div class="card" id="importCard"
-     data-vat="18.0"
-     data-ship-usd="25.0"
-     data-ship-rate="3.0413"
-     data-ccy="ILS">
-  <h3>Cost to import <span class="soft">— buying abroad and shipping to Israel</span></h3>
-  <div class="table-scroll">
-  <table>
-    <thead>
-      <tr><th>Condition</th><th class="num">BrickLink average</th>
-          <th class="num">VAT 18%</th>
-          <th class="num">Shipping</th><th class="num">Landed cost</th></tr>
-    </thead>
-    <tbody>
-      
-      
-      
-      <tr data-cond="new" data-base="1577.3">
-        <td>New / sealed</td>
-        <td class="num">₪1,577</td>
-        <td class="num">₪284</td>
-        <td class="num import-ship">₪76.03</td>
-        <td class="num import-total"><b>₪1,937</b></td>
-      </tr>
-      
-      
-      
-      
-      <tr data-cond="used" data-base="1316.31">
-        <td>Used</td>
-        <td class="num">₪1,316</td>
-        <td class="num">₪237</td>
-        <td class="num import-ship">₪76.03</td>
-        <td class="num import-total"><b>₪1,629</b></td>
-      </tr>
-      
-      
-    </tbody>
-  </table>
-  </div>
-  <div class="searchrow" style="margin-top:12px">
-    <label class="chip" style="gap:8px">Shipping&nbsp;$
-      <input class="inp" type="number" id="importShip" min="0" step="1"
-             value="25"
-             style="border:0;background:transparent;padding:0;width:64px"
-             aria-label="Shipping cost in US dollars">
-    </label>
-    <span class="soft" style="font-size:12px">Courier rates vary by weight and service — set your own and the table follows.</span>
-  </div>
-  <div style="color:var(--muted);font-size:12px;margin-top:8px">
-    VAT is applied to the item price only, as specified. Israeli customs actually levies it on
-    item + shipping + insurance, so a real bill runs slightly higher; personal imports under
-    $75 are normally VAT-exempt, and above $500 duty may apply on top. Treat this as a floor.
-  </div>
-</div>
-
-
-
-<div>
-  <div class="card">
-    <h3>Sources — latest scan</h3>
-    <div class="table-scroll">
-    <table>
-      <tr><th>Source</th><th class="num">Market new</th><th class="num">Market used</th>
-          <th class="num">Sold</th><th class="num">Listings</th><th>Native</th><th>Confidence</th></tr>
-      
-      
-      <tr>
-        <td style="white-space:nowrap"><span class="dot" style="background:var(--s2)"></span>
-            <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=11377-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a>
-            <span class="chip" style="color:var(--ok)" title="The official value is BrickLink's 6-month sold average">value</span>
-            </td>
-        <td class="num">₪1,829</td>
-        <td class="num">₪1,406</td>
-        <td class="num">54</td>
-        <td class="num">42</td>
-        <td>ILS</td>
-        <td><span class="chip">● HIGH</span>
-            </td>
-      </tr>
-      
-      
-      <tr>
-        <td style="white-space:nowrap"><span class="dot" style="background:var(--s3)"></span>
-            <a href="https://www.ebay.com/sch/i.html?_nkw=lego+11377&amp;LH_BIN=1" target="_blank" rel="noopener" title="Open this item on the marketplace">eBay ↗</a>
-            <span class="chip" style="color:var(--muted)" title="Scraped and shown for reference, but excluded from the valuation">reference</span></td>
-        <td class="num">₪426</td>
-        <td class="num">₪5,617</td>
-        <td class="num">—</td>
-        <td class="num">53</td>
-        <td>USD</td>
-        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">◐ LOW</span>
-            </td>
-      </tr>
-      
-      
-      <tr>
-        <td style="white-space:nowrap"><span class="dot" style="background:var(--s4)"></span>
-            <a href="https://www.brickowl.com/search/catalog?query=11377" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickOwl ↗</a>
-            <span class="chip" style="color:var(--muted)" title="Scraped and shown for reference, but excluded from the valuation">reference</span></td>
-        <td class="num">₪2,628</td>
-        <td class="num">—</td>
-        <td class="num">—</td>
-        <td class="num">4</td>
-        <td>ILS</td>
-        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">◐ LOW</span>
-            </td>
-      </tr>
-      
-    </table>
-    </div>
-    <div style="color:var(--muted);font-size:12px;margin-top:8px">
-      The headline value is <b>BrickLink's 6-month sold average</b> — completed sales, so it is
-      what the set is actually worth. eBay and BrickOwl are still scraped and still power the
-      "cheapest right now" panel, but they do not move the valuation: eBay asks run 2–3× over
-      what the same set sells for, and BrickOwl is a thin market. Junk listings
-      (instructions-only, minifig-only, incomplete, bulk lots) are filtered before pricing.
-    </div>
-  </div>
-
-</div>
-
-<div class="card">
-  <h3>Minifigures <span class="soft">— 11 in this set<span id="figsTotalLabel"></span></span></h3>
+<div class="card figcard">
+  <h3>11 minifigures<span id="figsTotalLabel"></span></h3>
   
   <div class="searchrow" style="margin-bottom:12px">
     <label class="chip" style="gap:8px">Sort
@@ -429,13 +204,15 @@
     </div>
     <span class="spacer"></span>
     <div class="toggle" id="figView">
-      <button type="button" class="chip on" data-view="grid">▦ Grid</button>
-      <button type="button" class="chip" data-view="table">☰ Table</button>
+      <button type="button" class="chip on" data-view="grid">Figures</button>
+      <button type="button" class="chip" data-view="table">Table</button>
     </div>
   </div>
 
   
-  <div class="figgrid" id="figGrid">
+  
+  
+  <div class="figgrid" id="figGrid" data-unit="1">
     
     
     
@@ -447,14 +224,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor154.png" alt="Gandalf the White - Printed Legs" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor154.png" alt="Gandalf the White - Printed Legs" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor154</div>
-      <div class="figtile-name">Gandalf the White - Printed Legs</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Gandalf the White - Printed Legs</div>
+      <div class="figtile-id">lor154<span class="figtile-share"></span></div>
     </a>
     
     
@@ -467,14 +243,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor155.png" alt="Soldier of Gondor - Light Nougat Head, Reddish Brown Eyebrows" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor155.png" alt="Soldier of Gondor - Light Nougat Head, Reddish Brown Eyebrows" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor155</div>
-      <div class="figtile-name">Soldier of Gondor - Light Nougat Head, Reddish Brown Eyebrows</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Soldier of Gondor - Light Nougat Head, Reddish Brown Eyebrows</div>
+      <div class="figtile-id">lor155<span class="figtile-share"></span></div>
     </a>
     
     
@@ -487,14 +262,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor156.png" alt="Soldier of Gondor - Light Nougat Head, Dark Tan Eyebrows" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor156.png" alt="Soldier of Gondor - Light Nougat Head, Dark Tan Eyebrows" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor156</div>
-      <div class="figtile-name">Soldier of Gondor - Light Nougat Head, Dark Tan Eyebrows</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Soldier of Gondor - Light Nougat Head, Dark Tan Eyebrows</div>
+      <div class="figtile-id">lor156<span class="figtile-share"></span></div>
     </a>
     
     
@@ -507,14 +281,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor157.png" alt="King of Gondor Statue" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor157.png" alt="King of Gondor Statue" loading="lazy"
              onerror="this.style.visibility='hidden'">
-        <span class="figtile-qty">×2</span>
+        
       </div>
-      <div class="figtile-id">lor157</div>
-      <div class="figtile-name">King of Gondor Statue</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name"><b class="figtile-qty">2 of</b> King of Gondor Statue</div>
+      <div class="figtile-id">lor157<span class="figtile-share"></span></div>
     </a>
     
     
@@ -527,14 +300,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor158.png" alt="Denethor" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor158.png" alt="Denethor" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor158</div>
-      <div class="figtile-name">Denethor</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Denethor</div>
+      <div class="figtile-id">lor158<span class="figtile-share"></span></div>
     </a>
     
     
@@ -547,14 +319,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor159.png" alt="Peregrin Took (Pippin) - Black Surcoat, Dark Green Cape" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor159.png" alt="Peregrin Took (Pippin) - Black Surcoat, Dark Green Cape" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor159</div>
-      <div class="figtile-name">Peregrin Took (Pippin) - Black Surcoat, Dark Green Cape</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Peregrin Took (Pippin) - Black Surcoat, Dark Green Cape</div>
+      <div class="figtile-id">lor159<span class="figtile-share"></span></div>
     </a>
     
     
@@ -567,14 +338,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor160.png" alt="Faramir" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor160.png" alt="Faramir" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor160</div>
-      <div class="figtile-name">Faramir</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Faramir</div>
+      <div class="figtile-id">lor160<span class="figtile-share"></span></div>
     </a>
     
     
@@ -587,14 +357,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor161.png" alt="Soldier of Gondor - Medium Tan Head, Cheek Lines" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor161.png" alt="Soldier of Gondor - Medium Tan Head, Cheek Lines" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor161</div>
-      <div class="figtile-name">Soldier of Gondor - Medium Tan Head, Cheek Lines</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Soldier of Gondor - Medium Tan Head, Cheek Lines</div>
+      <div class="figtile-id">lor161<span class="figtile-share"></span></div>
     </a>
     
     
@@ -607,14 +376,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor162.png" alt="Soldier of Gondor - Medium Tan Head, Dimples" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor162.png" alt="Soldier of Gondor - Medium Tan Head, Dimples" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor162</div>
-      <div class="figtile-name">Soldier of Gondor - Medium Tan Head, Dimples</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Soldier of Gondor - Medium Tan Head, Dimples</div>
+      <div class="figtile-id">lor162<span class="figtile-share"></span></div>
     </a>
     
     
@@ -627,14 +395,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor163.png" alt="Aragorn (King Elessar)" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor163.png" alt="Aragorn (King Elessar)" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor163</div>
-      <div class="figtile-name">Aragorn (King Elessar)</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Aragorn (King Elessar)</div>
+      <div class="figtile-id">lor163<span class="figtile-share"></span></div>
     </a>
     
     
@@ -647,14 +414,13 @@
        data-share-used=""
        data-share-new="">
       <div class="figtile-img">
-        <img src="https://img.bricklink.com/ItemImage/MN/0/lor164.png" alt="Arwen - Yellowish Green Dress" loading="lazy"
+        <img class="cutout" src="https://img.bricklink.com/ItemImage/MN/0/lor164.png" alt="Arwen - Yellowish Green Dress" loading="lazy"
              onerror="this.style.visibility='hidden'">
         
       </div>
-      <div class="figtile-id">lor164</div>
-      <div class="figtile-name">Arwen - Yellowish Green Dress</div>
       <div class="figtile-value">not priced</div>
-      <div class="figtile-share"></div>
+      <div class="figtile-name">Arwen - Yellowish Green Dress</div>
+      <div class="figtile-id">lor164<span class="figtile-share"></span></div>
     </a>
     
   </div>
@@ -874,9 +640,10 @@
        data-note-new="">
     
       None of this set's 11 figs have been priced, so the figure share is unknown.
-      Hit <b>↻ Rescan prices</b> above — it prices the set and every fig in it.
+      Hit <b>Rescan prices</b> above — it prices the set and every fig in it.
     
   </div>
+  
   
   <div style="color:var(--muted);font-size:12px;margin-top:6px">
     Showing <b>used</b> figure prices — a figure pulled out of a set is a used figure, and each
@@ -886,15 +653,294 @@
   
 </div>
 
+<div class="tiles">
+  <div class="tile">
+    <div class="label-row"><div class="label">Average abroad, new</div><span class="tile-dot up"></span></div>
+    <div class="value" style="">₪1,581</div>
+    <div class="delta">
+      
+      
+    </div>
+    <div style="margin-top:6px"><span class="chip" style="color:var(--ok)"
+        title="53 BrickLink sales (55 units) in the last six months — sells about weekly.">
+    53 sold / 6 mo</span></div>
+  </div>
+  <div class="tile">
+    <div class="label-row"><div class="label">Average abroad, used</div><span class="tile-dot"></span></div>
+    <div class="value" style="">₪1,316</div>
+    <div class="delta"><span class="chip">Medium confidence</span></div>
+    <div style="margin-top:6px"><span class="chip" style="color:var(--warn)"
+        title="4 BrickLink sales (4 units) in the last six months — a few sales in six months.">
+    4 sold / 6 mo</span></div>
+  </div>
+  <div class="tile">
+    <div class="label-row"><div class="label">Forecast 2028 <span title="Trend estimate, not a guarantee">ⓘ</span></div><span class="tile-dot info"></span></div>
+    <div class="value">₪1,661</div>
+    <div class="delta">trend estimate · ±20% band</div>
+  </div>
+  <div class="tile">
+    <div class="label-row"><div class="label">Buy target</div><span class="tile-dot up"></span></div>
+    <div class="value">₪1,265</div>
+    <div class="delta">80% of the BrickLink average</div>
+  </div>
+</div>
+
+<div class="lifecycle">
+    
+    
+    <div class="lifecyclehead">
+      <span>Lifecycle</span>
+      <span class="cur">Available</span>
+    </div>
+    <div class="phasebar" style="margin-top:16px">
+      <div class="phase current" style="flex:4">Available 2026–2029</div>
+      <div class="phase " style="flex:2">Retirement</div>
+      <div class="phase " style="flex:2">Acceleration</div>
+      <div class="phase " style="flex:3">Steady growth</div>
+    </div>
+    <div class="phaselbl"><span style="flex:4">2026</span><span style="flex:2">2029</span><span style="flex:2">2030</span><span style="flex:3">2031 →</span></div>
+    
+    <div style="color:var(--muted);font-size:11px;margin-top:4px">
+      Retirement 2029 is <b>estimated</b> — release year plus a flat
+      allowance, not a published date. Real runs vary from 18 months to eight years.
+    </div>
+    
+    
+</div>
+
+<div class="card">
+  <h3>Price history &amp; forecast <span class="soft">(ILS, BrickLink average · new/sealed)</span>
+    <span class="rangebtns" role="group" aria-label="Chart range">
+      
+      <button class="rangebtn" data-range="365">1Y</button>
+      <button class="rangebtn active" data-range="1095">3Y</button>
+      <button class="rangebtn" data-range="0">All</button>
+    </span>
+  </h3>
+  <div class="legend">
+    <span><span class="sw" style="background:var(--s1)"></span>Value (new)</span>
+    <span><span class="sw" style="background:var(--s5)"></span>Used</span>
+    <span><span class="sw" style="background:var(--s2)"></span>BrickLink</span>
+    <span><span class="sw" style="background:var(--s3)"></span>eBay</span>
+    <span><span class="sw" style="background:var(--s4)"></span>BrickOwl</span>
+    <span><span class="sw" style="background:var(--s1);opacity:.35"></span>Forecast ±20%</span>
+  </div>
+  <div class="chart-wrap"><canvas id="historyChart" data-item="11377"
+       data-retired="2029"></canvas></div>
+  <div style="color:var(--muted);font-size:12px;margin-top:6px">
+    Points before today are scraped snapshots; the dashed line is a trend estimate from observed growth and retirement phase.
+    The vertical marker is the estimated retirement (2029).
+  </div>
+</div>
+
+
+<div class="two-col">
+  
+  
+  <div class="card">
+    <h3>Price per piece</h3>
+    <div class="tiles" style="grid-template-columns:1fr 1fr">
+      <div class="tile" style="background:transparent;border:0;padding:0">
+        <div class="label">This set</div>
+        <div class="value" style="font-size:22px">₪0.19</div>
+        <div class="delta">8,278 parts</div>
+      </div>
+      
+      <div class="tile" style="background:transparent;border:0;padding:0">
+        <div class="label">Icons average</div>
+        <div class="value" style="font-size:22px">₪0.92</div>
+        <div class="delta up">
+          −79% vs theme
+        </div>
+      </div>
+      
+    </div>
+    <div style="color:var(--muted);font-size:12px;margin-top:8px">
+      Lower is better for part-out; higher usually means minifig- or licence-driven value.
+    </div>
+  </div>
+  
+</div>
+
+
+
+<div class="card">
+  <h3>Best live prices <span class="soft">— cheapest clean listing per marketplace, delivered to Israel, in ILS</span>
+    </h3>
+  <div class="three-col">
+    
+      
+      
+      <div class="offer">
+        
+        <div><span class="dot" style="background:var(--s2)"></span> <b><a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=11377-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a></b></div>
+        <div class="price">₪1,764</div>
+        <div class="meta">Reference only: does not sell to Israel · from HK<br>₪1,764 native</div>
+      </div>
+      
+    
+      
+      
+      <div class="best">
+        <span class="tag">Best deal</span>
+        <div><span class="dot" style="background:var(--s3)"></span> <b><a href="https://www.ebay.com/sch/i.html?_nkw=lego+11377&amp;LH_BIN=1" target="_blank" rel="noopener" title="Open this item on the marketplace">eBay ↗</a></b></div>
+        <div class="price">₪1,038</div>
+        <div class="meta">₪816 asked + shipping and any VAT<br>$271 native<br>“Brick Shine - GC Light kit for Lego The Lord of the Rings: Minas Tirith 11377 Opens in a new window or tab”</div>
+      </div>
+      
+    
+      
+      
+      <div class="offer">
+        
+        <div><span class="dot" style="background:var(--s4)"></span> <b><a href="https://www.brickowl.com/search/catalog?query=11377" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickOwl ↗</a></b></div>
+        <div class="price">₪3,068</div>
+        <div class="meta">₪2,536 asked + shipping and any VAT<br>₪2,536 native<br>“New (Sealed) LEGO The Lord of the Rings: Minas Tirith Set 11377 New in unopened box – 100% complete, carefully”</div>
+      </div>
+      
+    
+  </div>
+  <p style="margin:22px 0 0"><a class="btn-ghost" href="../check.html?id=11377">Compare offers or check a price</a></p>
+</div>
+
+
+
+
+
+<div class="card" id="importCard"
+     data-vat="18.0"
+     data-vat-free-usd="75.0"
+     data-ship-usd="25.0"
+     data-ship-rate="3.0118"
+     data-ccy="ILS">
+  <h3>Cost to import <span class="soft">— buying abroad and shipping to Israel</span></h3>
+  <div class="table-scroll">
+  <table>
+    <thead>
+      <tr><th>Condition</th><th class="num">BrickLink average</th>
+          <th class="num">VAT 18%</th>
+          <th class="num">Shipping</th><th class="num">Landed cost</th>
+          <th class="num" title="An estimate, not recorded local sales: from what it sells for abroad to what importing one at that price costs.">Est. value in Israel</th></tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr data-cond="new" data-base="1580.92">
+        <td>New / sealed</td>
+        <td class="num">₪1,581</td>
+        <td class="num">₪285</td>
+        <td class="num import-ship">₪75.30</td>
+        <td class="num import-total"><b>₪1,941</b></td>
+        <td class="num">₪1,581–<span class="import-top">₪1,941</span></td>
+      </tr>
+      
+      
+      
+      
+      <tr data-cond="used" data-base="1316.31">
+        <td>Used</td>
+        <td class="num">₪1,316</td>
+        <td class="num">₪237</td>
+        <td class="num import-ship">₪75.30</td>
+        <td class="num import-total"><b>₪1,629</b></td>
+        <td class="num">₪1,316–<span class="import-top">₪1,629</span></td>
+      </tr>
+      
+      
+    </tbody>
+  </table>
+  </div>
+  <div class="searchrow" style="margin-top:12px">
+    <label class="chip" style="gap:8px">Shipping&nbsp;$
+      <input class="inp" type="number" id="importShip" min="0" step="1"
+             value="25"
+             style="border:0;background:transparent;padding:0;width:64px"
+             aria-label="Shipping cost in US dollars">
+    </label>
+    <span class="soft" style="font-size:12px">Courier rates vary by weight and service — set your own and the table follows.</span>
+  </div>
+  <div style="color:var(--muted);font-size:12px;margin-top:8px">
+    VAT is applied to the item price only, as specified. Israeli customs actually levies it on
+    item + shipping + insurance, so a real bill runs slightly higher. Goods worth up to
+    $75 are counted as VAT-exempt, and above $500 duty may apply on top. Treat this as a floor.
+  </div>
+</div>
+
+
+<div>
+  <div class="card">
+    <h3>Sources — latest scan</h3>
+    <div class="table-scroll">
+    <table>
+      <tr><th>Source</th><th class="num">Market new</th><th class="num">Market used</th>
+          <th class="num">Sold</th><th class="num">Listings</th><th>Native</th><th>Confidence</th></tr>
+      
+      
+      <tr>
+        <td style="white-space:nowrap"><span class="dot" style="background:var(--s2)"></span>
+            <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=11377-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a>
+            <span class="chip" style="color:var(--ok)" title="The official value is BrickLink's 6-month sold average">value</span>
+            </td>
+        <td class="num">₪1,704</td>
+        <td class="num">₪799</td>
+        <td class="num">53</td>
+        <td class="num">43</td>
+        <td>ILS</td>
+        <td><span class="chip">High confidence</span>
+            <span class="chip" style="color:var(--warn)">stale</span></td>
+      </tr>
+      
+      
+      <tr>
+        <td style="white-space:nowrap"><span class="dot" style="background:var(--s3)"></span>
+            <a href="https://www.ebay.com/sch/i.html?_nkw=lego+11377&amp;LH_BIN=1" target="_blank" rel="noopener" title="Open this item on the marketplace">eBay ↗</a>
+            <span class="chip" style="color:var(--muted)" title="Scraped and shown for reference, but excluded from the valuation">reference</span></td>
+        <td class="num">₪404</td>
+        <td class="num">₪460</td>
+        <td class="num">—</td>
+        <td class="num">42</td>
+        <td>USD</td>
+        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">Low confidence</span>
+            <span class="chip" style="color:var(--warn)">stale</span></td>
+      </tr>
+      
+      
+      <tr>
+        <td style="white-space:nowrap"><span class="dot" style="background:var(--s4)"></span>
+            <a href="https://www.brickowl.com/search/catalog?query=11377" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickOwl ↗</a>
+            <span class="chip" style="color:var(--muted)" title="Scraped and shown for reference, but excluded from the valuation">reference</span></td>
+        <td class="num">₪2,606</td>
+        <td class="num">—</td>
+        <td class="num">—</td>
+        <td class="num">4</td>
+        <td>ILS</td>
+        <td><span class="chip" style="color:var(--warn)" title="Thin evidence — few sales behind this number. Treat it as a guess.">Low confidence</span>
+            <span class="chip" style="color:var(--warn)">stale</span></td>
+      </tr>
+      
+    </table>
+    </div>
+    <div style="color:var(--muted);font-size:12px;margin-top:8px">
+      The headline value is <b>BrickLink's 6-month sold average</b> — completed sales, so it is
+      what the set is actually worth. eBay and BrickOwl are still scraped and still power the
+      "cheapest right now" panel, but they do not move the valuation: eBay asks run 2–3× over
+      what the same set sells for, and BrickOwl is a thin market. Junk listings
+      (instructions-only, minifig-only, incomplete, bulk lots) are filtered before pricing.
+    </div>
+  </div>
+
+</div>
+
 <div class="card">
   <h3>Parts inventory <span class="soft">— exact list from the BrickLink set page</span></h3>
   
   
   <div class="searchrow" style="margin-bottom:8px">
-    <span class="chip on">1,029 lots · 8,221 parts</span>
+    <span class="chip">1,029 lots · 8,221 parts</span>
     
-    <span class="chip">Part-out value: <b style="color:var(--ink)">&nbsp;₪5,443</b>
-      &nbsp;· premium <span class="delta up">▲ 245%</span> vs set</span>
+    <span class="chip">Part-out value: <b style="color:var(--ink)">&nbsp;₪5,423</b>
+      &nbsp;· premium <span class="delta up">▲ 243%</span> vs set</span>
     
     <span class="spacer"></span>
     <input class="inp" type="search" data-filter-table="partsTable" placeholder="Filter parts…" aria-label="Filter parts">
@@ -1721,13 +1767,6 @@
   <h3>More from Icons <span class="soft">— closest by release year</span></h3>
   <div class="relgrid">
     
-    <a class="relcard" href="../sets/11386.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/11386-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>11386</b> SpongeBob SquarePants: Bikini Bott</div>
-      <div class="relmeta">2026 · ₪786
-        </div>
-    </a>
-    
     <a class="relcard" href="../sets/11378.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/11378-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>11378</b> Douglas DC-3 PAN AM Airliner</div>
@@ -1745,7 +1784,7 @@
     <a class="relcard" href="../sets/11370.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/11370-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>11370</b> Stranger Things: The Creel House</div>
-      <div class="relmeta">2026 · ₪551
+      <div class="relmeta">2026 · ₪584
         </div>
     </a>
     
@@ -1760,6 +1799,13 @@
       <img src="https://img.bricklink.com/ItemImage/SN/0/11372-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>11372</b> Autumn Cottage Garden</div>
       <div class="relmeta">2026 · ₪381
+        </div>
+    </a>
+    
+    <a class="relcard" href="../sets/11383.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/11383-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>11383</b> Mayor Manor</div>
+      <div class="relmeta">2026 · ₪361
         </div>
     </a>
     
@@ -1787,6 +1833,7 @@
 </nav>
 <div class="dock-scrim" id="dockScrim" hidden></div>
 <div class="dock-panel" id="dockMorePanel" hidden role="menu" aria-label="More">
+  <a role="menuitem" href="../check.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><rect x="3" y="6" width="18" height="13" rx="0"/><path d="M3 10h18"/><path d="M16 14.5h2.5"/></svg><span>Price check</span></a>
   <a role="menuitem" href="../minifigs.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="6" r="3"/><path d="M6 21v-6a6 6 0 0112 0v6"/></svg><span>Minifigs</span></a>
   <a role="menuitem" href="../themes.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="miter" aria-hidden="true"><path d="M4 4h7v7H4V4zM13 4h7v7h-7V4zM4 13h7v7H4v-7zM13 13h7v7h-7v-7z"/></svg><span>Themes</span></a>
   <a role="menuitem" href="../compare.html" class=""><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true"><path d="M8 3v18M16 3v18M4 8h4M4 16h4M16 8h4M16 16h4"/></svg><span>Compare</span></a>
@@ -1799,7 +1846,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
+<script src="../static/towers.js?v=1798504366"></script>
 
-<script src="../static/app.js?v=1788529944"></script>
+<script src="../static/app.js?v=1798504366"></script>
 </body>
 </html>
