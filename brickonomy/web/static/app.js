@@ -592,6 +592,9 @@
       `https://www.brickeconomy.com/set/${encodeURIComponent(blNum)}`;
     document.getElementById("liteEbay").href =
       `https://www.ebay.com/sch/i.html?_nkw=lego+${encodeURIComponent(id)}`;
+    const shops = document.getElementById("liteFliplop");
+    shops.href = `https://fliplop.co.il/products/${encodeURIComponent(id.replace(/-1$/, ""))}`;
+    if (/^[a-z]/i.test(id)) shops.remove();      // sets only
 
     loadCatalog().then((items) => {
       const item = items.find((i) => i.id === id);

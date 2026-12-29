@@ -65,6 +65,8 @@
 <p class="brickkey">{{ m.brick_key(brick_unit([new.total if new else 0, used.total if used else 0]|max), ccy) }}
   See-through bricks are the part we can only estimate: from what it sells for abroad, up to the cost of importing one.{% if 'LOW' in (values.new.confidence, values.used.confidence) %} <b>Few sales stand behind the {{ 'new and used prices' if values.new.confidence == values.used.confidence else 'new price' if values.new.confidence == 'LOW' else 'used price' }}, so take it as a guess.</b>{% endif %}</p>
 {% endif %}
+{# Filled in by static/shop.js from what this browser has saved. #}
+<div class="shopprice" data-shop-id="{{ item.item_id }}" data-shop-link="{{ source_url('fliplop', item.item_id, 'S') }}"></div>
 
 {% if deal and deal.rating != 'IRRELEVANT' %}
 <div class="dealbanner">
@@ -117,6 +119,8 @@
          title="Search BrickOwl for this set">BrickOwl</a>
       <a href="{{ source_url('ebay', item.item_id, item.item_type) }}" target="_blank" rel="noopener"
          title="Buy-it-now listings for this set on eBay">eBay</a>
+      <a href="{{ source_url('fliplop', item.item_id, 'S') }}" target="_blank" rel="noopener"
+         title="FlipLop compares what Israeli shops ask for new sets. It may not list every set.">FlipLop (shops in Israel)</a>
     </div>
     {% if not static_mode %}
     <div class="facts">
@@ -647,3 +651,4 @@
 {% endif %}
 
 {% endblock %}
+{% block scripts %}<script src="{{ u('/static/shop.js') }}?v={{ asset_v }}" defer></script>{% endblock %}
