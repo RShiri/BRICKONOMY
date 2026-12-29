@@ -118,12 +118,12 @@ def payloads(conn, ccy=None):
         condition = "used" if (r["condition"] or "new") == "used" else "new"
         value = disp(conn, current_value(conn, r["item_id"], condition)[0], "ILS", ccy)
         paid = disp(conn, r["purchase_price"], r["purchase_currency"] or "USD", ccy) \
-            if r["purchase_price"] else None
+            if r["purchase_price"] is not None else None
         items.append({
             "id": r["item_id"], "type": r["item_type"], "name": r["name"],
             "theme": r["theme"], "year": r["year"], "qty": r["owned"],
             "condition": condition, "value": round(value, 2) if value else None,
-            "paid": round(paid, 2) if paid else None,
+            "paid": round(paid, 2) if paid is not None else None,
             "gain": round((value - paid) / paid * 100, 1) if value and paid else None,
             "date": r["purchase_date"], "notes": r["notes"]})
     items.sort(key=lambda i: (i["value"] or 0) * i["qty"], reverse=True)

@@ -101,11 +101,14 @@ class TestSecondCopy:
         r = row(path, "sh0173")
         assert r["owned"] == 3 and r["purchase_price"] == pytest.approx(30.0)
 
-    def test_a_zero_cost_is_an_unknown_one(self, site):
+    def test_a_zero_cost_is_real_and_an_empty_one_is_unknown(self, site):
         client, path = site
         add(client, item_id="sh0173", paid="0")
         add(client, item_id="sh0173", paid="30")
-        assert row(path, "sh0173")["purchase_price"] == 30.0
+        assert row(path, "sh0173")["purchase_price"] == 15.0
+        add(client, item_id="76031")
+        add(client, item_id="76031", paid="30")
+        assert row(path, "76031")["purchase_price"] == 30.0
 
     def test_wanting_one_keeps_cost_and_condition(self, site):
         client, path = site
@@ -202,6 +205,45 @@ class TestPaidBesideTodaysValue:
         assert "not recorded" in client.get("/portfolio").text
         add(client, item_id="sh0173", paid="50")
         assert "−₪10" in client.get("/portfolio").text
+
+
+class TestAGift:
+    """Ram: what is written as 0 is 0. Only an empty price is unknown."""
+
+    def test_it_counts_as_gain_without_a_percent(self, site):
+        client, path = site
+        add(client, item_id="76031", paid="0")
+        add(client, item_id="sh0173")
+        text = " ".join(re.sub(r"<[^>]+>", " ", client.get("/portfolio").text).split())
+        assert re.search(r"Paid ₪0(\.00)?, now ₪300: \+₪300 for the 1 of 2", text)
+        assert "not recorded" not in text
+        assert 'name="paid" value="0.00"' in client.get("/portfolio?edit=76031").text
+        assert client.get("/").status_code == 200
+
+    def test_the_locked_page_data_tells_zero_from_unknown(self, site):
+        from brickonomy import share
+        client, path = site
+        add(client, item_id="76031", paid="0")
+        add(client, item_id="sh0173")
+        c = dbq.connect(db_path=path)
+        full, shared = share.payloads(c)
+        c.close()
+        assert {i["id"]: i["paid"] for i in full["items"]} == {"76031": 0, "sh0173": None}
+        assert not any("paid" in i for i in shared["items"])
+
+    def test_an_import_keeps_zero_and_leaves_empty_unknown(self, site, tmp_path):
+        from brickonomy.importer import import_csv
+        _, path = site
+        f = tmp_path / "sets.csv"
+        f.write_text("Number,Theme,Subtheme,Year,SetName,Retail,Paid,Value,Condition,Date,Notes\n"
+                     "11111,A,,2020,Gift,0,0,5,New,,\n"
+                     "22222,A,,2020,Blank,0,,5,New,,\n", encoding="utf-8")
+        c = dbq.connect(db_path=path)
+        import_csv(c, str(f), log=lambda *a: None)
+        c.commit()
+        c.close()
+        assert row(path, "11111")["purchase_price"] == 0
+        assert row(path, "22222")["purchase_price"] is None
 
 
 class TestBackup:

@@ -25,7 +25,7 @@
       <td>{{ r.theme or '—' }}</td>
       <td class="num">{{ r.qty }}</td>
       <td class="num">
-        {%- if r.paid %}{{ r.paid|money(r.paid_ccy or 'USD') }}
+        {%- if r.paid is not none %}{{ r.paid|money(r.paid_ccy or 'USD') }}
         {%- elif r.retail %}{{ r.retail|money(r.retail_ccy or 'USD') }} <span class="soft">retail</span>
         {%- else %}—{% endif %}</td>
       <td><span class="chip">{{ 'Used' if r.condition == 'used' else 'New' }}</span></td>

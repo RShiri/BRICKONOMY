@@ -27,7 +27,9 @@ class TestLockbox:
     def test_the_plaintext_is_not_recoverable_from_the_blob(self):
         blob = lockbox.seal(SECRET, KEY)
         raw = base64.b64decode(blob["ciphertext"])
-        for giveaway in (b"Hulkbuster", b"328", b"15502"):
+        # Long enough that random bytes do not hold one by chance: three
+        # characters turn up in about one ciphertext in a thousand.
+        for giveaway in (b"Hulkbuster", b"328.00", b"15502.0"):
             assert giveaway not in raw
         assert "Hulkbuster" not in str(blob)
 

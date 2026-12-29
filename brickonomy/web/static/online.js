@@ -55,9 +55,9 @@
   // Only the owner's version says what was paid; a guest's has no such field.
   const gained = (cost, worth) => {
     const up = worth >= cost, sum = cash(Math.abs(worth - cost));
-    const pct = Math.abs(worth - cost) / cost * 100;
+    const pct = Math.abs(worth - cost) / cost * 100;      // no percent of a gift
     return el("span", `delta ${up ? "up" : "down"}`,
-      `${up ? "+" : "−"}${sum} (${up ? "+" : "−"}${pct.toFixed(pct < 10 ? 1 : 0)}%)`);
+      `${up ? "+" : "−"}${sum}${cost ? ` (${up ? "+" : "−"}${pct.toFixed(pct < 10 ? 1 : 0)}%)` : ""}`);
   };
   const tile = (label, items) => {
     const t = el("div", "tile");
@@ -67,7 +67,7 @@
     t.append(el("div", "label", label), el("div", "value", total ? cash(total) : "—"),
       el("div", "delta", `${count} item${count === 1 ? "" : "s"}${open ? `, ${open} not priced` : ""}`));
     // Items without a purchase price would count as pure profit, so leave them out.
-    const both = items.filter((i) => i.paid && i.value);
+    const both = items.filter((i) => typeof i.paid === "number" && i.value);
     if (both.length) {
       const sum = (key) => both.reduce((n, i) => n + i[key] * i.qty, 0);
       const line = el("div", "delta", `Paid ${cash(sum("paid"))}, now ${cash(sum("value"))}: `);
@@ -89,8 +89,8 @@
     t.append(box, el("div", "figtile-value", i.value ? cash(i.value) : "not priced"), name,
       el("div", "figtile-share", facts.join(" · ")));
     if ("paid" in i) {
-      const line = el("div", "figtile-share", i.paid ? `Paid ${cash(i.paid)}` : "No purchase price");
-      if (i.paid && i.value) line.append(": ", gained(i.paid, i.value));
+      const line = el("div", "figtile-share", typeof i.paid === "number" ? `Paid ${cash(i.paid)}` : "No purchase price");
+      if (typeof i.paid === "number" && i.value) line.append(": ", gained(i.paid, i.value));
       t.append(line);
     }
     if (i.notes) t.append(el("div", "ownnote", i.notes));
