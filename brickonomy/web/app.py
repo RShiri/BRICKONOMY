@@ -20,6 +20,7 @@ from fastapi.templating import Jinja2Templates
 
 from .. import db as dbq
 from .. import lockbox
+from .. import share
 from ..analytics import forecast as forecast_mod
 from ..analytics import growth as growth_mod
 from ..analytics import lifecycle
@@ -187,7 +188,7 @@ def asset_version():
     ships and nobody who has already visited ever sees it.
     """
     stamp = 0
-    for name in ("style.css", "app.js", "towers.js", "check.js", "shop.js", "collection.css", "collection.js"):
+    for name in ("style.css", "app.js", "towers.js", "check.js", "collection.css", "collection.js", "online.js"):
         try:
             stamp = max(stamp, int((BASE_DIR / "static" / name).stat().st_mtime))
         except OSError:
@@ -1353,7 +1354,8 @@ def _holdings_sum(entries):
 @app.get("/portfolio")
 def portfolio_page(request: Request, edit: str = None, imported: int = None,
                    skipped: int = None, removed: int = None,
-                   added: str = "", unknown: str = "", mixed: bool = False):
+                   added: str = "", unknown: str = "", mixed: bool = False,
+                   online: str = ""):
     conn = get_conn()
     try:
         ccy = display_ccy(request)
@@ -1438,11 +1440,69 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
             figs_sum=_holdings_sum(figs),
             added=dbq.get_item(conn, added) if added else None,
             unknown=unknown, mixed=mixed,
+            online=online, share_state=None if STATIC_MODE else share.state(),
+            share=share,
             imported=imported, skipped=skipped, removed=removed,
             wishlist=wishlist, wish_total=wish_total,
         ))
     finally:
         conn.close()
+
+
+@app.get("/portfolio/online")
+def portfolio_online(request: Request):
+    """The published portfolio page. It holds no collection data itself: it
+    opens the locked file in the browser."""
+    conn = get_conn()
+    try:
+        return templates.TemplateResponse(request, "portfolio_online.html", ctx(
+            request, conn, data_url="portfolio-data.json" if STATIC_MODE
+            else "/portfolio/online/file"))
+    finally:
+        conn.close()
+
+
+@app.get("/portfolio/online/file")
+def portfolio_online_file():
+    """The locked file, to upload by hand where git is not set up."""
+    conn = get_conn()
+    try:
+        return Response(share.build(conn), media_type="application/json", headers={
+            "Content-Disposition": 'attachment; filename="portfolio-data.json"',
+            "Cache-Control": "no-store"})
+    finally:
+        conn.close()
+
+
+def _same_site(request: Request) -> bool:
+    """Whether a form was sent from this app. Any site open in the browser can
+    post to localhost, and these forms publish the collection."""
+    origin = request.headers.get("origin") or ""
+    return origin.split("://")[-1] == request.headers.get("host")
+
+
+@app.post("/portfolio/online/{action}")
+def portfolio_online_action(request: Request, action: str, password: str = Form("")):
+    if not _same_site(request):
+        return Response("Refused: this form was not sent from this app.", 403)
+    steps = {"password": lambda: share.set_password(password), "update": lambda: None,
+             "show": share.start_guest, "hide": share.stop_guest,
+             "remove": share.remove, "uploaded": share.mark_uploaded}
+    if action not in steps:
+        return Response("Not found", 404)
+    conn = get_conn()
+    try:
+        steps[action]()
+        if action == "uploaded":
+            said = "Marked as uploaded."
+        else:
+            share.publish(conn)
+            said = "Sent to the site. It shows there within a few minutes."
+    except share.ShareError as exc:
+        said = str(exc)
+    finally:
+        conn.close()
+    return RedirectResponse(f"/portfolio?online={quote(said)}#online", status_code=303)
 
 
 @app.get("/api/portfolio/history")

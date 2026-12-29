@@ -31,6 +31,9 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
+  // Never a saved copy: it would outlive "Stop showing".
+  if (url.pathname.endsWith("/portfolio-data.json")) return;
+
   const isStatic = url.pathname.includes("/static/");
   event.respondWith(isStatic ? cacheFirst(req) : networkFirst(req));
 });

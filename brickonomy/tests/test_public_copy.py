@@ -13,7 +13,6 @@ from brickonomy.tests.test_export import seeded_db  # noqa: F401
 
 @pytest.fixture()
 def hidden(monkeypatch):
-    monkeypatch.delenv(lockbox.ENV_VAR, raising=False)
     monkeypatch.delenv(lockbox.PUBLIC_ENV_VAR, raising=False)
     monkeypatch.setattr(get_config(), "portfolio_public", False)
 

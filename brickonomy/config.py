@@ -46,6 +46,9 @@ class Config:
     # in the clear on the exported site. Off by default because that site is
     # usually public; see brickonomy/lockbox.py for the encrypted alternative.
     portfolio_public: bool = False
+    # Where the exported site is served from; links to the locked portfolio
+    # (share.py) start with it.
+    site_url: str = "https://rshiri.github.io/BRICKONOMY/"
     # Importing to Israel: VAT charged on arrival, plus a flat shipping
     # allowance. The shipping figure is a starting point the set page lets you
     # change per item — courier rates vary far more than the tax does.

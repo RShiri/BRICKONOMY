@@ -118,7 +118,8 @@ history chart, best live prices, and an "appears in sets" cross-reference.
 ## Publish to GitHub Pages (the website link)
 
 GitHub can't run the server, but it can host a **static snapshot** of the
-whole site — every set page, minifig page, chart and the portfolio:
+whole site: every set page, minifig page and chart. The portfolio is not in
+it; see [Portfolio online](#portfolio-online) below.
 
 ```bash
 python -m brickonomy.export        # renders the site into docs/
@@ -145,6 +146,27 @@ Update loop: `python -m brickonomy.refresh` → `python -m brickonomy.export` �
 commit + push. The published site is read-only (no refresh/import buttons);
 prices are as of the last scan. Options: `--ccy USD` bakes a different display
 currency, `--out <dir>` a different output folder.
+
+### Portfolio online
+
+The published portfolio page asks for a password. What it opens is
+`docs/portfolio-data.json`, which is encrypted (AES-256-GCM), because the site
+and this repository are public. To set it up, run the app, open **Portfolio →
+Online portfolio**, save the suggested password somewhere safe and press **Save
+and publish**. After that:
+
+- **Update online page** publishes the collection as it is now. Nothing is
+  published on its own.
+- **Create a link** shows a guest version: items and values, without what was
+  paid, dates, notes or the wishlist. **Stop showing** closes the link.
+- Publishing uses this folder's git connection to GitHub and changes only that
+  one file on `main`. Without git, download the locked file from the same card
+  and upload it to `docs/` on GitHub.
+- Git keeps old versions. Whoever kept an old password or link can still open
+  the version it was made for.
+
+The keys are in `portfolio_share.json`, which is git-ignored. Losing it only
+means choosing a new password.
 
 ## Pages
 
@@ -233,6 +255,8 @@ brickonomy/
   currency.py     frankfurter.app rates, cached + hardcoded fallbacks
   importer.py     seeds items/portfolio/snapshots from the repo's existing data
   refresh.py      multi-source refresh orchestrator (CLI + web job)
+  share.py        the locked online portfolio: guest link, publishing
+  lockbox.py      its encryption
   snapshots.py    PriceAnalyzer results → snapshot rows
   analytics/      valuation (blend), growth, forecast, lifecycle
   scrapers/       base + bricklink / ebay / brickowl

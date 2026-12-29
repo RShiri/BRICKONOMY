@@ -42,3 +42,7 @@ my-collection-*.csv
 BrickEconomy-Sets*.csv
 portfolio.csv
 *.db.tmp
+
+# Keys of the locked online portfolio.
+portfolio_share.json
+portfolio_share.tmp
