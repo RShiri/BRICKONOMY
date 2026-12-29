@@ -1027,3 +1027,18 @@ td > .chip + .chip { margin-top: 3px; }
   .chk-hero .tw-price { font-size: 14px; }
   .chk-hero .tw { width: 58px; }
 }
+
+/* ── a shop price in Israel, typed in by hand (static/shop.js) ────────── */
+.shopprice { margin: 18px 0 26px; }
+.shopprice[hidden] { display: none; }
+.shopprice p { margin: 0 0 8px; }
+.shopprice form { display: grid; gap: 8px; }
+.shop-row, .shop-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.shop-row .inp { width: 150px; }
+.shop-price { font-size: 25px; font-weight: 900; letter-spacing: -.02em; }
+/* Six towers: with a shop price and a quoted one the ranges need the room. */
+.chk-hero .towers:has(.tw-col:nth-child(6)) .tw-price { font-size: 19px; }
+@media (max-width: 640px) {
+  .chk-hero .towers:has(.tw-col:nth-child(6)) { gap: 6px; }
+  .chk-hero .towers:has(.tw-col:nth-child(6)) .tw-price { font-size: 11.5px; }
+}

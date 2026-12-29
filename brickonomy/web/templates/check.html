@@ -40,6 +40,8 @@
   <div id="chkTowers"></div>
 </div>
 
+<div id="chkShop" class="shopprice" hidden></div>
 <div id="chkResult" aria-live="polite"></div>
 {% endblock %}
-{% block scripts %}<script src="{{ u('/static/check.js') }}?v={{ asset_v }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ u('/static/shop.js') }}?v={{ asset_v }}" defer></script>
+<script src="{{ u('/static/check.js') }}?v={{ asset_v }}" defer></script>{% endblock %}
