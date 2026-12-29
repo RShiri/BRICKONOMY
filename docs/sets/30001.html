@@ -21,7 +21,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1798504366">
+<link rel="stylesheet" href="../static/style.css?v=1798507285">
 <link rel="manifest" href="../static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -139,6 +139,8 @@
   See-through bricks are the part we can only estimate: from what it sells for abroad, up to the cost of importing one. <b>Few sales stand behind the new and used prices, so take it as a guess.</b></p>
 
 
+<div class="shopprice" data-shop-id="30001" data-shop-link="https://fliplop.co.il/products/30001"></div>
+
 
 
 <div class="aboutset">
@@ -162,6 +164,8 @@
          title="Search BrickOwl for this set">BrickOwl</a>
       <a href="https://www.ebay.com/sch/i.html?_nkw=lego+30001&amp;LH_BIN=1" target="_blank" rel="noopener"
          title="Buy-it-now listings for this set on eBay">eBay</a>
+      <a href="https://fliplop.co.il/products/30001" target="_blank" rel="noopener"
+         title="FlipLop compares what Israeli shops ask for new sets. It may not list every set.">FlipLop (shops in Israel)</a>
     </div>
     
     
@@ -489,7 +493,7 @@
       <tr>
         <td style="white-space:nowrap"><span class="dot" style="background:var(--s2)"></span>
             <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=30001-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a>
-            <span class="chip" style="color:var(--ok)" title="The official value is BrickLink's 6-month sold average">value</span>
+            <span class="chip" style="color:var(--ok)" title="The official value is this site's 6-month sold average">value</span>
             </td>
         <td class="num">₪17.87</td>
         <td class="num">₪7.75</td>
@@ -534,7 +538,9 @@
       The headline value is <b>BrickLink's 6-month sold average</b> — completed sales, so it is
       what the set is actually worth. eBay and BrickOwl are still scraped and still power the
       "cheapest right now" panel, but they do not move the valuation: eBay asks run 2–3× over
-      what the same set sells for, and BrickOwl is a thin market. Junk listings
+      what the same set sells for, and BrickOwl is a thin market. Where BrickLink has no figure,
+      <a href="https://www.brickowl.com/search/catalog?query=30001" target="_blank" rel="noopener">Brick Owl's</a>
+      own 6-month sold average stands in, with low confidence. Junk listings
       (instructions-only, minifig-only, incomplete, bulk lots) are filtered before pricing.
     </div>
   </div>
@@ -817,12 +823,12 @@
 </div>
 
 <footer class="note">
-  BRICKO · self-hosted, no API keys · sources: BrickLink, eBay, BrickOwl
+  BRICKO · self-hosted, sources: BrickLink, eBay, <a href="https://www.brickowl.com" target="_blank" rel="noopener">Brick Owl</a>
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
-<script src="../static/towers.js?v=1798504366"></script>
-
-<script src="../static/app.js?v=1798504366"></script>
+<script src="../static/towers.js?v=1798507285"></script>
+<script src="../static/shop.js?v=1798507285" defer></script>
+<script src="../static/app.js?v=1798507285"></script>
 </body>
 </html>
