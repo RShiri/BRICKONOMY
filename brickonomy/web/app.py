@@ -32,7 +32,7 @@ from ..analytics.valuation import blend, current_value
 from ..compat import LEGACY_DB_PATH
 from ..config import SUPPORTED_CURRENCIES, get_config
 from ..currency import CURRENCY_SYMBOLS, convert, money, rates_status
-from ..importer import (item_type_for, normalize_item_id, parse_condition,
+from ..importer import (_as_int as as_int, item_type_for, normalize_item_id, parse_condition,
                         parse_money, sold_off)
 from .. import refresh as refresh_mod
 from . import jobs
@@ -162,6 +162,9 @@ def source_url(source: str, item_id: str, item_type: str = None) -> str:
 
 
 def img_url(item_id: str, item_type: str = "S") -> str:
+    if item_id.startswith("fig-"):
+        # A Rebrickable id, which BrickLink's image server does not know.
+        return f"https://cdn.rebrickable.com/media/sets/{quote(item_id)}.jpg"
     if item_type == "M" or any(c.isalpha() for c in item_id):
         return f"https://img.bricklink.com/ItemImage/MN/0/{item_id}.png"
     suffix = item_id if "-" in item_id else f"{item_id}-1"
@@ -177,7 +180,7 @@ def asset_version():
     ships and nobody who has already visited ever sees it.
     """
     stamp = 0
-    for name in ("style.css", "app.js"):
+    for name in ("style.css", "app.js", "collection.css", "collection.js"):
         try:
             stamp = max(stamp, int((BASE_DIR / "static" / name).stat().st_mtime))
         except OSError:
@@ -710,6 +713,8 @@ def _maybe_auto_scan(conn, item_id):
     cfg = get_config()
     if STATIC_MODE or not cfg.auto_scan_on_view_days:
         return None
+    if item_id.startswith("fig-"):
+        return None         # a Rebrickable id: no marketplace lists it
 
     last = dbq.last_scrape_any(conn, item_id)
     age_days = None
@@ -926,11 +931,7 @@ def set_detail(request: Request, item_id: str, parts_q: str = ""):
         deal = deal_for(conn, item_id, ccy)
         # Whether it is already in the collection, so the buttons can say what
         # pressing them will do rather than offering "add" to something owned.
-        held = conn.execute(
-            "SELECT owned, wanted FROM portfolio WHERE item_id=?", (item_id,)
-        ).fetchone()
-        holding = {"owned": held["owned"] if held else 0,
-                   "wanted": held["wanted"] if held else 0}
+        holding = _holding_view(conn, item_id)
 
         return templates.TemplateResponse(request, "set_detail.html", ctx(
             request, conn, auto_scan=_maybe_auto_scan(conn, item_id),
@@ -991,7 +992,21 @@ def _minifig_detail(request: Request, conn, row):
         item=row, values=values, per_source=per_source_all,
         growth_cagr=g_cagr, delta30=delta30, appears_in=appears_in,
         offers=offers, best_source=best_source,
+        holding=_holding_view(conn, fig_id),
     ))
+
+
+def _holding_view(conn, item_id):
+    """What the collection buttons on an item's page need to know. Empty in a
+    static export, which is public: which items are owned must not leak into
+    their pages."""
+    if STATIC_MODE:
+        return {"owned": 0, "wanted": 0, "in_sets": 0}
+    held = dbq.get_holding(conn, item_id)
+    inside = dbq.figs_in_owned_sets(conn, item_id)
+    return {"owned": held["owned"] if held else 0,
+            "wanted": held["wanted"] if held else 0,
+            "in_sets": inside[0]["qty"] if inside else 0}
 
 
 @app.get("/set")
@@ -1209,14 +1224,33 @@ def history_api(request: Request, item_id: str, condition: str = "new"):
 
 # ── portfolio ────────────────────────────────────────────────────────────
 
+def _holdings_sum(entries):
+    """Totals for a group of holdings. The gain covers only the ones whose
+    cost and value are both known: counting the value of a figure nobody
+    recorded a price for as pure profit would inflate it."""
+    both = [e for e in entries if e["value"] and e["paid"]]
+    cost = sum(e["paid"] * e["qty"] for e in both)
+    worth = sum(e["value"] * e["qty"] for e in both)
+    return {
+        "count": len(entries),
+        "qty": sum(e["qty"] for e in entries),
+        "value": sum((e["value"] or 0) * e["qty"] for e in entries),
+        "paid": sum((e["paid"] or 0) * e["qty"] for e in entries),
+        "gain": (worth - cost) / cost * 100.0 if cost else None,
+        "gain_rows": len(both),
+        "unpriced": sum(1 for e in entries if not e["value"]),
+    }
+
+
 @app.get("/portfolio")
 def portfolio_page(request: Request, edit: str = None, imported: int = None,
-                   skipped: int = None, removed: int = None):
+                   skipped: int = None, removed: int = None,
+                   added: str = "", unknown: str = "", mixed: bool = False):
     conn = get_conn()
     try:
         ccy = display_ccy(request)
         rows = dbq.get_portfolio(conn)
-        entries, total_value, total_paid, total_qty = [], 0.0, 0.0, 0
+        entries = []
         # Built once per condition actually present, not once per row.
         fig_shares_by_condition = {}
         for row in rows:
@@ -1244,7 +1278,7 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
                 "paid": paid, "paid_raw": row["purchase_price"],
                 "paid_ccy": row["purchase_currency"] or "USD",
                 "purchase_date": row["purchase_date"], "condition": row["condition"],
-                "value": v, "gain": gain,
+                "value": v, "gain": gain, "notes": row["notes"],
                 # The same condition the Value beside it uses. Defaulting to
                 # new put a used holding's used value next to the change in
                 # its sealed price — two different series read as one row.
@@ -1257,10 +1291,14 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
                 # thing to know about one already on your shelf.
                 "fig_share": fig_shares.get(row["item_id"]),
             })
-            total_value += (v or 0) * qty
-            total_paid += (paid or 0) * qty
-            total_qty += qty
-        total_gain = ((total_value - total_paid) / total_paid * 100.0) if total_paid else None
+        figs = [e for e in entries if e["item_type"] == "M"]
+        sets = [e for e in entries if e["item_type"] != "M"]
+        figs.sort(key=lambda e: (e["value"] or 0) * e["qty"], reverse=True)
+        editing = next((e for e in entries if e["item_id"] == edit), None)
+
+        # Figures that came with the sets. Listed for completeness, with no
+        # value of their own: it is already inside the price of the set.
+        in_sets = [dict(r) for r in dbq.figs_in_owned_sets(conn)]
 
         # Wishlist: items marked "wanted" (the BrickEconomy CSV carries these).
         wishlist, wish_total = [], 0.0
@@ -1286,9 +1324,12 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
             wish_total += (v or 0) * (row["wanted"] or 1)
 
         return templates.TemplateResponse(request, "portfolio.html", ctx(
-            request, conn, entries=entries, edit=edit,
-            total_value=total_value, total_paid=total_paid,
-            total_gain=total_gain, total_qty=total_qty,
+            request, conn, entries=entries, edit=edit, editing=editing,
+            sets=sets, figs=figs, in_sets=in_sets,
+            all_sum=_holdings_sum(entries), sets_sum=_holdings_sum(sets),
+            figs_sum=_holdings_sum(figs),
+            added=dbq.get_item(conn, added) if added else None,
+            unknown=unknown, mixed=mixed,
             imported=imported, skipped=skipped, removed=removed,
             wishlist=wishlist, wish_total=wish_total,
         ))
@@ -1359,37 +1400,157 @@ def portfolio_history(request: Request):
         conn.close()
 
 
+# An id worth creating a catalog row for when the catalog does not have it.
+# Anything else typed into the box is a search, not a set number.
+NEW_ITEM_RE = re.compile(r"^(?:\d{3,7}[a-z]?|\d+pb\d+[a-z0-9]*|"
+                         r"(?:[a-z]{2,8}|fig-)\d+[a-z0-9]*)$", re.IGNORECASE)
+
+
+def resolve_item(conn, raw):
+    """The catalog id for what was typed, creating the item if it is a
+    plausible new one. None when it is not an id at all."""
+    iid = normalize_item_id(raw.strip())
+    known = conn.execute(
+        "SELECT item_id FROM items WHERE item_id = ? COLLATE NOCASE", (iid,)
+    ).fetchone()
+    if known:
+        return known["item_id"]
+    if not NEW_ITEM_RE.match(iid):
+        return None
+    kind = item_type_for(iid)
+    if kind == "M":
+        iid = iid.lower()           # BrickLink writes figure ids in lowercase
+    dbq.upsert_item(conn, iid, item_type=kind,
+                    name=f"Minifigure {iid}" if kind == "M" else None)
+    return iid
+
+
+def safe_back(back):
+    """Only ever a path on this site, never an absolute URL from the form:
+    that would make the redirect an open one. A backslash counts as a slash,
+    because browsers read it as one."""
+    ok = back.startswith("/") and not back.replace("\\", "/").startswith("//")
+    return back if ok else "/portfolio"
+
+
+@app.get("/api/collection/search")
+def collection_search(request: Request, q: str = "", kind: str = ""):
+    """Catalog lookup for the add box: sets and figures by number or name,
+    with what is already owned. Never exported, unlike /api/index."""
+    conn = get_conn()
+    try:
+        ccy = display_ccy(request)
+        out = []
+        for r in dbq.search_catalog(conn, q, item_type=kind if kind in ("S", "M") else ""):
+            used, _, _ = current_value(conn, r["item_id"], "used")
+            new, _, _ = current_value(conn, r["item_id"], "new")
+            fmt = lambda v: money(disp(conn, v, "ILS", ccy), ccy) if v else None
+            out.append({
+                "id": r["item_id"], "name": r["name"], "type": r["item_type"],
+                "theme": r["theme"], "year": r["year"],
+                "img": img_url(r["item_id"], r["item_type"]),
+                "used": fmt(used), "new": fmt(new),
+                "owned": r["owned"], "wanted": r["wanted"],
+                "priceable": not r["item_id"].startswith("fig-"),
+            })
+        return JSONResponse({"items": out})
+    finally:
+        conn.close()
+
+
 @app.post("/portfolio/add")
 def portfolio_add(request: Request, item_id: str = Form(...),
                   qty: int = Form(1), condition: str = Form("new"),
-                  want: bool = Form(False), back: str = Form("")):
-    """Add to the collection, or to the wishlist.
+                  want: bool = Form(False), back: str = Form(""),
+                  paid: str = Form(""), paid_ccy: str = Form("ILS"),
+                  purchase_date: str = Form(""), notes: str = Form("")):
+    """Add a set or a minifigure to the collection, or to the wishlist.
 
     `back` returns to the page the button was pressed on, so adding from a set
     page does not throw you out to the portfolio and lose your place.
     """
     conn = get_conn()
     try:
-        iid = normalize_item_id(item_id.strip())
-        if iid:
-            dbq.upsert_item(conn, iid, item_type=item_type_for(iid))
-            existing = conn.execute(
-                "SELECT owned, wanted FROM portfolio WHERE item_id=?", (iid,)
-            ).fetchone()
-            owned = existing["owned"] if existing else 0
-            wanted = existing["wanted"] if existing else 0
-            if want:
-                # Wanting something already owned is a second copy wanted, not
-                # a contradiction — leave the holding alone.
-                dbq.upsert_portfolio(conn, iid, owned=owned, wanted=wanted + 1,
-                                     condition=condition)
-            else:
-                dbq.upsert_portfolio(conn, iid, owned=owned + max(1, qty),
-                                     wanted=wanted, condition=condition)
-        # Only ever back to a path on this site, never an absolute URL from
-        # the form: that would make this an open redirect.
-        target = back if back.startswith("/") and not back.startswith("//")             else "/portfolio"
-        return RedirectResponse(f"{target}?added={iid}", status_code=303)
+        iid = resolve_item(conn, item_id)
+        if iid is None:
+            return RedirectResponse(f"/portfolio?unknown={quote(item_id.strip())}",
+                                    status_code=303)
+        condition = "used" if condition == "used" else "new"
+        mixed = ""
+        if want:
+            # Wanting something already owned is a second copy wanted, not
+            # a contradiction — leave the holding alone.
+            dbq.add_wanted(conn, iid)
+        else:
+            before = dbq.get_holding(conn, iid)
+            if before and before["owned"] > 0 and before["condition"] != condition:
+                mixed = "&mixed=1"
+            price, _ = parse_money(paid)
+            dbq.add_holding(
+                conn, iid, qty=max(1, qty), condition=condition, paid=price,
+                currency=paid_ccy if paid_ccy in SUPPORTED_CURRENCIES else "ILS",
+                date=purchase_date or None, notes=notes.strip() or None,
+                to_currency=lambda amount, src, dst: disp(conn, amount, src, dst))
+            _maybe_auto_scan(conn, iid)
+        return RedirectResponse(f"{safe_back(back)}?added={quote(iid)}{mixed}",
+                                status_code=303)
+    finally:
+        conn.close()
+
+
+@app.post("/portfolio/add-figs")
+def portfolio_add_figs(set_id: str = Form(...), fig: list[str] = Form([]),
+                       condition: str = Form("used")):
+    """Add figures of one set as loose figures, in the numbers the set has."""
+    conn = get_conn()
+    try:
+        set_id = normalize_item_id(set_id.strip())
+        chosen = set(fig)
+        n = 0
+        # From the stored inventory, so a form cannot add what is not in it.
+        for r in dbq.get_set_minifigs(conn, set_id):
+            if r["fig_id"] not in chosen:
+                continue
+            if dbq.get_item(conn, r["fig_id"]) is None:
+                dbq.upsert_item(conn, r["fig_id"], item_type="M",
+                                name=r["fig_name"] or f"Minifigure {r['fig_id']}")
+            dbq.add_holding(conn, r["fig_id"], qty=r["qty"] or 1,
+                            condition="used" if condition == "used" else "new",
+                            notes=f"from set {set_id}")
+            n += r["qty"] or 1
+        return RedirectResponse(f"/sets/{quote(set_id)}?figs_added={n}",
+                                status_code=303)
+    finally:
+        conn.close()
+
+
+@app.get("/portfolio/export.csv")
+def portfolio_csv():
+    """The whole collection as a file, for a backup or a spreadsheet. The
+    import box reads it back, figures, wishlist and notes included."""
+    conn = get_conn()
+    try:
+        buf = io.StringIO()
+        w = csv.writer(buf)
+        w.writerow(["Number", "Type", "Theme", "Year", "Name", "Owned", "Wanted",
+                    "Paid", "Condition", "Date", "Notes"])
+        for r in conn.execute(
+                """SELECT p.*, i.name, i.theme, i.year, i.item_type
+                   FROM portfolio p JOIN items i ON i.item_id = p.item_id
+                   ORDER BY i.item_type DESC, p.item_id"""):
+            paid = ""
+            if r["purchase_price"] is not None:
+                paid = (CURRENCY_SYMBOLS.get(r["purchase_currency"] or "USD", "$")
+                        + f"{r['purchase_price']:.2f}")
+            w.writerow([r["item_id"], "Minifig" if r["item_type"] == "M" else "Set",
+                        r["theme"] or "", r["year"] or "", r["name"], r["owned"],
+                        r["wanted"], paid, r["condition"] or "new",
+                        r["purchase_date"] or "", r["notes"] or ""])
+        # The BOM is what makes Excel read the shekel sign as UTF-8.
+        return Response(
+            "\ufeff" + buf.getvalue(), media_type="text/csv; charset=utf-8",
+            headers={"Content-Disposition":
+                     f'attachment; filename="my-collection-{datetime.now():%Y-%m-%d}.csv"'})
     finally:
         conn.close()
 
@@ -1424,7 +1585,13 @@ def parse_import_file(filename: str, content: bytes):
                 continue
             retail, retail_ccy = parse_money(row.get("Retail", ""))
             paid, paid_ccy = parse_money(row.get("Paid", ""))
-            year = row.get("Year", "").strip()
+            year = (row.get("Year") or "").strip()
+            # A file with no Owned column lists what is owned. One that has it
+            # may also list what is only wanted, which is not a holding.
+            owned = as_int(row.get("Owned"), 1) if "Owned" in row else 1
+            wanted = as_int(row.get("Wanted"))
+            if owned <= 0 and wanted <= 0:
+                owned = 1
             rows.append({
                 "item_id": normalize_item_id(number),
                 # BrickEconomy renamed this column between export versions.
@@ -1432,12 +1599,14 @@ def parse_import_file(filename: str, content: bytes):
                          or None),
                 "theme": (row.get("Theme") or "").strip() or None,
                 "year": int(year) if year.isdigit() else None,
-                "qty": max(1, int(row.get("Owned") or 1)),
+                "qty": owned, "wanted": wanted,
                 "retail": retail, "retail_ccy": retail_ccy,
                 # What it cost and what shape it is in — newer exports carry
                 # both, and the valuation depends on the condition.
                 "paid": paid, "paid_ccy": paid_ccy,
                 "condition": parse_condition(row.get("Condition", "")),
+                "date": (row.get("Date") or "").strip() or None,
+                "notes": (row.get("Notes") or "").strip() or None,
             })
         return rows
 
@@ -1506,8 +1675,15 @@ def portfolio_import_confirm(request: Request, payload: str = Form(...),
             # Prefer what was paid; fall back to retail for the older exports
             # and the plain-list formats that carry no price at all.
             paid = r.get("paid")
+            wanted = int(r.get("wanted") or 0)
+            held = dbq.get_holding(conn, iid)
+            qty = max(0 if wanted else 1, int(r.get("qty") or 0))
             dbq.upsert_portfolio(
-                conn, iid, owned=max(1, int(r.get("qty") or 1)),
+                conn, iid, owned=qty,
+                # A file that says nothing about the wishlist, dates or notes
+                # must not erase the ones recorded here.
+                wanted=wanted or (held["wanted"] if held else 0),
+                purchase_date=r.get("date") or (held["purchase_date"] if held else None),
                 purchase_price=paid if paid is not None else r.get("retail"),
                 purchase_currency=(r.get("paid_ccy") or r.get("retail_ccy")
                                    or "USD"),
@@ -1517,6 +1693,8 @@ def portfolio_import_confirm(request: Request, payload: str = Form(...),
                 # second copy owned and adds to the quantity.
                 merge_qty=iid in seen,
             )
+            if r.get("notes"):
+                dbq.update_holding(conn, iid, notes=r["notes"])
             seen.add(iid)
             imported += 1
 
@@ -1542,17 +1720,18 @@ def portfolio_import_confirm(request: Request, payload: str = Form(...),
 def portfolio_edit(request: Request, item_id: str,
                    qty: int = Form(...), condition: str = Form("new"),
                    paid: str = Form(""), paid_ccy: str = Form("USD"),
-                   purchase_date: str = Form("")):
+                   purchase_date: str = Form(""), notes: str = Form("")):
     conn = get_conn()
     try:
         price, _ = parse_money(paid)
-        if qty <= 0:
-            dbq.delete_portfolio(conn, item_id)
-        else:
-            dbq.upsert_portfolio(conn, item_id, owned=qty, condition=condition,
-                                 purchase_price=price,
-                                 purchase_currency=paid_ccy if paid_ccy in SUPPORTED_CURRENCIES else "USD",
-                                 purchase_date=purchase_date or None)
+        # Only the owned side is on this form; a wishlist entry for another
+        # copy of the same item stays as it was.
+        dbq.update_holding(
+            conn, item_id, owned=max(0, qty),
+            condition="used" if condition == "used" else "new",
+            purchase_price=price,
+            purchase_currency=paid_ccy if paid_ccy in SUPPORTED_CURRENCIES else "USD",
+            purchase_date=purchase_date or None, notes=notes.strip() or None)
         return RedirectResponse("/portfolio", status_code=303)
     finally:
         conn.close()
@@ -1562,7 +1741,26 @@ def portfolio_edit(request: Request, item_id: str,
 def portfolio_delete(request: Request, item_id: str):
     conn = get_conn()
     try:
-        dbq.delete_portfolio(conn, item_id)
+        dbq.update_holding(conn, item_id, owned=0, purchase_price=None,
+                           purchase_date=None, notes=None)
+        return RedirectResponse("/portfolio", status_code=303)
+    finally:
+        conn.close()
+
+
+@app.post("/portfolio/{item_id}/wish")
+def portfolio_wish(item_id: str, action: str = Form(...)):
+    """Close a wishlist entry: `got` moves one copy into the collection,
+    `remove` drops the entry."""
+    conn = get_conn()
+    try:
+        held = dbq.get_holding(conn, item_id)
+        if held and held["wanted"] > 0:
+            if action == "got":
+                dbq.add_holding(conn, item_id, condition=held["condition"] or "new")
+                dbq.update_holding(conn, item_id, wanted=held["wanted"] - 1)
+            elif action == "remove":
+                dbq.update_holding(conn, item_id, wanted=0)
         return RedirectResponse("/portfolio", status_code=303)
     finally:
         conn.close()

@@ -65,9 +65,8 @@ def clean(conn, dry_run=False, log=print):
     bad_rows = find_bad_inventory_rows(conn)
     bad_names = find_bad_names(conn)
     # Only the ids being removed here — never a blanket sweep of item_type='M'.
-    # Rebrickable's catalog ids look like `fig-000123`, which item_type_for
-    # does not recognise as minifigs, so a blanket check would retype ~17k
-    # perfectly good figures as sets.
+    # An id item_type_for does not recognise is not proof the row is wrong, and
+    # a blanket check would retype every figure with an unusual id as a set.
     ids = tuple({r["fig_id"] for r in bad_rows})
     mistyped = []
     if ids:

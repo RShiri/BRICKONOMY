@@ -19,7 +19,9 @@ from .config import get_config
 from .currency import convert
 from .snapshots import write_snapshots
 
-MINIFIG_ID_RE = re.compile(r"^[a-z]{2,4}\d+", re.IGNORECASE)
+# BrickLink prefixes run past four letters (colhp01, coltlbm12), and
+# Rebrickable numbers its figures fig-000123.
+MINIFIG_ID_RE = re.compile(r"^(?:[a-z]{2,8}|fig-)\d+", re.IGNORECASE)
 
 # A printed part: digits, "pb", digits — BrickLink's convention for a part
 # with a printed pattern, optionally with a mould-variant suffix. These are

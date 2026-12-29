@@ -401,7 +401,10 @@ def select_targets(conn, scope="portfolio", item_id=None, theme=None):
     if item_id:
         targets = [(normalize_item_id(item_id), None)]
     elif scope == "portfolio":
-        targets = [(r["item_id"], r["item_type"]) for r in dbq.get_portfolio(conn)]
+        # Rebrickable's own figure ids exist on no marketplace, so there is
+        # nothing to scan for a figure catalogued under one.
+        targets = [(r["item_id"], r["item_type"]) for r in dbq.get_portfolio(conn)
+                   if not r["item_id"].startswith("fig-")]
     elif scope == "stale":
         targets = _stale_items(conn, cfg.scrape_ttl_days)
     elif scope == "theme":
