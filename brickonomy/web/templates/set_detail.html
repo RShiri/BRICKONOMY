@@ -318,7 +318,7 @@
   <div class="tile">
     <div class="label-row"><div class="label">Buy target</div><span class="tile-dot up"></span></div>
     <div class="value">{{ buy_target|money(ccy) if buy_target else '—' }}</div>
-    <div class="delta">80% of the BrickLink average</div>
+    <div class="delta">80% of the {{ value_name }} average</div>
   </div>
 </div>
 
@@ -346,7 +346,7 @@
 </div>
 
 <div class="card">
-  <h3>Price history &amp; forecast <span class="soft">({{ ccy }}, BrickLink average · new/sealed)</span>
+  <h3>Price history &amp; forecast <span class="soft">({{ ccy }}, {{ value_name }} average · new/sealed)</span>
     <span class="rangebtns" role="group" aria-label="Chart range">
       {# 3Y by default. "All" runs to the end of the forecast horizon, which
          is years past the last scan, and opening on it hid the real data. #}
@@ -498,7 +498,7 @@
   <div class="table-scroll">
   <table>
     <thead>
-      <tr><th>Condition</th><th class="num">BrickLink average</th>
+      <tr><th>Condition</th><th class="num">{{ value_name }} average</th>
           <th class="num">VAT {{ "%.0f"|format(import_cost.vat_pct) }}%</th>
           <th class="num">Shipping</th><th class="num">Landed cost</th>
           <th class="num" title="An estimate, not recorded local sales: from what it sells for abroad to what importing one at that price costs.">Est. value in Israel</th></tr>
@@ -549,7 +549,7 @@
       <tr>
         <td style="white-space:nowrap"><span class="dot" style="background:var(--s{{ {'bricklink': 2, 'ebay': 3, 'brickowl': 4}[source] }})"></span>
             <a href="{{ source_url(source, item.item_id, item.item_type) }}" target="_blank" rel="noopener" title="Open this item on the marketplace">{{ {'bricklink': 'BrickLink', 'ebay': 'eBay', 'brickowl': 'BrickOwl'}[source] }} ↗</a>
-            {% if source == 'bricklink' %}<span class="chip" style="color:var(--ok)" title="The official value is BrickLink's 6-month sold average">value</span>
+            {% if source in value_sources %}<span class="chip" style="color:var(--ok)" title="The official value is this site's 6-month sold average">value</span>
             {% else %}<span class="chip" style="color:var(--muted)" title="Scraped and shown for reference, but excluded from the valuation">reference</span>{% endif %}</td>
         <td class="num">{{ ps.new.display|money(ccy) if ps.get('new') else '—' }}</td>
         <td class="num">{{ ps.used.display|money(ccy) if ps.get('used') else '—' }}</td>
@@ -566,7 +566,9 @@
       The headline value is <b>BrickLink's 6-month sold average</b> — completed sales, so it is
       what the set is actually worth. eBay and BrickOwl are still scraped and still power the
       "cheapest right now" panel, but they do not move the valuation: eBay asks run 2–3× over
-      what the same set sells for, and BrickOwl is a thin market. Junk listings
+      what the same set sells for, and BrickOwl is a thin market. Where BrickLink has no figure,
+      <a href="{{ source_url('brickowl', item.item_id, item.item_type) }}" target="_blank" rel="noopener">Brick Owl's</a>
+      own 6-month sold average stands in, with low confidence. Junk listings
       (instructions-only, minifig-only, incomplete, bulk lots) are filtered before pricing.
     </div>
   </div>

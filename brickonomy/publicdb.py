@@ -12,6 +12,11 @@ is owned, so owned sets have the most scan days and the newest prices. The copy
 therefore keeps one price an item a month, dated to the month alone, and leaves
 out months in which mostly the collection was scanned, except for other items'
 only prices.
+
+The popular sets (brickonomy.popular) are priced by a scheduled job straight
+into the committed copy, not on the owner's machine. The list is public and has
+nothing to do with the collection, so their prices are carried over from the
+copy being replaced.
 """
 import argparse
 import os
@@ -21,6 +26,7 @@ from pathlib import Path
 
 from .compat import REPO_ROOT
 from .config import get_config
+from .popular import popular_sets
 
 PUBLIC_DB = REPO_ROOT / "data" / "brickonomy.db"
 
@@ -78,6 +84,39 @@ def hide_scan_pattern(conn) -> None:
     conn.execute("DROP TABLE kept")
 
 
+def keep_popular_prices(conn, old) -> int:
+    """Carry the popular sets' Brick Owl prices over from the copy at `old`.
+
+    Only what that copy already published, and only months it has and the new
+    one lacks, so nothing here says anything new about what is owned.
+    """
+    ids = list(popular_sets())
+    marks = ", ".join("?" * len(ids))
+    with closing(sqlite3.connect(f"{Path(old).resolve().as_uri()}?mode=ro",
+                                 uri=True)) as was:
+        cols = [r[1] for r in was.execute("PRAGMA table_info(price_snapshots)")
+                if r[1] != "id"]
+        rows = was.execute(f"""SELECT {', '.join(cols)} FROM price_snapshots s
+            WHERE item_id IN ({marks}) AND source IN ('brickowl', 'blended')
+              AND EXISTS (SELECT 1 FROM price_snapshots a
+                          WHERE a.item_id = s.item_id AND a.source = 'brickowl'
+                            AND a.kind = 'sold'
+                            AND substr(a.scraped_at, 1, 7) = substr(s.scraped_at, 1, 7))
+            ORDER BY id""", ids).fetchall()
+    at = {c: cols.index(c) for c in ("item_id", "source", "condition", "kind", "scraped_at")}
+    kept = 0
+    for row in rows:
+        same = [row[at[c]] for c in ("item_id", "source", "condition", "kind")]
+        if conn.execute("""SELECT 1 FROM price_snapshots WHERE item_id=? AND source=?
+                AND condition=? AND kind=? AND substr(scraped_at, 1, 7)=?""",
+                        same + [row[at["scraped_at"]][:7]]).fetchone():
+            continue
+        conn.execute(f"INSERT INTO price_snapshots ({', '.join(cols)}) "
+                     f"VALUES ({', '.join('?' * len(cols))})", row)
+        kept += 1
+    return kept
+
+
 def write_public_copy(src, dest) -> int:
     """Copy `src` to `dest` minus the portfolio. Returns rows left out.
 
@@ -95,6 +134,8 @@ def write_public_copy(src, dest) -> int:
             a.backup(b)
             b.execute("PRAGMA journal_mode=DELETE")
             hide_scan_pattern(b)
+            if dest.exists():
+                keep_popular_prices(b, dest)
             removed = b.execute("DELETE FROM portfolio").rowcount
             b.commit()
             b.execute("VACUUM")

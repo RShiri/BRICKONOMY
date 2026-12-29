@@ -1,0 +1,74 @@
+name: popular scan
+
+# Prices a short public list of popular sets (brickonomy/popular_sets.json)
+# through the Brick Owl API and republishes the site.
+#
+# It works on the committed database, which has no portfolio in it, so nothing
+# about the collection can reach the site from here. Once a month because the
+# published copy keeps one price per item a month anyway.
+#
+# Needs a repository secret named BRICKOWL_API_KEY. Without it the run stops
+# before changing anything.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "17 5 3 * *"
+
+permissions:
+  contents: write
+
+concurrency: theme-scan          # the same database: never two writers
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check for the API key
+        env:
+          BRICKOWL_API_KEY: ${{ secrets.BRICKOWL_API_KEY }}
+        run: |
+          if [ -z "$BRICKOWL_API_KEY" ]; then
+            echo "::error::Add a repository secret named BRICKOWL_API_KEY (https://www.brickowl.com/user/api_keys)"
+            exit 1
+          fi
+
+      - name: Install dependencies
+        run: pip install fastapi jinja2 requests httpx python-multipart beautifulsoup4
+
+      - name: Open the committed database
+        run: cp data/brickonomy.db brickonomy.db
+
+      - name: Bring in newly released sets
+        # Only names and themes come from here, so an outage is no reason to stop.
+        run: python -m brickonomy.rebrickable || echo "::warning::catalog not updated"
+
+      - name: Price the popular sets
+        env:
+          BRICKOWL_API_KEY: ${{ secrets.BRICKOWL_API_KEY }}
+        run: python -m brickonomy.popular
+
+      - name: Rebuild the site
+        run: |
+          python -m brickonomy.publicdb
+          rm -rf docs
+          BRICKONOMY_DB_PATH="$PWD/data/brickonomy.db" python -m brickonomy.export --out docs
+
+      - name: Publish
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f docs data/brickonomy.db
+          if git diff --cached --quiet; then
+            echo "Nothing new to publish."
+          else
+            git commit -q -m "Update prices of popular sets"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi

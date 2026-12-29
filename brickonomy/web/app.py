@@ -29,7 +29,7 @@ from ..analytics import velocity as velocity_mod
 from ..analytics.listings import (all_offers, believable_offers,
                                   cheapest_stock, import_vat, landed_cost,
                                   shipping_usd)
-from ..analytics.valuation import blend, current_value
+from ..analytics.valuation import blend, current_value, headline_detail
 from ..compat import LEGACY_DB_PATH
 from ..config import SUPPORTED_CURRENCIES, get_config
 from ..currency import CURRENCY_SYMBOLS, convert, money, rates_status
@@ -934,8 +934,14 @@ def set_detail(request: Request, item_id: str, parts_q: str = ""):
         # pressing them will do rather than offering "add" to something owned.
         holding = _holding_view(conn, item_id)
 
+        # Whose average the value is, so the page credits the right site.
+        names = {"bricklink": "BrickLink", "brickowl": "Brick Owl"}
+        details = [headline_detail(conn, item_id, c) for c in ("new", "used")]
+        value_sources = sorted({d["source"] for d in details if d}) or ["bricklink"]
         return templates.TemplateResponse(request, "set_detail.html", ctx(
             request, conn, auto_scan=_maybe_auto_scan(conn, item_id),
+            value_sources=value_sources,
+            value_name=" / ".join(names[s] for s in value_sources),
             item=row, values=values, retail=retail_disp,
             retail_native=retail_native, retail_ccy=retail_ccy,
             growth_total=g_total, growth_cagr=g_cagr, forecast=fc, phase=ph,
