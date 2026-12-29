@@ -47,7 +47,7 @@ def sell_signal(conn, item_id, paid=None, condition="new"):
 
     flat = cagr is not None and cagr < FLAT_CAGR_PCT
     liquid = sales >= MIN_SALES_6MO
-    in_profit = gain_pct is not None and gain_pct > 0
+    in_profit = paid is not None and value > paid      # a gift has no percent
 
     reasons = []
     if flat:
@@ -55,7 +55,8 @@ def sell_signal(conn, item_id, paid=None, condition="new"):
     if liquid:
         reasons.append(f"sells {sales}× per 6 months, so it can be moved")
     if in_profit:
-        reasons.append(f"you are up {gain_pct:+.0f}% on what you paid")
+        reasons.append(f"you are up {gain_pct:+.0f}% on what you paid"
+                       if gain_pct is not None else "you paid nothing for it")
 
     return {
         "fire": bool(flat and liquid and in_profit),

@@ -180,7 +180,8 @@ def import_csv(conn, csv_path: str, prune: bool = False, log=print) -> dict:
 
             if owned > 0 or wanted > 0:
                 held = holdings.get(item_id)
-                cost = paid if paid is not None else retail
+                # A paid price of 0 is a gift; a retail price of 0 is a blank.
+                cost = paid if paid is not None else (retail or None)
                 cost_ccy = (paid_ccy if paid is not None else retail_ccy) or "USD"
                 condition = parse_condition(row.get("Condition", ""))
                 date = (row.get("Date") or "").strip() or None
@@ -190,8 +191,8 @@ def import_csv(conn, csv_path: str, prune: bool = False, log=print) -> dict:
                         # Per-currency, because two copies of the same set can
                         # be bought in different ones and adding them as a bare
                         # number would silently treat 100 USD as 100 ILS.
-                        "spent": {cost_ccy: (cost or 0.0) * owned} if cost else {},
-                        "priced": owned if cost else 0,
+                        "spent": {cost_ccy: cost * owned} if cost is not None else {},
+                        "priced": owned if cost is not None else 0,
                         "currency": cost_ccy,
                         "date": date, "condition": condition,
                     }
@@ -199,7 +200,7 @@ def import_csv(conn, csv_path: str, prune: bool = False, log=print) -> dict:
                     summary["duplicates"] += 1
                     held["owned"] += owned
                     held["wanted"] += wanted
-                    if cost:
+                    if cost is not None:
                         held["spent"][cost_ccy] = (held["spent"].get(cost_ccy, 0.0)
                                                    + cost * owned)
                         held["priced"] += owned

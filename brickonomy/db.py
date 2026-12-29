@@ -563,9 +563,8 @@ def add_holding(conn, item_id, qty=1, condition="used", paid=None,
         return
     changes = {"owned": row["owned"] + qty}
     if paid is not None:
-        # Older imports stored an unknown cost as 0; averaging that in would
-        # halve a real one.
-        if not row["purchase_price"]:
+        # NULL is an unknown cost. 0 is a real one: a gift lowers the average.
+        if row["purchase_price"] is None:
             changes.update(purchase_price=paid, purchase_currency=currency)
         else:
             held_ccy = row["purchase_currency"] or "USD"

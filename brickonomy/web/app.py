@@ -393,13 +393,13 @@ def dashboard(request: Request):
                 total_retail += (disp(conn, row["retail_price"],
                                       row["retail_currency"] or "USD", ccy) or 0.0) * qty
             cost = None
-            if row["purchase_price"]:
+            if row["purchase_price"] is not None:
                 cost = disp(conn, row["purchase_price"],
                             row["purchase_currency"] or "USD", ccy)
             elif row["retail_price"]:
                 cost = disp(conn, row["retail_price"],
                             row["retail_currency"] or "USD", ccy)
-            if cost:
+            if cost is not None:
                 basis_value += v * qty
                 basis_cost += cost * qty
                 basis_rows += 1
@@ -1374,7 +1374,7 @@ def _holdings_sum(entries):
     """Totals for a group of holdings. The gain covers only the ones whose
     cost and value are both known: counting the value of a figure nobody
     recorded a price for as pure profit would inflate it."""
-    both = [e for e in entries if e["value"] and e["paid"]]
+    both = [e for e in entries if e["value"] and e["paid"] is not None]
     cost = sum(e["paid"] * e["qty"] for e in both)
     worth = sum(e["value"] * e["qty"] for e in both)
     return {
@@ -1417,7 +1417,7 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
             val, _, _ = current_value(conn, row["item_id"], condition)
             v = disp(conn, val, "ILS", ccy)
             paid = disp(conn, row["purchase_price"], row["purchase_currency"] or "USD", ccy) \
-                if row["purchase_price"] else None
+                if row["purchase_price"] is not None else None
             qty = row["owned"] or 1
             gain = ((v - paid) / paid * 100.0) if (v and paid) else None
             entries.append({
@@ -1895,7 +1895,7 @@ def portfolio_import_confirm(request: Request, payload: str = Form(...),
                 # must not erase the ones recorded here.
                 wanted=wanted or (held["wanted"] if held else 0),
                 purchase_date=r.get("date") or (held["purchase_date"] if held else None),
-                purchase_price=paid if paid is not None else r.get("retail"),
+                purchase_price=paid if paid is not None else (r.get("retail") or None),
                 purchase_currency=(r.get("paid_ccy") or r.get("retail_ccy")
                                    or "USD"),
                 condition=r.get("condition") or "new",
