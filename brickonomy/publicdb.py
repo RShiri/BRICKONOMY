@@ -103,6 +103,13 @@ def keep_popular_prices(conn, old) -> int:
                             AND a.kind = 'sold'
                             AND substr(a.scraped_at, 1, 7) = substr(s.scraped_at, 1, 7))
             ORDER BY id""", ids).fetchall()
+        # A set newer than this machine's catalog needs its name as well.
+        have = {r[1] for r in conn.execute("PRAGMA table_info(items)")}
+        icols = [r[1] for r in was.execute("PRAGMA table_info(items)") if r[1] in have]
+        items = was.execute(f"SELECT {', '.join(icols)} FROM items "
+                            f"WHERE item_id IN ({marks})", ids).fetchall() if rows else []
+    conn.executemany(f"INSERT OR IGNORE INTO items ({', '.join(icols)}) "
+                     f"VALUES ({', '.join('?' * len(icols))})", items)
     at = {c: cols.index(c) for c in ("item_id", "source", "condition", "kind", "scraped_at")}
     kept = 0
     for row in rows:
@@ -117,8 +124,11 @@ def keep_popular_prices(conn, old) -> int:
     return kept
 
 
-def write_public_copy(src, dest) -> int:
+def write_public_copy(src, dest, previous=None) -> int:
     """Copy `src` to `dest` minus the portfolio. Returns rows left out.
+
+    The popular sets' prices come along from `previous`, the last public copy;
+    by default that is the one at `dest`.
 
     `src` is only read. `dest` is replaced once the copy is clean, so an
     interrupted run never leaves the portfolio where git would pick it up.
@@ -134,8 +144,8 @@ def write_public_copy(src, dest) -> int:
             a.backup(b)
             b.execute("PRAGMA journal_mode=DELETE")
             hide_scan_pattern(b)
-            if dest.exists():
-                keep_popular_prices(b, dest)
+            if Path(previous or dest).exists():
+                keep_popular_prices(b, previous or dest)
             removed = b.execute("DELETE FROM portfolio").rowcount
             b.commit()
             b.execute("VACUUM")

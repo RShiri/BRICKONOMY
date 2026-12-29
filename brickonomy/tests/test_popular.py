@@ -138,7 +138,13 @@ def test_a_new_public_copy_keeps_the_popular_prices(seeded_db, tmp_path):
                          currency, price_avg, scraped_at) VALUES
                          (?, ?, 'new', ?, 'GBP', 5, '2026-12-01T00:00:00')""",
                       (item, source, kind))
+        c.execute("INSERT INTO items (item_id, name) VALUES ('72306', 'PlayStation')")
         c.commit()
+    other = tmp_path / "elsewhere.db"       # as the export does
+    write_public_copy(seeded_db, other, previous=dest)
+    with closing(sqlite3.connect(other)) as c:
+        assert c.execute("SELECT name FROM items WHERE item_id='72306'").fetchone()
+        assert c.execute("SELECT 1 FROM price_snapshots WHERE item_id='72306'").fetchone()
     for _ in range(2):          # and doing it twice adds nothing
         write_public_copy(seeded_db, dest)
         with closing(sqlite3.connect(dest)) as c:
