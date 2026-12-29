@@ -86,7 +86,8 @@ def export(out_dir: str, ccy: str = "ILS", quiet: bool = False):
 
     from . import db as dbq, lockbox
     from .config import get_config
-    from .publicdb import write_public_copy
+    from .compat import REPO_ROOT
+    from .publicdb import PUBLIC_DB, write_public_copy
     from .web import app as webapp
 
     # static_url() and ctx() read these module globals at call time, so
@@ -104,7 +105,10 @@ def export(out_dir: str, ccy: str = "ILS", quiet: bool = False):
         with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
             dbq.connect(full_db).close()      # brings an old file up to date
             get_config().db_path = str(Path(tmp) / "public.db")
-            write_public_copy(full_db, get_config().db_path)
+            # The owner's own database lacks the popular sets' latest prices.
+            own = Path(full_db).resolve().parent == Path(REPO_ROOT).resolve()
+            write_public_copy(full_db, get_config().db_path,
+                              previous=PUBLIC_DB if own else None)
             return _crawl(webapp, out_dir, quiet, full_db)
     finally:
         get_config().db_path = full_db

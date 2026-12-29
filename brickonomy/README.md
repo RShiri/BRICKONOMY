@@ -300,3 +300,11 @@ runner's copy.
 
 Your **portfolio and exchange rates are never merged**. The runner seeds its
 portfolio from the repo's CSV, which is not what you actually own or paid.
+
+## Popular sets (Brick Owl API)
+
+`python -m brickonomy.popular` prices the 39 sets in `popular_sets.json`, a list
+taken from public rankings and never from a collection. The *popular scan*
+workflow runs it once a month on the committed database and republishes the
+site. It needs a free Brick Owl API key (https://www.brickowl.com/user/api_keys)
+in a repository secret named `BRICKOWL_API_KEY`. `--list` prints the sets.

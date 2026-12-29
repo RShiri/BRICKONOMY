@@ -1,0 +1,50 @@
+{
+  "about": "Widely popular sets, priced monthly through the Brick Owl API. Chosen from two public lists read on 2026-12-29, never from anyone's collection. Holiday ornaments were left out.",
+  "sources": {
+    "bestsellers": "https://www.lego.com/en-us/bestsellers",
+    "most_owned": "https://brickeconomy.com/sets/top/most-owned-lego-sets"
+  },
+  "bestsellers": {
+    "72046": "Game Boy",
+    "72306": "PlayStation",
+    "77256": "Time Machine from Back to the Future",
+    "72423": "Shrek, Donkey & Puss in Boots",
+    "11370": "Stranger Things: The Creel House",
+    "77985": "Dinosaur Fossils: Triceratops",
+    "21375": "Godzilla",
+    "40806": "Gingerbread AT-AT Walker",
+    "11388": "Venetian Neighborhood",
+    "75461": "Up-Scaled Darth Vader Minifigure",
+    "21370": "E.T. the Extra-Terrestrial",
+    "11382": "Hubble Space Telescope",
+    "11507": "Olivia Rodrigo's Flower Bouquet",
+    "76462": "Hogwarts House Crest",
+    "76355": "Batman Returns Batmobile",
+    "43301": "Toy Story Slinky Dog Bookends",
+    "60445": "F1 Truck with RB20 & AMR24 F1 Cars",
+    "42221": "NASA Artemis Space Launch System Rocket",
+    "21369": "The X-Files"
+  },
+  "most_owned": {
+    "75333": "Obi-Wan Kenobi's Jedi Starfighter",
+    "75345": "501st Clone Troopers Battle Pack",
+    "10281": "Bonsai Tree",
+    "75304": "Darth Vader Helmet",
+    "75192": "Millennium Falcon",
+    "75337": "AT-TE Walker",
+    "75317": "The Mandalorian & The Child",
+    "75277": "Boba Fett Helmet",
+    "75280": "501st Legion Clone Troopers",
+    "75328": "The Mandalorian Helmet",
+    "21319": "Central Perk",
+    "21034": "London",
+    "75292": "The Razor Crest",
+    "76917": "Nissan Skyline GT-R",
+    "10255": "Assembly Square",
+    "75301": "Luke Skywalker's X-wing Fighter",
+    "75267": "Mandalorian Battle Pack",
+    "75387": "Boarding the Tantive IV",
+    "76911": "007 Aston Martin DB5",
+    "75347": "TIE Bomber"
+  }
+}

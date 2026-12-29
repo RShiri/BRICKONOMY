@@ -12,6 +12,8 @@ valuation:
   eBay     asking prices are aspirational, routinely 2-3x what the same set
            sells for on BrickLink, and the gap does not close.
   BrickOwl a thin market; a handful of optimistic stores set the average.
+           Its own six-month sales average does stand in where BrickLink has
+           no figure at all, labelled as such and never above LOW confidence.
 
 `blend()` remains the source-comparison view and marks which sources are
 excluded from the value. Headline rows are persisted under source='blended'
@@ -37,6 +39,10 @@ HEADLINE_BASIS = (
     ("market", "market_price", "BrickLink market price (no sold history)"),
     ("stock", "price_avg", "BrickLink current asking average (never sold)"),
 )
+
+# Written only by brickonomy.popular, from the Brick Owl API: the page scraper
+# sees asks and stores no 'sold' rows.
+BRICKOWL_BASIS = "Brick Owl 6-month sold average (no BrickLink figure)"
 
 # Any value not backed by completed sales needs more than one seller behind
 # it. A lone ask is one person's opinion, not a market: set 65572 had no sold
@@ -101,7 +107,7 @@ def headline_value(conn, item_id, condition, max_age_days=MAX_SOURCE_AGE_DAYS):
     """The official value: BrickLink's own average, in BLEND_CURRENCY.
 
     Returns (value, confidence, basis_label, scraped_at); value is None when
-    BrickLink has no usable figure at all. Walks HEADLINE_BASIS in order, so a
+    no source has a usable figure. Walks HEADLINE_BASIS in order, so a
     set with no sold history still gets a number and the UI can say so.
     """
     cutoff = datetime.now() - timedelta(days=max_age_days)
@@ -138,15 +144,28 @@ def headline_value(conn, item_id, condition, max_age_days=MAX_SOURCE_AGE_DAYS):
             confidence = row["confidence"] or "LOW"
         return round(value, 2), confidence, label, row["scraped_at"]
 
+    row = dbq.latest_snapshot(conn, item_id, "brickowl", condition, kind="sold")
+    if row and row["price_avg"] and row["price_avg"] > 0:
+        value = convert(conn, row["price_avg"], row["currency"], BLEND_CURRENCY)
+        if value and value > 0:
+            return round(value, 2), "LOW", BRICKOWL_BASIS, row["scraped_at"]
+
     return None, None, None, None
 
 
-def store_blended(conn, item_id):
+def store_blended(conn, item_id, current_only=False):
     """Persist the headline value for both conditions under source='blended'.
-    Returns {condition: value}."""
+    Returns {condition: value}.
+
+    current_only skips a value resting on an old scan. Storing it again would
+    date an old price to today, which matters to a run that did not refresh
+    the source the value comes from."""
     out = {}
+    cutoff = (datetime.now() - timedelta(days=MAX_SOURCE_AGE_DAYS)).isoformat()
     for condition in ("new", "used"):
-        value, confidence, _, _ = headline_value(conn, item_id, condition)
+        value, confidence, _, as_of = headline_value(conn, item_id, condition)
+        if current_only and (as_of or "") < cutoff:
+            continue
         if value and value > 0:
             dbq.insert_snapshot(
                 conn, item_id, "blended", condition, "market", BLEND_CURRENCY,
@@ -175,5 +194,6 @@ def headline_detail(conn, item_id, condition="new"):
     value, confidence, basis, ts = headline_value(conn, item_id, condition)
     if value:
         return {"value": value, "confidence": confidence, "basis": basis,
-                "as_of": ts, "source": HEADLINE_SOURCE}
+                "as_of": ts, "source": ("brickowl" if basis == BRICKOWL_BASIS
+                                        else HEADLINE_SOURCE)}
     return None
