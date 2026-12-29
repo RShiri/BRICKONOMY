@@ -168,9 +168,13 @@ def upload_url():
 
 
 def _git(*args, data=None, **env):
+    # With several GitHub accounts saved on the computer, git asks which one to
+    # use in a window that may never be seen. It is the one that owns the site.
+    account = ["-c", f"credential.https://github.com.username={_repo().split('/')[0]}"] \
+        if _repo() else []
     try:
         r = subprocess.run(
-            ["git", *args], cwd=REPO_ROOT, input=data, capture_output=True, timeout=90,
+            ["git", *account, *args], cwd=REPO_ROOT, input=data, capture_output=True, timeout=90,
             env={**os.environ, "GIT_TERMINAL_PROMPT": "0", **env})
     except FileNotFoundError as exc:
         raise ShareError("Git is not installed on this computer.") from exc

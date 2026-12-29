@@ -159,6 +159,10 @@ def test_it_is_not_sent_to_another_repository(site):
         share.publish(conn)
 
 
+def test_git_is_told_which_saved_account_owns_the_site(site):
+    assert share._git("config", "credential.https://github.com.username").lower() == "rshiri"
+
+
 def _client():
     from brickonomy.web.app import app
     return TestClient(app)
