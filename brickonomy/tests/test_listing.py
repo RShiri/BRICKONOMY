@@ -278,9 +278,9 @@ class TestPagesDoNotWalkTheCatalog:
         c = dbq.connect(db_path=db_path)
         dbq.insert_snapshot(c, "10075", "blended", "new", "market", "ILS",
                             market_price=500.0)
-        dbq.insert_snapshot(c, "10075", "bricklink", "new", "stock", "ILS",
-                            price_avg=100.0, listing_count=6,
-                            raw=[{"price": 100.0, "description": ""}] * 6)
+        dbq.insert_snapshot(c, "10075", "brickowl", "new", "stock", "ILS",
+                            price_avg=200.0, listing_count=6,
+                            raw=[{"price": 200.0, "description": ""}] * 6)
         c.commit()
         c.close()
         client, _ = self._counted(db_path, monkeypatch)
@@ -358,7 +358,7 @@ class TestThinValuesAreDimmed:
         self._priced(db_path, "10075", "new", 500.0, 37)
         self._priced(db_path, "10075", "used", 900.0, 1)
         html = self._client(db_path, monkeypatch).get("/sets").text
-        row = html[html.index("10075"):]
+        row = html[html.index("10075", html.index("<tbody>")):]
         row = row[:row.index("</tr>")]
         assert row.count("opacity:.55") == 1, "only the used side is thin"
 
@@ -366,7 +366,7 @@ class TestThinValuesAreDimmed:
         self._priced(db_path, "10075", "new", 500.0, 37)
         self._priced(db_path, "10075", "used", 300.0, 22)
         html = self._client(db_path, monkeypatch).get("/sets").text
-        row = html[html.index("10075"):]
+        row = html[html.index("10075", html.index("<tbody>")):]
         row = row[:row.index("</tr>")]
         assert "opacity:.55" not in row
 

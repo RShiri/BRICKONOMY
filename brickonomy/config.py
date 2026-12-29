@@ -51,6 +51,17 @@ class Config:
     # change per item — courier rates vary far more than the tax does.
     import_vat_pct: float = 18.0
     import_shipping_usd: float = 25.0
+    # A minifigure travels in a padded envelope, not a parcel. Also a starting
+    # point, not a quote.
+    import_shipping_fig_usd: float = 8.0
+    # Goods worth up to this much enter Israel free of VAT. It was briefly $150
+    # and then $130; the Knesset revoked that on 2026-06-01, back to $75.
+    import_vat_exempt_usd: float = 75.0
+    # Marketplaces that price an item but will not sell to the owner. BrickLink
+    # closed its marketplace to buyers in Israel on 2026-01-31. Their listings
+    # stay visible as a reference and never count as something to buy. Empty
+    # this if you order through an address abroad.
+    cannot_order_from: list = field(default_factory=lambda: ["bricklink"])
     rates_ttl_hours: float = 24.0
     fixture_mode: bool = False
     fixtures_dir: str = str(Path(__file__).resolve().parent / "tests" / "fixtures")

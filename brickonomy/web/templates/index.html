@@ -3,9 +3,20 @@
 {% block title %}Dashboard · BRICKO{% endblock %}
 {% block content %}
 
-<div class="eyebrow">Overview</div>
-<h1>Dashboard</h1>
-<p class="sub">Your LEGO market at a glance — every value is BrickLink’s six-month sold average.</p>
+<div class="hero">
+<h1>What is it worth?</h1>
+<p class="sub">Look up any LEGO set or minifigure to see roughly what it costs from abroad and what it is worth in Israel. These are the dearest sets we track, at what they sell for abroad.</p>
+{% if most_valuable %}
+{% set unit = brick_unit(most_valuable|map(attribute='value')|max) %}
+{% set sky = namespace(items=[]) %}
+{% for i in most_valuable[:6] if i.value %}
+{% set sky.items = sky.items + [{'href': u('/sets/' ~ i.item_id), 'name': i.name or i.item_id, 'height': i.value,
+    'img': img_url(i.item_id, i.item_type or 'S'), 'price': i.value|money(ccy), 'parts': [('price', i.value)]}] %}
+{% endfor %}
+{{ m.skyline(sky.items, unit) }}
+{% endif %}
+</div>
+{% if most_valuable %}<p class="brickkey">{{ m.brick_key(brick_unit(most_valuable|map(attribute='value')|max), ccy) }}</p>{% endif %}
 
 <div class="tiles">
   {% if show_collection %}

@@ -42,9 +42,10 @@
 </div>
 {% endmacro %}
 
-<div class="eyebrow">My collection</div>
-<h1>Portfolio</h1>
+<div class="hero">
+<h1>My collection</h1>
 <p class="sub">Sets and loose minifigures, each valued at the BrickLink average <b>for the condition you hold it in</b>{% if not static_mode %}. Saved only on this computer{% endif %}.</p>
+</div>
 
 {% if imported is not none %}
 <div class="notice">Imported {{ imported }} row(s){% if skipped %}, skipped {{ skipped }}{% endif %}{% if removed %}, removed {{ removed }} sold set(s){% endif %}.</div>
@@ -94,7 +95,7 @@
       <label>Bought <input class="inp" type="date" name="purchase_date"></label>
       <label>Notes <input class="inp" type="text" name="notes" placeholder="optional" maxlength="300"></label>
       <button class="btn-primary" type="submit">+ Add</button>
-      <button class="btn-ghost" type="submit" name="want" value="true">☆ Add to wishlist</button>
+      <button class="btn-ghost" type="submit" name="want" value="true">Add to wishlist</button>
     </div>
   </form>
 </div>
@@ -121,6 +122,7 @@
       </select>
     </label>
   </div>
+  {% set figunit = brick_unit((figs|map(attribute='value')|select|list + [0])|max, 30) %}
   <div class="figgrid" id="ownFigs">
     {% for e in figs %}
     <div class="figtile owntile" data-id="{{ e.item_id }}" data-name="{{ (e.name or '')|lower }}"
@@ -128,19 +130,18 @@
          data-text="{{ (e.item_id ~ ' ' ~ (e.name or '') ~ ' ' ~ (e.theme or '') ~ ' ' ~ (e.notes or ''))|lower }}">
       <a href="{{ u('/sets/' ~ e.item_id) }}" title="{{ e.name }}">
         <div class="figtile-img">
-          <img src="{{ img_url(e.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-          {% if e.qty > 1 %}<span class="figtile-qty">×{{ e.qty }}</span>{% endif %}
+          <img class="cutout" src="{{ img_url(e.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+          {{ m.tower([('fig', e.value)], figunit) }}
         </div>
-        <div class="figtile-id">{{ e.item_id }}</div>
-        <div class="figtile-name">{{ e.name }}</div>
+        <div class="figtile-value">{{ e.value|money(ccy) if e.value else 'not priced' }}</div>
+        <div class="figtile-name">{% if e.qty > 1 %}<b class="figtile-qty">{{ e.qty }} of</b> {% endif %}{{ e.name }}</div>
       </a>
-      <div class="figtile-value">{{ e.value|money(ccy) if e.value else 'not priced' }}</div>
-      <div class="figtile-share">{{ 'Used' if e.condition == 'used' else 'New' }}{% if e.paid %} · paid {{ e.paid|money(ccy) }}{% endif %}
+      <div class="figtile-share">{{ e.item_id }} · {{ 'Used' if e.condition == 'used' else 'New' }}{% if e.paid %} · paid {{ e.paid|money(ccy) }}{% endif %}
         {% if e.gain is not none %}{{ m.delta(e.gain, 0) }}{% endif %}</div>
       {% if e.item_id.startswith('fig-') %}<div class="figtile-share">No BrickLink number, so it has no market price</div>{% endif %}
       {% if e.notes %}<div class="ownnote" title="{{ e.notes }}">{{ e.notes }}</div>{% endif %}
       {{ m.sell_chip(e.signal) }}
-      {% if not static_mode %}<a class="btn-ghost ownedit" href="/portfolio?edit={{ e.item_id|urlencode }}#editFig" aria-label="Edit {{ e.name }}">✎ Edit</a>{% endif %}
+      {% if not static_mode %}<a class="btn-ghost ownedit" href="/portfolio?edit={{ e.item_id|urlencode }}#editFig" aria-label="Edit {{ e.name }}">Edit</a>{% endif %}
     </div>
     {% endfor %}
   </div>
@@ -156,12 +157,10 @@
       {% for f in in_sets %}
       <a class="figtile" href="{{ u('/sets/' ~ f.item_id) }}" title="{{ f.name }} · in {{ f.set_ids }}">
         <div class="figtile-img">
-          <img src="{{ img_url(f.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-          {% if f.qty > 1 %}<span class="figtile-qty">×{{ f.qty }}</span>{% endif %}
+          <img class="cutout" src="{{ img_url(f.item_id, 'M') }}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
         </div>
-        <div class="figtile-id">{{ f.item_id }}</div>
-        <div class="figtile-name">{{ f.name }}</div>
-        <div class="figtile-share">in {{ f.set_ids }}</div>
+        <div class="figtile-name">{% if f.qty > 1 %}<b class="figtile-qty">{{ f.qty }} of</b> {% endif %}{{ f.name }}</div>
+        <div class="figtile-share">{{ f.item_id }}, in {{ f.set_ids }}</div>
       </a>
       {% endfor %}
     </div>
@@ -298,7 +297,7 @@
       </div>
       <button class="btn-primary" type="submit">Preview import</button>
     </form>
-    <p style="margin:14px 0 0"><a class="btn-ghost" href="/portfolio/export.csv">⤒ Download my collection (CSV)</a></p>
+    <p style="margin:14px 0 0"><a class="btn-ghost" href="/portfolio/export.csv">Download my collection (CSV)</a></p>
     <div style="color:var(--muted);font-size:12px;margin-top:8px">A backup you can import here again: sets, minifigures, wishlist, costs and notes.</div>
   </div>
   {% endif %}

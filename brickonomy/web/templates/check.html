@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Price check · BRICKO{% endblock %}
+{% block content %}
+{# Filled in by static/check.js from /api/index and /api/sets/<id>/offers, so
+   the exported site checks any scanned item exactly as the local app does. #}
+<div class="hero chk-hero" id="priceCheck">
+<h1>Is it a good price?</h1>
+<p class="sub">Pick a set or minifigure to see roughly what it costs to bring from abroad and
+   what it is worth in Israel, new and used. Add a price you were quoted to find out whether to take it.</p>
+
+  <div class="chk-search">
+    <input class="inp" id="chkSearch" type="search" autocomplete="off"
+           placeholder="Set number or name… (e.g. 75192, Daily Bugle, sh0254)"
+           aria-label="Find an item to check">
+    <div id="chkSuggest" class="sresults" hidden></div>
+  </div>
+
+  <form id="chkForm" class="chk-form" hidden>
+    <div class="chk-field"><span id="chkCondLbl">Condition</span>
+      <div class="toggle" id="chkCond" role="group" aria-labelledby="chkCondLbl">
+        <button type="button" class="chip" data-v="new">New / sealed</button>
+        <button type="button" class="chip" data-v="used">Used</button>
+      </div></div>
+    <label class="chk-field"><span>Price you were quoted</span>
+      <span class="chk-money">
+        <input class="inp" id="chkPrice" type="number" min="0" step="any" inputmode="decimal" placeholder="Optional">
+        <select class="inp" id="chkCcy" aria-label="Currency of the quoted price">
+          {% for c in currencies %}<option value="{{ c }}" {{ 'selected' if c == ccy }}>{{ c }}</option>{% endfor %}
+        </select>
+      </span></label>
+    <div class="chk-field"><span id="chkFromLbl">Sold from</span>
+      <div class="toggle" id="chkFrom" role="group" aria-labelledby="chkFromLbl">
+        <button type="button" class="chip" data-v="il" title="The price is what you pay: no import VAT, no international shipping">Israel</button>
+        <button type="button" class="chip" data-v="abroad" title="Shipping is added, and VAT where the price is over the exemption">Abroad</button>
+      </div></div>
+    <label class="chk-field"><span>Shipping from abroad, $</span>
+      <input class="inp" id="chkShip" type="number" min="0" step="1" inputmode="decimal"></label>
+  </form>
+
+  <div id="chkTowers"></div>
+</div>
+
+<div id="chkResult" aria-live="polite"></div>
+{% endblock %}
+{% block scripts %}<script src="{{ u('/static/check.js') }}?v={{ asset_v }}" defer></script>{% endblock %}
