@@ -52,6 +52,13 @@
   const cash = (v) => new Intl.NumberFormat("en-IL", {
     style: "currency", currency: data.currency, currencyDisplay: "narrowSymbol",
     maximumFractionDigits: v >= 100 ? 0 : 2 }).format(v);
+  // Only the owner's version says what was paid; a guest's has no such field.
+  const gained = (cost, worth) => {
+    const up = worth >= cost, sum = cash(Math.abs(worth - cost));
+    const pct = Math.abs(worth - cost) / cost * 100;      // no percent of a gift
+    return el("span", `delta ${up ? "up" : "down"}`,
+      `${up ? "+" : "−"}${sum}${cost ? ` (${up ? "+" : "−"}${pct.toFixed(pct < 10 ? 1 : 0)}%)` : ""}`);
+  };
   const tile = (label, items) => {
     const t = el("div", "tile");
     const total = items.reduce((n, i) => n + (i.value || 0) * i.qty, 0);
@@ -59,6 +66,15 @@
     const open = items.filter((i) => !i.value).length;
     t.append(el("div", "label", label), el("div", "value", total ? cash(total) : "—"),
       el("div", "delta", `${count} item${count === 1 ? "" : "s"}${open ? `, ${open} not priced` : ""}`));
+    // Items without a purchase price would count as pure profit, so leave them out.
+    const both = items.filter((i) => typeof i.paid === "number" && i.value);
+    if (both.length) {
+      const sum = (key) => both.reduce((n, i) => n + i[key] * i.qty, 0);
+      const line = el("div", "delta", `Paid ${cash(sum("paid"))}, now ${cash(sum("value"))}: `);
+      line.append(gained(sum("paid"), sum("value")),
+        ` for the ${both.length} of ${items.length} with a purchase price`);
+      t.append(line);
+    }
     return t;
   };
   const card = (i) => {
@@ -70,10 +86,13 @@
     name.append(i.name || i.id);
     const facts = i.sets ? [`${i.id}, in ${i.sets}`]
       : [i.id, i.condition === "used" ? "Used" : "New"];
-    if (i.paid) facts.push(`paid ${cash(i.paid)}`);
-    if (typeof i.gain === "number") facts.push(`${i.gain > 0 ? "+" : ""}${Math.round(i.gain)}%`);
     t.append(box, el("div", "figtile-value", i.value ? cash(i.value) : "not priced"), name,
       el("div", "figtile-share", facts.join(" · ")));
+    if ("paid" in i) {
+      const line = el("div", "figtile-share", typeof i.paid === "number" ? `Paid ${cash(i.paid)}` : "No purchase price");
+      if (typeof i.paid === "number" && i.value) line.append(": ", gained(i.paid, i.value));
+      t.append(line);
+    }
     if (i.notes) t.append(el("div", "ownnote", i.notes));
     return t;
   };
