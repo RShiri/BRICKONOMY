@@ -1,39 +1,31 @@
-"""Password-protect a page in the static export.
+"""Encryption for the portfolio page, and the switch that turns it off.
 
-GitHub Pages serves files, nothing else, and this repository is public — so a
+GitHub Pages serves files, nothing else, and this repository is public, so a
 JavaScript "enter the password" prompt would protect nothing at all. Anyone can
-read the served HTML, or the same file in the repo, without ever meeting the
+read the served file, or the same file in the repo, without ever meeting the
 prompt.
 
-So the page is genuinely encrypted instead. What gets published is ciphertext:
-AES-256-GCM, with the key derived from the password by PBKDF2-HMAC-SHA256.
-Without the password the file is noise, whoever downloads it. The browser
-derives the same key with WebCrypto and decrypts in the page.
-
-The password is never written to disk, never committed, and is read from
-BRICKONOMY_PORTFOLIO_PASSWORD at export time.
+So the portfolio is genuinely encrypted instead (AES-256-GCM). The owner's key
+is derived from a password by PBKDF2-HMAC-SHA256; a guest's key is random and
+travels in the link. The browser does the same with WebCrypto. share.py decides
+what goes into each and publishes it.
 
 Caveats worth knowing:
-  * The strength of this is the strength of the password. PBKDF2 at 310k
-    iterations makes guessing expensive, not impossible — a dictionary word is
-    still a dictionary word.
-  * Whoever has the password can, of course, save the decrypted page.
-  * Changing the password means re-running the export; old published files stay
-    readable with the old one until overwritten.
+  * The file is public, so guesses at the password are unlimited. PBKDF2 makes
+    each one expensive, not impossible: the password has to be a long one.
+  * Whoever opens the page can, of course, save what they see.
+  * Git keeps every published version. An old one still opens with the password
+    or link it was made for.
 """
 import base64
+import hashlib
 import json
 import os
 import secrets
 
-PBKDF2_ITERATIONS = 310_000        # OWASP's 2023 floor for PBKDF2-HMAC-SHA256
-ENV_VAR = "BRICKONOMY_PORTFOLIO_PASSWORD"
+PBKDF2_ITERATIONS = 600_000        # OWASP's floor for PBKDF2-HMAC-SHA256
+PAD_TO = 16 * 1024                 # the length would hint at how much is owned
 PUBLIC_ENV_VAR = "BRICKONOMY_PORTFOLIO_PUBLIC"
-
-
-def get_password():
-    """The configured password, or None when protection is not enabled."""
-    return os.environ.get(ENV_VAR) or None
 
 
 def publish_in_the_clear():
@@ -51,37 +43,29 @@ def publish_in_the_clear():
     return bool(get_config().portfolio_public)
 
 
-def encrypt(payload: dict, password: str) -> dict:
-    """Encrypt a JSON-serialisable payload. Returns the fields the page needs.
+def b64(raw: bytes) -> str:
+    return base64.b64encode(raw).decode("ascii")
 
-    Salt and nonce are fresh per export, so re-exporting the same portfolio
-    does not produce the same ciphertext.
-    """
-    from cryptography.hazmat.primitives import hashes
+
+def derive(password: str, salt: bytes, iterations: int) -> bytes:
+    return hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, iterations)
+
+
+def seal(payload: dict, key: bytes) -> dict:
+    """Encrypt a JSON-serialisable payload. The nonce is fresh each time, so
+    the same portfolio never produces the same file twice."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-    salt = secrets.token_bytes(16)
     nonce = secrets.token_bytes(12)
-    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=salt,
-                     iterations=PBKDF2_ITERATIONS).derive(password.encode("utf-8"))
-    plaintext = json.dumps(payload, separators=(",", ":")).encode("utf-8")
-    ciphertext = AESGCM(key).encrypt(nonce, plaintext, None)
-
-    b64 = lambda raw: base64.b64encode(raw).decode("ascii")
-    return {"salt": b64(salt), "nonce": b64(nonce), "ciphertext": b64(ciphertext),
-            "iterations": PBKDF2_ITERATIONS}
+    plain = json.dumps(payload, separators=(",", ":")).encode("utf-8")
+    plain += b" " * (-len(plain) % PAD_TO)      # JSON ignores trailing spaces
+    return {"nonce": b64(nonce), "ciphertext": b64(AESGCM(key).encrypt(nonce, plain, None))}
 
 
-def decrypt(blob: dict, password: str) -> dict:
-    """Inverse of `encrypt`, so a test can prove the two agree. Raises on a
-    wrong password (AES-GCM authenticates, it does not return garbage)."""
-    from cryptography.hazmat.primitives import hashes
+def unseal(blob: dict, key: bytes) -> dict:
+    """Inverse of `seal`. Raises on a wrong key (AES-GCM authenticates, it does
+    not return garbage)."""
     from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-    from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-    raw = lambda s: base64.b64decode(s)
-    key = PBKDF2HMAC(algorithm=hashes.SHA256(), length=32, salt=raw(blob["salt"]),
-                     iterations=blob["iterations"]).derive(password.encode("utf-8"))
-    plaintext = AESGCM(key).decrypt(raw(blob["nonce"]), raw(blob["ciphertext"]), None)
-    return json.loads(plaintext)
+    return json.loads(AESGCM(key).decrypt(
+        base64.b64decode(blob["nonce"]), base64.b64decode(blob["ciphertext"]), None))

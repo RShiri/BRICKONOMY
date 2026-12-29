@@ -1,23 +1,23 @@
 {% extends "base.html" %}
 {% block title %}Portfolio · BRICKO{% endblock %}
 {% block content %}
-{# No holdings are in this file. online.js reads them from private storage once
-   someone signs in, or shows the guest version for the token in the link. #}
+{# No holdings are in this file. online.js opens the locked file with the
+   password, or with the key inside a guest link. #}
 <link rel="stylesheet" href="{{ u('/static/collection.css') }}?v={{ asset_v }}">
 <div class="hero">
   <h1 id="onTitle">My collection</h1>
-  <p class="sub" id="onSub">Private. Sign in to see it.</p>
+  <p class="sub" id="onSub">Locked. Enter the password to see it.</p>
 </div>
-<div id="onApp" data-url="{{ sb_url }}" data-key="{{ sb_key }}">
+<div id="onApp" data-src="{{ data_url }}">
   <noscript><div class="card">This page needs JavaScript.</div></noscript>
   <div class="notice" id="onMsg" role="status" hidden></div>
   <div class="card onlogin" id="onLogin" hidden>
-    <h3>Sign in</h3>
+    <h3>Open the portfolio</h3>
     <form id="onForm">
-      <label>Email <input class="inp" type="email" name="email" required autocomplete="username"></label>
+      {# A name for password managers to file the password under. #}
+      <input type="text" name="username" value="portfolio" autocomplete="username" hidden>
       <label>Password <input class="inp" type="password" name="password" required autocomplete="current-password"></label>
-      <label class="oncheck"><input type="checkbox" name="stay"> Stay signed in on this device</label>
-      <button class="btn-primary" type="submit">Sign in</button>
+      <button class="btn-primary" type="submit">Open</button>
     </form>
   </div>
   <div id="onView" hidden>
@@ -42,6 +42,7 @@
           <button type="button" class="chip" data-kind="S" aria-pressed="false">Sets</button>
           <button type="button" class="chip" data-kind="M" aria-pressed="false">Minifigures</button>
         </div>
+        <button class="btn-ghost" type="button" id="onLock" hidden>Lock</button>
       </div>
       <div class="figgrid ongrid" id="onGrid"></div>
       <p class="soft" id="onNone" hidden>Nothing matches that filter.</p>

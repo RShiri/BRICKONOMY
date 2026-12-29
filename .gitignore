@@ -43,6 +43,6 @@ BrickEconomy-Sets*.csv
 portfolio.csv
 *.db.tmp
 
-# Sign-in of this computer to the online portfolio.
-cloud_session.json
-cloud_session.tmp
+# Keys of the locked online portfolio.
+portfolio_share.json
+portfolio_share.tmp

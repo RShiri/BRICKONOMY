@@ -119,10 +119,7 @@ class TestExport:
         assert 'href="../static/style.css?v=' in sub
         assert 'data-base="../"' in sub
 
-    def test_server_only_ui_hidden(self, seeded_db, tmp_path, monkeypatch):
-        from brickonomy import lockbox
-        # With a password the portfolio ships too, so it is covered here.
-        monkeypatch.setenv(lockbox.ENV_VAR, "pw")
+    def test_server_only_ui_hidden(self, seeded_db, tmp_path):
         out = tmp_path / "site"
         export(str(out), "ILS", quiet=True)
         for page in ("index.html", "portfolio.html", "sets/index.html"):

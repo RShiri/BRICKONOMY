@@ -303,25 +303,51 @@
   {% endif %}
 </div>
 
-{% if cloud_on %}
+{% if not static_mode %}
 <div class="card" id="online">
   <h3>Online portfolio</h3>
   {% if online %}<div class="notice" role="status">{{ online }}</div>{% endif %}
-  {% if cloud_session %}
-  <p style="margin-top:0">Signed in as {{ cloud_session.email }}. {% if cloud_session.synced_at %}Last updated {{ cloud_session.synced_at|replace('T', ' ') }}.{% endif %}
-    It also updates after each nightly scan. Sharing is turned on and off on the online page.</p>
+  {% if share_state.pending %}
+  <p style="margin-top:0"><b>The last change is not online yet.</b> Press Update online page.
+    {% if share.upload_url() %}If that keeps failing, <a href="/portfolio/online/file">download the locked file</a>,
+    <a href="{{ share.upload_url() }}" target="_blank" rel="noopener">upload it on GitHub</a> and press Uploaded.{% endif %}</p>
+  {% endif %}
+  {% if share_state.key %}
+  <p style="margin-top:0"><a href="{{ share.online_url() }}" target="_blank" rel="noopener">Your online page</a> opens with your password.
+    {% if share_state.published_at %}Last updated {{ share_state.published_at|replace('T', ' ') }}.{% endif %}
+    It changes only when you update it here.</p>
+  {% endif %}
+  {% if share_state.key or share_state.pending %}
   <form method="post" class="searchrow">
-    <button class="btn-primary" formaction="/portfolio/online/update">Update now</button>
-    <button class="btn-ghost" formaction="/portfolio/online/disconnect">Disconnect this computer</button>
-  </form>
-  {% else %}
-  <p style="margin-top:0">Sign in to keep a private copy you can open from any device. The password is not saved here.</p>
-  <form method="post" action="/portfolio/online/connect" class="searchrow">
-    <input class="inp" type="email" name="email" required placeholder="Email" aria-label="Email" autocomplete="username">
-    <input class="inp" type="password" name="password" required placeholder="Password" aria-label="Password" autocomplete="current-password">
-    <button class="btn-primary" type="submit">Sign in and upload</button>
+    <button class="btn-primary" formaction="/portfolio/online/update">Update online page</button>
+    {% if share_state.pending %}<button class="btn-ghost" formaction="/portfolio/online/uploaded">Uploaded</button>{% endif %}
+    {% if share_state.key %}<button class="btn-ghost btn-danger" formaction="/portfolio/online/remove">Take it offline</button>{% endif %}
   </form>
   {% endif %}
+  {% if share_state.key %}
+  <h4>Show to others</h4>
+  {% if share.guest_link() %}
+  <p>Anyone with this link sees the items and their value. They do not see what you paid, dates, notes or your wishlist.</p>
+  <form method="post" action="/portfolio/online/hide" class="searchrow">
+    <input class="inp" id="onLink" readonly value="{{ share.guest_link() }}" aria-label="Link to share" onfocus="this.select()">
+    <button class="btn-ghost btn-danger" type="submit">Stop showing</button>
+  </form>
+  <p class="soft">Stopping closes the link on the site. Someone who kept the link could still open an older version from the site's public history.</p>
+  {% else %}
+  <p>Off. Only your password opens the page. A link would show the items and their value, without what you paid, dates, notes or your wishlist.</p>
+  <form method="post" action="/portfolio/online/show"><button class="btn-ghost" type="submit">Create a link</button></form>
+  {% endif %}
+  {% endif %}
+  <details {{ 'open' if not share_state.key }}>
+    <summary>{{ 'Change the password' if share_state.key else 'Put it online behind a password' }}</summary>
+    <p>The page is encrypted, and this password is the only way in. Save it before you continue: it is not kept here.
+      {% if share_state.key %}Older versions in the site's history still open with the old one.{% endif %}</p>
+    <form method="post" action="/portfolio/online/password" class="searchrow">
+      <input class="inp" name="password" required minlength="{{ share.MIN_PASSWORD }}" value="{{ share.suggest_password() }}"
+             aria-label="Password" autocomplete="off" spellcheck="false" onfocus="this.select()">
+      <button class="{{ 'btn-ghost' if share_state.key else 'btn-primary' }}" type="submit">Save and publish</button>
+    </form>
+  </details>
 </div>
 {% endif %}
 {% if not static_mode %}

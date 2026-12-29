@@ -1,4 +1,5 @@
-/* The online portfolio: sign in to see your own, or open a shared link.
+/* The online portfolio: a password opens your own view, a link opens the
+   guest view. Both are decrypted here, in the browser (see lockbox.py).
    Every value is written as text, never as HTML. */
 (() => {
   "use strict";
@@ -6,51 +7,27 @@
   const app = $("onApp");
   if (!app) return;
   if (window.top !== window.self) return;      // never inside another site's frame
-  const { url, key } = app.dataset;
-  const STORE = "bricko-portfolio";
-  const store = {
-    get() {
-      try {
-        return JSON.parse(sessionStorage.getItem(STORE) || localStorage.getItem(STORE));
-      } catch { return null; }
-    },
-    set(s, stay) {
-      this.clear();
-      (stay ? localStorage : sessionStorage).setItem(STORE, JSON.stringify({ ...s, stay }));
-    },
-    clear() { sessionStorage.removeItem(STORE); localStorage.removeItem(STORE); },
-  };
-
   const say = (text) => { $("onMsg").textContent = text; $("onMsg").hidden = !text; };
-  const UNREACHABLE = "The portfolio storage did not answer. Try again in a moment.";
 
-  const auth = async (grant, body) => {
-    const r = await fetch(`${url}/auth/v1/token?grant_type=${grant}`, {
-      method: "POST", headers: { apikey: key, "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-    });
-    if (r.status >= 500 || r.status === 429) throw new Error(UNREACHABLE);
-    if (!r.ok) return null;
-    const d = await r.json();
-    return { access: d.access_token, refresh: d.refresh_token };
+  // ── unlocking ──────────────────────────────────────────────────────────
+  const bytes = (b64) => Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+  const load = async () => {
+    const r = await fetch(app.dataset.src, { cache: "no-store" });
+    if (r.status === 404) return {};
+    if (!r.ok) throw new Error("load");
+    return r.json();
   };
-  const rest = async (path, opts = {}, retried = false) => {
-    const s = store.get();
-    const headers = { apikey: key, "Content-Type": "application/json", ...opts.headers };
-    if (s) headers.Authorization = `Bearer ${s.access}`;
-    const r = await fetch(`${url}/rest/v1/${path}`, { ...opts, headers, cache: "no-store" });
-    if (r.status === 401 && s && !retried) {
-      const fresh = await auth("refresh_token", { refresh_token: s.refresh });
-      if (fresh) { store.set(fresh, s.stay); return rest(path, opts, true); }
-      store.clear();
-      const e = new Error("Your sign-in expired. Sign in again.");
-      e.signedOut = true;
-      throw e;
-    }
-    if (!r.ok) throw new Error(UNREACHABLE);
-    const text = await r.text();
-    return text ? JSON.parse(text) : null;
+  const unseal = async (blob, key) => {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: bytes(blob.nonce) }, key, bytes(blob.ciphertext));
+    return JSON.parse(new TextDecoder().decode(plain));
   };
+  const ownerKey = async (password, blob) => crypto.subtle.deriveKey(
+    { name: "PBKDF2", hash: "SHA-256", salt: bytes(blob.salt), iterations: blob.iterations },
+    await crypto.subtle.importKey("raw", new TextEncoder().encode(password), "PBKDF2", false, ["deriveKey"]),
+    { name: "AES-GCM", length: 256 }, false, ["decrypt"]);
+  const guestKey = (text) => crypto.subtle.importKey("raw",
+    bytes(text.replace(/-/g, "+").replace(/_/g, "/")), "AES-GCM", false, ["decrypt"]);
 
   // ── drawing ────────────────────────────────────────────────────────────
   const el = (tag, cls, text) => {
@@ -131,109 +108,52 @@
     grid();
   });
 
-  // ── sharing ────────────────────────────────────────────────────────────
-  const drawShare = (token) => {
-    const on = Boolean(token);
-    $("onShareText").textContent = on
-      ? "On. Anyone with this link sees the items and their value. They do not see what you paid, dates, notes or your wishlist."
-      : "Off. Only you can see this page. A link would show the items and their value, without what you paid, dates, notes or your wishlist.";
-    $("onLink").value = on ? `${location.href.split("#")[0]}#share=${token}` : "";
-    $("onLink").hidden = $("onCopy").hidden = $("onStop").hidden = !on;
-    $("onStart").hidden = on;
-    $("onShare").hidden = false;
-  };
-  const guarded = (button, work) => $(button).addEventListener("click", async () => {
-    $(button).disabled = true;
-    say("");
-    try { await work(); } catch (e) { fail(e); }
-    $(button).disabled = false;
-  });
-  guarded("onStart", async () => {
-    const bytes = crypto.getRandomValues(new Uint8Array(32));
-    const token = btoa(String.fromCharCode(...bytes))
-      .replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
-    await rest("portfolio_shares", { method: "POST", body: JSON.stringify({ token }),
-      headers: { Prefer: "return=minimal" } });
-    drawShare(token);
-  });
-  guarded("onStop", async () => {
-    // PostgREST refuses a delete with no filter; the row is the caller's own.
-    await rest("portfolio_shares?token=not.is.null", { method: "DELETE" });
-    drawShare("");
-    say("The link no longer works.");
-  });
-  guarded("onCopy", async () => {
-    $("onLink").select();
-    try { await navigator.clipboard.writeText($("onLink").value); say("Link copied."); }
-    catch { say("Press Ctrl+C to copy the selected link."); }
-  });
-  guarded("onOut", async () => {
-    const s = store.get();
-    store.clear();
-    signIn();
-    if (s) {
-      await fetch(`${url}/auth/v1/logout?scope=local`, { method: "POST",
-        headers: { apikey: key, Authorization: `Bearer ${s.access}` } }).catch(() => {});
-    }
-  });
-
   // ── who is looking ─────────────────────────────────────────────────────
-  const signIn = () => {
+  const UNREACHABLE = "The page could not load its data. Check the connection and try again.";
+  const lock = () => {
     data = null;
-    ["onView", "onShare"].forEach((id) => { $(id).hidden = true; });
+    ["onView", "onLock"].forEach((id) => { $(id).hidden = true; });
     ["onGrid", "onSums", "onWantedList"].forEach((id) => $(id).replaceChildren());
-    $("onLink").value = "";
-    $("onSub").textContent = "Private. Sign in to see it.";
+    $("onFilter").value = "";
+    $("onSub").textContent = "Locked. Enter the password to see it.";
     $("onLogin").hidden = false;
   };
-  function fail(e) {
-    if (e.signedOut) signIn();
-    say(e instanceof TypeError ? UNREACHABLE : e.message);
-  }
-  const mine = async () => {
-    const [rows, shares] = await Promise.all([
-      rest("portfolios?select=full_data"), rest("portfolio_shares?select=token")]);
-    $("onLogin").hidden = true;
-    if (!rows.length) {
-      $("onSub").textContent = "Signed in, but nothing has been uploaded yet. Open the portfolio page on your computer and sign in there.";
-      return;
-    }
-    show(rows[0].full_data, "Private, only you see this.");
-    drawShare(shares.length ? shares[0].token : "");
-  };
-  const guest = async (token) => {
-    $("onTitle").textContent = "A LEGO collection";
-    $("onSub").textContent = "Loading…";
-    // Without the sign-in, even if the visitor has one: this is the guest view.
-    const r = await fetch(`${url}/rest/v1/rpc/shared_portfolio`, { method: "POST",
-      cache: "no-store", headers: { apikey: key, "Content-Type": "application/json" },
-      body: JSON.stringify({ share_token: token }) });
-    if (!r.ok) throw new Error(UNREACHABLE);
-    const d = await r.json();
-    if (!d) { $("onSub").textContent = "This link is not active. Ask the owner for a new one."; return; }
-    show(d, "Shared by its owner.");
-  };
+  $("onLock").addEventListener("click", lock);
   $("onForm").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const f = e.target.elements, button = e.target.querySelector("button");
+    const field = e.target.elements.password, button = e.target.querySelector("button");
     button.disabled = true;
     say("");
     try {
-      const s = await auth("password", { email: f.email.value.trim(), password: f.password.value });
-      f.password.value = "";
-      if (s) { store.set(s, f.stay.checked); await mine(); }
-      else say("Wrong email or password.");
-    } catch (err) { fail(err); }
+      const { owner } = await load();
+      if (!owner) say("Nothing is online yet. Publish it from the portfolio page on your computer.");
+      else {
+        const key = await ownerKey(field.value, owner);
+        const opened = await unseal(owner, key).catch(() => null);
+        if (opened) {
+          field.value = "";
+          $("onLogin").hidden = true;
+          $("onLock").hidden = false;
+          show(opened, "Only someone with the password sees this.");
+        } else say("Wrong password.");
+      }
+    } catch { say(UNREACHABLE); }
     button.disabled = false;
   });
+  const guest = async (text) => {
+    $("onTitle").textContent = "A LEGO collection";
+    $("onSub").textContent = "Loading…";
+    try {
+      const blob = (await load()).guest;
+      const opened = blob && await unseal(blob, await guestKey(text)).catch(() => null);
+      if (opened) show(opened, "Shared by its owner.");
+      else $("onSub").textContent = "This link is not active. Ask the owner for a new one.";
+    } catch { $("onSub").textContent = UNREACHABLE; }
+  };
   window.addEventListener("hashchange", () => location.reload());
 
-  const token = (location.hash.match(/^#share=([A-Za-z0-9_-]{43})$/) || [])[1];
-  (async () => {
-    try {
-      if (token) await guest(token);
-      else if (store.get()) await mine();
-      else signIn();
-    } catch (e) { fail(e); if (!token && !data) $("onLogin").hidden = false; }
-  })();
+  const link = (location.hash.match(/^#k=([A-Za-z0-9_-]{43})$/) || [])[1];
+  if (!window.crypto || !crypto.subtle) say("This page has to be opened over https.");
+  else if (link) guest(link);
+  else lock();
 })();

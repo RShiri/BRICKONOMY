@@ -5,7 +5,6 @@ Values come from, in increasing priority:
   2. brickonomy/config.json (optional, see config.example.json)
   3. BRICKONOMY_* environment variables
 """
-import base64
 import json
 import os
 from dataclasses import dataclass, field, fields
@@ -47,11 +46,9 @@ class Config:
     # in the clear on the exported site. Off by default because that site is
     # usually public; see brickonomy/lockbox.py for the encrypted alternative.
     portfolio_public: bool = False
-    # Supabase project that holds the private online portfolio (cloud.py).
-    # Both values are public by design: use the publishable (anon) key here,
-    # never the secret or service_role one. Empty turns the feature off.
-    supabase_url: str = ""
-    supabase_key: str = ""
+    # Where the exported site is served from; links to the locked portfolio
+    # (share.py) start with it.
+    site_url: str = "https://rshiri.github.io/BRICKONOMY/"
     # Importing to Israel: VAT charged on arrival, plus a flat shipping
     # allowance. The shipping figure is a starting point the set page lets you
     # change per item — courier rates vary far more than the tax does.
@@ -77,22 +74,7 @@ class Config:
             raise ValueError(
                 f"display_currency must be one of {SUPPORTED_CURRENCIES}, got {self.display_currency!r}"
             )
-        if self.supabase_key.startswith("sb_secret_") or _is_service_key(self.supabase_key):
-            raise ValueError("supabase_key is a secret key. It would be published "
-                             "with the site; use the publishable (anon) key.")
-        if self.supabase_url and not self.supabase_url.startswith("https://"):
-            raise ValueError("supabase_url must start with https://")
         return self
-
-
-def _is_service_key(key: str) -> bool:
-    """A legacy key is a JWT that names its own role."""
-    try:
-        body = key.split(".")[1]
-        role = json.loads(base64.urlsafe_b64decode(body + "=" * (-len(body) % 4)))["role"]
-        return role != "anon"
-    except (IndexError, KeyError, TypeError, ValueError):
-        return False
 
 
 def _coerce(value: str, target_type):

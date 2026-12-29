@@ -18,9 +18,9 @@ from fastapi.responses import JSONResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from .. import cloud
 from .. import db as dbq
 from .. import lockbox
+from .. import share
 from ..analytics import forecast as forecast_mod
 from ..analytics import growth as growth_mod
 from ..analytics import lifecycle
@@ -1436,8 +1436,8 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
             figs_sum=_holdings_sum(figs),
             added=dbq.get_item(conn, added) if added else None,
             unknown=unknown, mixed=mixed,
-            online=online, cloud_on=cloud.configured() and not STATIC_MODE,
-            cloud_session=None if STATIC_MODE else cloud.session(),
+            online=online, share_state=None if STATIC_MODE else share.state(),
+            share=share,
             imported=imported, skipped=skipped, removed=removed,
             wishlist=wishlist, wish_total=wish_total,
         ))
@@ -1447,46 +1447,58 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
 
 @app.get("/portfolio/online")
 def portfolio_online(request: Request):
-    """The published portfolio page: a sign-in, or a guest's view of a shared
-    link. Holds no collection data itself."""
+    """The published portfolio page. It holds no collection data itself: it
+    opens the locked file in the browser."""
     conn = get_conn()
     try:
-        cfg = get_config()
         return templates.TemplateResponse(request, "portfolio_online.html", ctx(
-            request, conn, sb_url=cfg.supabase_url.rstrip("/"),
-            sb_key=cfg.supabase_key))
+            request, conn, data_url="portfolio-data.json" if STATIC_MODE
+            else "/portfolio/online/file"))
+    finally:
+        conn.close()
+
+
+@app.get("/portfolio/online/file")
+def portfolio_online_file():
+    """The locked file, to upload by hand where git is not set up."""
+    conn = get_conn()
+    try:
+        return Response(share.build(conn), media_type="application/json", headers={
+            "Content-Disposition": 'attachment; filename="portfolio-data.json"',
+            "Cache-Control": "no-store"})
     finally:
         conn.close()
 
 
 def _same_site(request: Request) -> bool:
     """Whether a form was sent from this app. Any site open in the browser can
-    post to localhost, and these forms send the collection somewhere."""
+    post to localhost, and these forms publish the collection."""
     origin = request.headers.get("origin") or ""
     return origin.split("://")[-1] == request.headers.get("host")
 
 
 @app.post("/portfolio/online/{action}")
-def portfolio_online_action(request: Request, action: str,
-                            email: str = Form(""), password: str = Form("")):
+def portfolio_online_action(request: Request, action: str, password: str = Form("")):
     if not _same_site(request):
         return Response("Refused: this form was not sent from this app.", 403)
+    steps = {"password": lambda: share.set_password(password), "update": lambda: None,
+             "show": share.start_guest, "hide": share.stop_guest,
+             "remove": share.remove, "uploaded": share.mark_uploaded}
+    if action not in steps:
+        return Response("Not found", 404)
     conn = get_conn()
     try:
-        done = ""
-        if action == "connect":
-            cloud.sign_in(email.strip(), password)
-        if action in ("connect", "update"):
-            done = f"Online portfolio updated, {cloud.push(conn)} items."
-        elif action == "disconnect":
-            cloud.sign_out()
-            done = "This computer no longer updates the online portfolio."
-        return RedirectResponse(f"/portfolio?online={quote(done)}#online", status_code=303)
-    except cloud.CloudError as exc:
-        return RedirectResponse(f"/portfolio?online={quote(str(exc))}#online",
-                                status_code=303)
+        steps[action]()
+        if action == "uploaded":
+            said = "Marked as uploaded."
+        else:
+            share.publish(conn)
+            said = "Sent to the site. It shows there within a few minutes."
+    except share.ShareError as exc:
+        said = str(exc)
     finally:
         conn.close()
+    return RedirectResponse(f"/portfolio?online={quote(said)}#online", status_code=303)
 
 
 @app.get("/api/portfolio/history")
