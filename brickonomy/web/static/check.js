@@ -209,7 +209,7 @@
     const cheap = ["new", "used"].some((k) => data.conditions[k].offers.some((o) => o.orderable));
     html += `<p class="chk-foot">One brick is ${key}. “From abroad” is ${cheap ? "the cheapest offer on record, delivered" : "the average price, delivered"}:
       white bricks are VAT and red ones shipping. The value in Israel is an estimate, not recorded local sales, so its uncertain part is see-through. It runs from
-      the average sale price abroad to the cost of importing one at that price. Israeli shops often ask more for sets they still stock.${data.retail_native
+      the BrickLink average abroad to the cost of importing one at that price. Israeli shops often ask more for sets they still stock.${data.retail_native
         ? ` LEGO's launch price was ${money(data.retail_native, data.retail_ccy)}.` : ""}${backing ? ` What stands behind it: ${esc(backing)}.` : ""}</p>`;
 
     html += data.item_type === "M" ? setsCard(state.cond, c.value) : figsCard(state.cond, c.value);
