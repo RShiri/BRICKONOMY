@@ -8,7 +8,7 @@
   <h1 id="onTitle">My collection</h1>
   <p class="sub" id="onSub">Locked. Enter the password to see it.</p>
 </div>
-<div id="onApp" data-src="{{ data_url }}">
+<div id="onApp" data-src="{{ data_url }}" data-index="{{ index_url }}">
   <noscript><div class="card">This page needs JavaScript.</div></noscript>
   <div class="notice" id="onMsg" role="status" hidden></div>
   <div class="card onlogin" id="onLogin" hidden>
@@ -17,6 +17,7 @@
       {# A name for password managers to file the password under. #}
       <input type="text" name="username" value="portfolio" autocomplete="username" hidden>
       <label>Password <input class="inp" type="password" name="password" required autocomplete="current-password"></label>
+      <label class="onstay"><input type="checkbox" name="stay"> Stay signed in on this device</label>
       <button class="btn-primary" type="submit">Open</button>
     </form>
   </div>
@@ -32,6 +33,12 @@
         <button class="btn-ghost" type="button" id="onOut">Sign out</button>
       </div>
     </div>
+    <div class="toggle onviews" id="onViews" role="group" aria-label="Show" hidden>
+      <button type="button" class="chip on" data-view="own" aria-pressed="true">My collection</button>
+      <button type="button" class="chip" data-view="want" aria-pressed="false">Sets I want <span id="onWantCount"></span></button>
+      <button class="btn-ghost" type="button" id="onLock" hidden>Lock</button>
+    </div>
+    <div id="onOwn">
     <div class="tiles" id="onSums"></div>
     <div class="card">
       <h3>Items</h3>
@@ -42,7 +49,6 @@
           <button type="button" class="chip" data-kind="S" aria-pressed="false">Sets</button>
           <button type="button" class="chip" data-kind="M" aria-pressed="false">Minifigures</button>
         </div>
-        <button class="btn-ghost" type="button" id="onLock" hidden>Lock</button>
       </div>
       <div class="figgrid ongrid" id="onGrid"></div>
       <div class="insets" id="onInSets" hidden>
@@ -51,7 +57,18 @@
       </div>
       <p class="soft" id="onNone" hidden>Nothing matches that filter.</p>
     </div>
-    <div class="card" id="onWanted" hidden><h3>Wishlist</h3><ul id="onWantedList"></ul></div>
+    </div>
+    <div class="card" id="onWanted" hidden>
+      <h3>Sets I want</h3>
+      <div class="addsearch" id="onAdd" hidden>
+        <input class="inp" type="search" id="onFind" placeholder="Add a set: name or number" aria-label="Add a set"
+               autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+        <div class="addresults" id="onFound" hidden></div>
+      </div>
+      <p class="soft" id="onSaid" role="status"></p>
+      <ul class="wants" id="onWantedList"></ul>
+      <p class="soft" id="onWantNone" hidden>Nothing here yet.</p>
+    </div>
   </div>
 </div>
 {% endblock %}

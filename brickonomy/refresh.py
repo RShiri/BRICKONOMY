@@ -614,6 +614,13 @@ def _run_refresh_locked(scope, item_id, force, theme, limit, progress, log,
         with_figs = scope == "priority" and not inventory_only
     conn = dbq.connect()
     try:
+        if scope == "priority":
+            # Sets added on the phone since yesterday get a price tonight.
+            from . import wishlist
+            try:
+                wishlist.sync(conn)
+            except wishlist.ShareError as exc:
+                log(f"  wishlist not synced: {exc}")
         targets = select_targets(conn, scope, item_id, theme)
 
         if limit:

@@ -21,7 +21,7 @@ from fastapi.templating import Jinja2Templates
 from .. import db as dbq
 from .. import bricklink_api
 from .. import lockbox
-from .. import share
+from .. import share, wishlist
 from ..analytics import forecast as forecast_mod
 from ..analytics import growth as growth_mod
 from ..analytics import lifecycle
@@ -1454,18 +1454,20 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
         in_sets.sort(key=lambda f: f["value"] or 0, reverse=True)
 
         # Wishlist: items marked "wanted" (the BrickEconomy CSV carries these).
-        wishlist, wish_total = [], 0.0
+        wishes, wish_total = [], 0.0
         for row in conn.execute(
                 """SELECT p.item_id, p.wanted, i.name, i.theme, i.year, i.item_type,
-                          i.retail_price, i.retail_currency
+                          i.retail_price, i.retail_currency, w.note
                    FROM portfolio p JOIN items i ON i.item_id = p.item_id
+                   LEFT JOIN wish_sync w ON w.item_id = p.item_id
                    WHERE p.wanted > 0 ORDER BY i.item_id"""):
             value, _, _ = current_value(conn, row["item_id"], "new")
             v = disp(conn, value, "ILS", ccy)
             deal = deal_for(conn, row["item_id"], ccy)
-            wishlist.append({
+            wishes.append({
                 "item_id": row["item_id"], "name": row["name"], "theme": row["theme"],
                 "item_type": row["item_type"], "wanted": row["wanted"], "value": v,
+                "note": row["note"],
                 "retail": disp(conn, row["retail_price"],
                                row["retail_currency"] or "USD", ccy) if row["retail_price"] else None,
                 "retail_native": row["retail_price"],
@@ -1486,7 +1488,7 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
             online=online, share_state=None if STATIC_MODE else share.state(),
             share=share,
             imported=imported, skipped=skipped, removed=removed,
-            wishlist=wishlist, wish_total=wish_total,
+            wishlist=wishes, wishlist_mod=wishlist, wish_total=wish_total,
         ))
     finally:
         conn.close()
@@ -1500,7 +1502,8 @@ def portfolio_online(request: Request):
     try:
         return templates.TemplateResponse(request, "portfolio_online.html", ctx(
             request, conn, data_url="portfolio-data.json" if STATIC_MODE
-            else "/portfolio/online/file"))
+            else "/portfolio/online/file",
+            index_url="api/index.json" if STATIC_MODE else "/api/index"))
     finally:
         conn.close()
 
@@ -1525,12 +1528,14 @@ def _same_site(request: Request) -> bool:
 
 
 @app.post("/portfolio/online/{action}")
-def portfolio_online_action(request: Request, action: str, password: str = Form("")):
+def portfolio_online_action(request: Request, action: str, password: str = Form(""),
+                            token: str = Form("")):
     if not _same_site(request):
         return Response("Refused: this form was not sent from this app.", 403)
     steps = {"password": lambda: share.set_password(password), "update": lambda: None,
              "show": share.start_guest, "hide": share.stop_guest,
-             "remove": share.remove, "uploaded": share.mark_uploaded}
+             "remove": share.remove, "uploaded": share.mark_uploaded,
+             "list": lambda: wishlist.connect(token), "unlist": wishlist.disconnect}
     if action not in steps:
         return Response("Not found", 404)
     conn = get_conn()
@@ -1539,6 +1544,10 @@ def portfolio_online_action(request: Request, action: str, password: str = Form(
         if action == "uploaded":
             said = "Marked as uploaded."
         else:
+            try:
+                wishlist.sync(conn)
+            except share.ShareError:
+                pass                  # the page itself can still be updated
             share.publish(conn)
             said = "Sent to the site. It shows there within a few minutes."
     except share.ShareError as exc:
@@ -1546,6 +1555,21 @@ def portfolio_online_action(request: Request, action: str, password: str = Form(
     finally:
         conn.close()
     return RedirectResponse(f"/portfolio?online={quote(said)}#online", status_code=303)
+
+
+@app.post("/api/portfolio/wishlist/sync")
+def portfolio_wishlist_sync(request: Request):
+    """Bring in what was changed on the phone. Asked by the portfolio page
+    once it is open, so a slow answer from GitHub does not hold it up."""
+    if not _same_site(request):
+        return Response("Refused: this was not sent from this app.", 403)
+    conn = get_conn()
+    try:
+        return {"changed": wishlist.sync(conn)}
+    except share.ShareError as exc:
+        return {"changed": False, "error": str(exc)}
+    finally:
+        conn.close()
 
 
 @app.get("/api/portfolio/history")

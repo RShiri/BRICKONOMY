@@ -156,4 +156,19 @@
       none.hidden = shown > 0;
     });
   }
+
+  // What was changed on the phone. Asked after the page is up, and offered
+  // rather than reloaded: something may be half typed here.
+  const synced = document.getElementById("wishSync");
+  if (synced) {
+    fetch("/api/portfolio/wishlist/sync", { method: "POST" }).then((r) => r.json()).then((d) => {
+      if (d.changed) {
+        const again = document.createElement("a");
+        again.href = location.pathname;
+        again.textContent = "Show it";
+        synced.append("The wishlist was changed on your phone. ", again);
+      } else if (d.error) synced.textContent = `The phone's wishlist is not up to date here. ${d.error}`;
+      synced.hidden = !synced.textContent;
+    }).catch(() => {});
+  }
 })();

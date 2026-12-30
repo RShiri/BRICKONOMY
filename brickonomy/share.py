@@ -128,8 +128,10 @@ def payloads(conn, ccy=None):
             "date": r["purchase_date"], "notes": r["notes"]})
     items.sort(key=lambda i: (i["value"] or 0) * i["qty"], reverse=True)
     wanted = [{"id": r["item_id"], "type": r["item_type"], "name": r["name"],
-               "qty": r["wanted"]} for r in conn.execute(
-        """SELECT p.item_id, p.wanted, i.name, i.item_type FROM portfolio p
+               "theme": r["theme"], "year": r["year"], "qty": r["wanted"],
+               "value": round(disp(conn, current_value(conn, r["item_id"], "new")[0], "ILS", ccy) or 0, 2)
+               or None} for r in conn.execute(
+        """SELECT p.item_id, p.wanted, i.name, i.theme, i.year, i.item_type FROM portfolio p
            JOIN items i ON i.item_id = p.item_id WHERE p.wanted > 0
            ORDER BY p.item_id""")]
     # Already part of what the sets are worth, so kept apart from the items.
@@ -151,7 +153,10 @@ def build(conn) -> bytes:
     s = state()
     if not s.get("key"):
         return b'{"owner": null, "guest": null}'      # taken off the site
+    from . import wishlist
+
     full, shared = payloads(conn)
+    full["list"] = wishlist.access()              # so the phone can change the list
     guest = s.get("guest")
     return json.dumps({
         "owner": {"salt": s["salt"], "iterations": s["iterations"],

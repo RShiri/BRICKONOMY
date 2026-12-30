@@ -92,6 +92,13 @@ CREATE TABLE IF NOT EXISTS set_minifigs (    -- which figs are in which set
     PRIMARY KEY (set_id, fig_id),
     FOREIGN KEY(set_id) REFERENCES items(item_id)
 );
+
+CREATE TABLE IF NOT EXISTS wish_sync (       -- the wishlist as of the last sync
+    item_id TEXT PRIMARY KEY,
+    qty INTEGER NOT NULL,
+    note TEXT,
+    custom INTEGER NOT NULL DEFAULT 0        -- added by hand, not in the catalog
+);
 """
 
 MIGRATIONS = [
