@@ -15,13 +15,26 @@
   document.documentElement.dataset.theme = t;
 })();
 </script>
+<script>
+/* BrickLink has no photo of a set until it is out for a while; Rebrickable,
+   where the catalog comes from, does. Listening on the way down lets this run
+   before an image's own onerror, which then only sees the second failure. */
+addEventListener("error", (e) => {
+  const set = e.target.tagName === "IMG" &&
+    /img\.bricklink\.com\/ItemImage\/SN\/0\/([\w-]+)\.png/.exec(e.target.src);
+  if (!set) return;
+  e.stopImmediatePropagation();
+  const size = e.target.classList.contains("thumb") ? "250x250p" : "1000x800p";
+  e.target.src = `https://cdn.rebrickable.com/media/thumbs/sets/${set[1]}.jpg/${size}.jpg`;
+}, true);
+</script>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1798510246">
+<link rel="stylesheet" href="../static/style.css?v=1798575196">
 <link rel="manifest" href="../static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -97,7 +110,7 @@
     <div class="hero-text">
       <h1>Trike Buggy</h1>
       <p class="sub">Set 3000, Technic, 1999.
-        760 pieces.
+        30 pieces.
         </p>
     </div>
     <figure class="setimg">
@@ -144,7 +157,7 @@
       
       <span class="chip" title="From the catalog; this set's inventory has not been fetched from BrickLink yet.">6 minifigures</span>
       
-      <span class="chip">₪0.40 a piece</span>
+      <span class="chip">₪10.20 a piece</span>
       
       <span class="chip"><span class="dot" style="background:var(--muted)"></span>Retired</span>
     </div>
@@ -256,15 +269,15 @@
     <div class="tiles" style="grid-template-columns:1fr 1fr">
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">This set</div>
-        <div class="value" style="font-size:22px">₪0.40</div>
-        <div class="delta">760 parts</div>
+        <div class="value" style="font-size:22px">₪10.20</div>
+        <div class="delta">30 parts</div>
       </div>
       
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">Technic average</div>
-        <div class="value" style="font-size:22px">₪3.34</div>
-        <div class="delta up">
-          −88% vs theme
+        <div class="value" style="font-size:22px">₪4.09</div>
+        <div class="delta down">
+          150% vs theme
         </div>
       </div>
       
@@ -600,6 +613,13 @@
   <h3>More from Technic <span class="soft">— closest by release year</span></h3>
   <div class="relgrid">
     
+    <a class="relcard" href="../sets/1061.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/1061-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>1061</b> Single Disk Pack</div>
+      <div class="relmeta">1999 · ₪58.59
+        </div>
+    </a>
+    
     <a class="relcard" href="../sets/1290.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/1290-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>1290</b> Red RoboRider (Volcano Climber) (K</div>
@@ -618,13 +638,6 @@
       <img src="https://img.bricklink.com/ItemImage/SN/0/1293-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>1293</b> Yellow and Green RoboRider (Swamp </div>
       <div class="relmeta">2000 · ₪211
-        </div>
-    </a>
-    
-    <a class="relcard" href="../sets/1061.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/1061-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>1061</b> Single Disk Pack</div>
-      <div class="relmeta">2000 · ₪58.59
         </div>
     </a>
     
@@ -679,8 +692,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
-<script src="../static/towers.js?v=1798510246"></script>
-<script src="../static/shop.js?v=1798510246" defer></script>
-<script src="../static/app.js?v=1798510246"></script>
+<script src="../static/towers.js?v=1798575196"></script>
+<script src="../static/shop.js?v=1798575196" defer></script>
+<script src="../static/app.js?v=1798575196"></script>
 </body>
 </html>

@@ -52,6 +52,18 @@ class TestImportCatalog:
         assert dbq.get_item(conn, "5006061") is None   # Books theme
         assert dbq.get_item(conn, "KEYCH01") is None   # non-numeric id
 
+    def test_the_lowest_variant_names_the_set(self, conn, tmp_path):
+        """A series' figures share its number; the last one must not name it."""
+        (tmp_path / "themes.csv").write_text("id,name,parent_id\n1,Icons,\n")
+        (tmp_path / "sets.csv").write_text(
+            "set_num,name,year,theme_id,num_parts\n"
+            "71054-1,Baker,2027,1,8\n"
+            "71054-0,Series 30 - Random Box,2027,1,0\n"
+            "71054-10,Diver,2027,1,7\n")
+        counts = import_catalog(conn, from_dir=tmp_path, log=lambda *a: None)
+        assert counts["sets"] == 1
+        assert dbq.get_item(conn, "71054")["name"] == "Series 30 - Random Box"
+
     def test_minifigs_optional(self, conn):
         counts = import_catalog(conn, from_dir=FIXTURES, log=lambda *a: None)
         assert counts["minifigs"] == 0

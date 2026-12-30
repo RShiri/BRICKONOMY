@@ -15,13 +15,26 @@
   document.documentElement.dataset.theme = t;
 })();
 </script>
+<script>
+/* BrickLink has no photo of a set until it is out for a while; Rebrickable,
+   where the catalog comes from, does. Listening on the way down lets this run
+   before an image's own onerror, which then only sees the second failure. */
+addEventListener("error", (e) => {
+  const set = e.target.tagName === "IMG" &&
+    /img\.bricklink\.com\/ItemImage\/SN\/0\/([\w-]+)\.png/.exec(e.target.src);
+  if (!set) return;
+  e.stopImmediatePropagation();
+  const size = e.target.classList.contains("thumb") ? "250x250p" : "1000x800p";
+  e.target.src = `https://cdn.rebrickable.com/media/thumbs/sets/${set[1]}.jpg/${size}.jpg`;
+}, true);
+</script>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1798510246">
+<link rel="stylesheet" href="../static/style.css?v=1798575196">
 <link rel="manifest" href="../static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -96,7 +109,7 @@
   <div class="sethead">
     <div class="hero-text">
       <h1>Single Disk Pack</h1>
-      <p class="sub">Set 1061, Technic, 2000.
+      <p class="sub">Set 1061, Technic, 1999.
         
         </p>
     </div>
@@ -209,15 +222,15 @@
       <span class="cur">Steady growth</span>
     </div>
     <div class="phasebar" style="margin-top:16px">
-      <div class="phase " style="flex:4">Available 2000–2003</div>
+      <div class="phase " style="flex:4">Available 1999–2002</div>
       <div class="phase " style="flex:2">Retirement</div>
       <div class="phase " style="flex:2">Acceleration</div>
       <div class="phase current" style="flex:3">Steady growth</div>
     </div>
-    <div class="phaselbl"><span style="flex:4">2000</span><span style="flex:2">2003</span><span style="flex:2">2004</span><span style="flex:3">2005 →</span></div>
+    <div class="phaselbl"><span style="flex:4">1999</span><span style="flex:2">2002</span><span style="flex:2">2003</span><span style="flex:3">2004 →</span></div>
     
     <div style="color:var(--muted);font-size:11px;margin-top:4px">
-      Retirement 2003 is <b>estimated</b> — release year plus a flat
+      Retirement 2002 is <b>estimated</b> — release year plus a flat
       allowance, not a published date. Real runs vary from 18 months to eight years.
     </div>
     
@@ -242,10 +255,10 @@
     <span><span class="sw" style="background:var(--s1);opacity:.35"></span>Forecast ±20%</span>
   </div>
   <div class="chart-wrap"><canvas id="historyChart" data-item="1061"
-       data-retired="2003"></canvas></div>
+       data-retired="2002"></canvas></div>
   <div style="color:var(--muted);font-size:12px;margin-top:6px">
     Points before today are scraped snapshots; the dashed line is a trend estimate from observed growth and retirement phase.
-    The vertical marker is the estimated retirement (2003).
+    The vertical marker is the estimated retirement (2002).
   </div>
 </div>
 
@@ -435,6 +448,13 @@
   <h3>More from Technic <span class="soft">— closest by release year</span></h3>
   <div class="relgrid">
     
+    <a class="relcard" href="../sets/3000.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/3000-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>3000</b> Trike Buggy</div>
+      <div class="relmeta">1999 · ₪306
+        </div>
+    </a>
+    
     <a class="relcard" href="../sets/1290.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/1290-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>1290</b> Red RoboRider (Volcano Climber) (K</div>
@@ -456,10 +476,10 @@
         </div>
     </a>
     
-    <a class="relcard" href="../sets/3000.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/3000-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>3000</b> Trike Buggy</div>
-      <div class="relmeta">1999 · ₪306
+    <a class="relcard" href="../sets/2544.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/2544-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>2544</b> Motorcycle</div>
+      <div class="relmeta">1998 · ₪27.73
         </div>
     </a>
     
@@ -467,13 +487,6 @@
       <img src="https://img.bricklink.com/ItemImage/SN/0/1237-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>1237</b> Honda Promotional Set</div>
       <div class="relmeta">2001 · ₪126
-        </div>
-    </a>
-    
-    <a class="relcard" href="../sets/2544.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/2544-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>2544</b> Motorcycle</div>
-      <div class="relmeta">1998 · ₪27.73
         </div>
     </a>
     
@@ -514,8 +527,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
-<script src="../static/towers.js?v=1798510246"></script>
-<script src="../static/shop.js?v=1798510246" defer></script>
-<script src="../static/app.js?v=1798510246"></script>
+<script src="../static/towers.js?v=1798575196"></script>
+<script src="../static/shop.js?v=1798575196" defer></script>
+<script src="../static/app.js?v=1798575196"></script>
 </body>
 </html>

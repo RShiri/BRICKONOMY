@@ -15,13 +15,26 @@
   document.documentElement.dataset.theme = t;
 })();
 </script>
+<script>
+/* BrickLink has no photo of a set until it is out for a while; Rebrickable,
+   where the catalog comes from, does. Listening on the way down lets this run
+   before an image's own onerror, which then only sees the second failure. */
+addEventListener("error", (e) => {
+  const set = e.target.tagName === "IMG" &&
+    /img\.bricklink\.com\/ItemImage\/SN\/0\/([\w-]+)\.png/.exec(e.target.src);
+  if (!set) return;
+  e.stopImmediatePropagation();
+  const size = e.target.classList.contains("thumb") ? "250x250p" : "1000x800p";
+  e.target.src = `https://cdn.rebrickable.com/media/thumbs/sets/${set[1]}.jpg/${size}.jpg`;
+}, true);
+</script>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1798510246">
+<link rel="stylesheet" href="../static/style.css?v=1798575196">
 <link rel="manifest" href="../static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -97,7 +110,7 @@
     <div class="hero-text">
       <h1>The Avengers Quinjet City Chase</h1>
       <p class="sub">Set 76032, Super Heroes Marvel, 2015.
-        722 pieces.
+        723 pieces.
         </p>
     </div>
     <figure class="setimg">
@@ -532,12 +545,12 @@
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">This set</div>
         <div class="value" style="font-size:22px">₪0.58</div>
-        <div class="delta">722 parts</div>
+        <div class="delta">723 parts</div>
       </div>
       
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">Super Heroes Marvel average</div>
-        <div class="value" style="font-size:22px">₪3.65</div>
+        <div class="value" style="font-size:22px">₪3.62</div>
         <div class="delta up">
           −84% vs theme
         </div>
@@ -1594,7 +1607,7 @@
     
     <a class="relcard" href="../sets/76042.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/76042-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>76042</b> SHIELD Helicarrier</div>
+      <div class="relname"><b>76042</b> The SHIELD Helicarrier</div>
       <div class="relmeta">2015 · ₪1,312
         · <span class="delta up">▲ 2%</span></div>
     </a>
@@ -1671,8 +1684,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
-<script src="../static/towers.js?v=1798510246"></script>
-<script src="../static/shop.js?v=1798510246" defer></script>
-<script src="../static/app.js?v=1798510246"></script>
+<script src="../static/towers.js?v=1798575196"></script>
+<script src="../static/shop.js?v=1798575196" defer></script>
+<script src="../static/app.js?v=1798575196"></script>
 </body>
 </html>
