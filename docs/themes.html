@@ -15,13 +15,26 @@
   document.documentElement.dataset.theme = t;
 })();
 </script>
+<script>
+/* BrickLink has no photo of a set until it is out for a while; Rebrickable,
+   where the catalog comes from, does. Listening on the way down lets this run
+   before an image's own onerror, which then only sees the second failure. */
+addEventListener("error", (e) => {
+  const set = e.target.tagName === "IMG" &&
+    /img\.bricklink\.com\/ItemImage\/SN\/0\/([\w-]+)\.png/.exec(e.target.src);
+  if (!set) return;
+  e.stopImmediatePropagation();
+  const size = e.target.classList.contains("thumb") ? "250x250p" : "1000x800p";
+  e.target.src = `https://cdn.rebrickable.com/media/thumbs/sets/${set[1]}.jpg/${size}.jpg`;
+}, true);
+</script>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="static/style.css?v=1798510246">
+<link rel="stylesheet" href="static/style.css?v=1798575196">
 <link rel="manifest" href="static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -123,7 +136,7 @@
   </a>
   
   <a class="tw-col" href="sets/theme-super-heroes-marvel.html" title="Super Heroes Marvel">
-    <img class="cutout tw-photo" src="https://img.bricklink.com/ItemImage/SN/0/5005256-1.png" alt="" onerror="this.style.visibility='hidden'">
+    <img class="cutout tw-photo" src="https://img.bricklink.com/ItemImage/SN/0/76209-1.png" alt="" onerror="this.style.visibility='hidden'">
     <span class="tw" aria-hidden="true"><i class="tw-studs k-price"></i><span class="tw-seg k-price"><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
     <span class="tw-foot"><b>₪179</b><span>Super Heroes Marvel</span></span>
   </a>
@@ -154,11 +167,11 @@
       <div class="track diverging">
         
         
-        <div class="fill down" style="left:44.5%;width:5.5%"></div>
+        <div class="fill down" style="left:43.6%;width:6.4%"></div>
         
         <div class="zero"></div>
       </div>
-      <span class="num"><span class="delta down">▼ 4.0%</span></span>
+      <span class="num"><span class="delta down">▼ 4.7%</span></span>
     </div>
     
     <div class="row">
@@ -270,6 +283,18 @@
     </div>
     
     <div class="row">
+      <a href="sets/theme-collectible-minifigures.html" style="color:var(--ink);text-decoration:none">Collectible Minifigures</a>
+      <div class="track diverging">
+        
+        
+        <div class="fill up" style="left:50%;width:46.5%"></div>
+        
+        <div class="zero"></div>
+      </div>
+      <span class="num"><span class="delta up">▲ 33.6%</span></span>
+    </div>
+    
+    <div class="row">
       <a href="sets/theme-speed-champions.html" style="color:var(--ink);text-decoration:none">Speed Champions</a>
       <div class="track diverging">
         
@@ -326,29 +351,29 @@
         </div>
       </td>
       
-      <td class="num">379<div class="soft" style="font-size:11px">
-        360 priced</div></td>
-      <td class="num">2002–2026</td>
+      <td class="num">390<div class="soft" style="font-size:11px">
+        359 priced</div></td>
+      <td class="num">2002–2027</td>
       <td class="num" >
-        <b>₪64,468</b></td>
+        <b>₪64,224</b></td>
       <td class="num" >
         ₪179</td>
-      <td class="num"><span class="delta down">▼ 4.0%</span></td>
-      <td class="num"><span class="delta up">▲ 375%</span></td>
-      <td><a href="sets/5005256.html">5005256 Marvel Super Heroes Minifi</a>
-          <span style="color:var(--muted)">(+34%/yr)</span></td>
+      <td class="num"><span class="delta down">▼ 4.7%</span></td>
+      <td class="num"><span class="delta up">▲ 374%</span></td>
+      <td><a href="sets/76209.html">76209 Thor&#39;s Hammer</a>
+          <span style="color:var(--muted)">(+18%/yr)</span></td>
     </tr>
     
     <tr>
       <td><a href="sets/theme-icons.html"><b>Icons</b></a>
         <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:72.3%"></div>
+          <div class="fill" style="width:72.6%"></div>
         </div>
       </td>
       
-      <td class="num">87<div class="soft" style="font-size:11px">
+      <td class="num">94<div class="soft" style="font-size:11px">
         74 priced</div></td>
-      <td class="num">2020–2026</td>
+      <td class="num">2020–2027</td>
       <td class="num" >
         <b>₪46,621</b></td>
       <td class="num" >
@@ -362,13 +387,13 @@
     <tr>
       <td><a href="sets/theme-creator.html"><b>Creator</b></a>
         <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:70.3%"></div>
+          <div class="fill" style="width:70.5%"></div>
         </div>
       </td>
       
-      <td class="num">599<div class="soft" style="font-size:11px">
+      <td class="num">616<div class="soft" style="font-size:11px">
         96 priced</div></td>
-      <td class="num">1956–2026</td>
+      <td class="num">1999–2027</td>
       <td class="num" >
         <b>₪45,300</b></td>
       <td class="num" >
@@ -386,9 +411,9 @@
         </div>
       </td>
       
-      <td class="num">578<div class="soft" style="font-size:11px">
+      <td class="num">593<div class="soft" style="font-size:11px">
         14 priced</div></td>
-      <td class="num">1977–2026</td>
+      <td class="num">1977–2027</td>
       <td class="num" >
         <b>₪3,303</b></td>
       <td class="num" >
@@ -406,9 +431,9 @@
         </div>
       </td>
       
-      <td class="num">284<div class="soft" style="font-size:11px">
+      <td class="num">297<div class="soft" style="font-size:11px">
         43 priced</div></td>
-      <td class="num">2000–2026</td>
+      <td class="num">2000–2027</td>
       <td class="num" >
         <b>₪2,556</b></td>
       <td class="num" >
@@ -426,9 +451,9 @@
         </div>
       </td>
       
-      <td class="num">972<div class="soft" style="font-size:11px">
+      <td class="num">994<div class="soft" style="font-size:11px">
         37 priced</div></td>
-      <td class="num">2005–2026</td>
+      <td class="num">2005–2027</td>
       <td class="num" >
         <b>₪2,169</b></td>
       <td class="num" >
@@ -446,9 +471,9 @@
         </div>
       </td>
       
-      <td class="num">1366<div class="soft" style="font-size:11px">
+      <td class="num">1370<div class="soft" style="font-size:11px">
         19 priced</div></td>
-      <td class="num">1969–2026</td>
+      <td class="num">1969–2027</td>
       <td class="num" >
         <b>₪2,109</b></td>
       <td class="num" >
@@ -461,15 +486,15 @@
     <tr>
       <td><a href="sets/theme-star-wars.html"><b>Star Wars</b></a>
         <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:3.2%"></div>
+          <div class="fill" style="width:3.3%"></div>
         </div>
       </td>
       
-      <td class="num">997<div class="soft" style="font-size:11px">
+      <td class="num">1013<div class="soft" style="font-size:11px">
         1 priced</div></td>
-      <td class="num">1999–2026</td>
+      <td class="num">1999–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 1 of 997 sets in this theme have a scanned price.">
+          title="Only 1 of 1013 sets in this theme have a scanned price.">
         <b>₪2,090</b></td>
       <td class="num" style="opacity:.55">
         ₪2,090</td>
@@ -485,9 +510,9 @@
         </div>
       </td>
       
-      <td class="num">53<div class="soft" style="font-size:11px">
+      <td class="num">69<div class="soft" style="font-size:11px">
         9 priced</div></td>
-      <td class="num">2021–2026</td>
+      <td class="num">2021–2027</td>
       <td class="num" >
         <b>₪1,092</b></td>
       <td class="num" >
@@ -504,11 +529,11 @@
         </div>
       </td>
       
-      <td class="num">95<div class="soft" style="font-size:11px">
+      <td class="num">100<div class="soft" style="font-size:11px">
         1 priced</div></td>
       <td class="num">2011–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 1 of 95 sets in this theme have a scanned price.">
+          title="Only 1 of 100 sets in this theme have a scanned price.">
         <b>₪1,064</b></td>
       <td class="num" style="opacity:.55">
         ₪1,064</td>
@@ -524,9 +549,9 @@
         </div>
       </td>
       
-      <td class="num">671<div class="soft" style="font-size:11px">
+      <td class="num">684<div class="soft" style="font-size:11px">
         17 priced</div></td>
-      <td class="num">2012–2026</td>
+      <td class="num">2012–2027</td>
       <td class="num" >
         <b>₪995</b></td>
       <td class="num" >
@@ -544,11 +569,11 @@
         </div>
       </td>
       
-      <td class="num">22<div class="soft" style="font-size:11px">
+      <td class="num">23<div class="soft" style="font-size:11px">
         1 priced</div></td>
-      <td class="num">2007–2026</td>
+      <td class="num">2007–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 1 of 22 sets in this theme have a scanned price.">
+          title="Only 1 of 23 sets in this theme have a scanned price.">
         <b>₪890</b></td>
       <td class="num" style="opacity:.55">
         ₪890</td>
@@ -564,11 +589,11 @@
         </div>
       </td>
       
-      <td class="num">26<div class="soft" style="font-size:11px">
+      <td class="num">27<div class="soft" style="font-size:11px">
         2 priced</div></td>
-      <td class="num">2020–2026</td>
+      <td class="num">2020–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 2 of 26 sets in this theme have a scanned price.">
+          title="Only 2 of 27 sets in this theme have a scanned price.">
         <b>₪759</b></td>
       <td class="num" style="opacity:.55">
         ₪379</td>
@@ -585,16 +610,16 @@
         </div>
       </td>
       
-      <td class="num">23<div class="soft" style="font-size:11px">
+      <td class="num">29<div class="soft" style="font-size:11px">
         3 priced</div></td>
-      <td class="num">2026–2026</td>
+      <td class="num">2026–2027</td>
       <td class="num" >
         <b>₪414</b></td>
       <td class="num" >
         ₪138</td>
       <td class="num"><span class="delta down">▼ 14.6%</span></td>
       <td class="num"><span class="delta up">▲ 25%</span></td>
-      <td><a href="sets/43015.html">43015 Lionel Messi - Soccer Lege</a>
+      <td><a href="sets/43015.html">43015 Lionel Messi – Football Le</a>
           <span style="color:var(--muted)">(-5%/yr)</span></td>
     </tr>
     
@@ -605,9 +630,9 @@
         </div>
       </td>
       
-      <td class="num">198<div class="soft" style="font-size:11px">
+      <td class="num">202<div class="soft" style="font-size:11px">
         6 priced</div></td>
-      <td class="num">2016–2026</td>
+      <td class="num">2016–2027</td>
       <td class="num" >
         <b>₪402</b></td>
       <td class="num" >
@@ -638,17 +663,38 @@
     </tr>
     
     <tr>
+      <td><a href="sets/theme-collectible-minifigures.html"><b>Collectible Minifigures</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.4%"></div>
+        </div>
+      </td>
+      
+      <td class="num">152<div class="soft" style="font-size:11px">
+        1 priced</div></td>
+      <td class="num">2008–2027</td>
+      <td class="num" style="opacity:.55"
+          title="Only 1 of 152 sets in this theme have a scanned price.">
+        <b>₪244</b></td>
+      <td class="num" style="opacity:.55">
+        ₪244</td>
+      <td class="num"><span class="delta up">▲ 33.6%</span></td>
+      <td class="num"><span class="delta up">▲ 914%</span></td>
+      <td><a href="sets/5005256.html">5005256 Marvel Super Heroes Minifi</a>
+          <span style="color:var(--muted)">(+34%/yr)</span></td>
+    </tr>
+    
+    <tr>
       <td><a href="sets/theme-gabby-s-dollhouse.html"><b>Gabby&#39;s Dollhouse</b></a>
         <div class="track" style="margin-top:5px;height:5px;max-width:180px">
           <div class="fill" style="width:0.3%"></div>
         </div>
       </td>
       
-      <td class="num">12<div class="soft" style="font-size:11px">
+      <td class="num">13<div class="soft" style="font-size:11px">
         2 priced</div></td>
-      <td class="num">2023–2026</td>
+      <td class="num">2023–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 2 of 12 sets in this theme have a scanned price.">
+          title="Only 2 of 13 sets in this theme have a scanned price.">
         <b>₪172</b></td>
       <td class="num" style="opacity:.55">
         ₪85.82</td>
@@ -664,9 +710,9 @@
         </div>
       </td>
       
-      <td class="num">105<div class="soft" style="font-size:11px">
+      <td class="num">118<div class="soft" style="font-size:11px">
         4 priced</div></td>
-      <td class="num">2015–2026</td>
+      <td class="num">2015–2027</td>
       <td class="num" >
         <b>₪135</b></td>
       <td class="num" >
@@ -684,11 +730,11 @@
         </div>
       </td>
       
-      <td class="num">194<div class="soft" style="font-size:11px">
+      <td class="num">201<div class="soft" style="font-size:11px">
         1 priced</div></td>
-      <td class="num">2001–2026</td>
+      <td class="num">2001–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 1 of 194 sets in this theme have a scanned price.">
+          title="Only 1 of 201 sets in this theme have a scanned price.">
         <b>₪130</b></td>
       <td class="num" style="opacity:.55">
         ₪130</td>
@@ -705,11 +751,11 @@
         </div>
       </td>
       
-      <td class="num">79<div class="soft" style="font-size:11px">
+      <td class="num">80<div class="soft" style="font-size:11px">
         1 priced</div></td>
-      <td class="num">2015–2026</td>
+      <td class="num">2015–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 1 of 79 sets in this theme have a scanned price.">
+          title="Only 1 of 80 sets in this theme have a scanned price.">
         <b>₪130</b></td>
       <td class="num" style="opacity:.55">
         ₪130</td>
@@ -719,17 +765,17 @@
     </tr>
     
     <tr>
-      <td><a href="sets/theme-promotional.html"><b>Promotional</b></a>
+      <td><a href="sets/theme-other.html"><b>Other</b></a>
         <div class="track" style="margin-top:5px;height:5px;max-width:180px">
           <div class="fill" style="width:0.1%"></div>
         </div>
       </td>
       
-      <td class="num">1<div class="soft" style="font-size:11px">
+      <td class="num">108<div class="soft" style="font-size:11px">
         1 priced</div></td>
-      <td class="num">2026–2026</td>
+      <td class="num">1958–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 1 of 1 sets in this theme have a scanned price.">
+          title="Only 1 of 108 sets in this theme have a scanned price.">
         <b>₪81.93</b></td>
       <td class="num" style="opacity:.55">
         ₪81.93</td>
@@ -766,11 +812,11 @@
         </div>
       </td>
       
-      <td class="num">642<div class="soft" style="font-size:11px">
+      <td class="num">655<div class="soft" style="font-size:11px">
         1 priced</div></td>
-      <td class="num">2011–2026</td>
+      <td class="num">2011–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 1 of 642 sets in this theme have a scanned price.">
+          title="Only 1 of 655 sets in this theme have a scanned price.">
         <b>₪20.65</b></td>
       <td class="num" style="opacity:.55">
         ₪20.65</td>
@@ -786,51 +832,11 @@
         </div>
       </td>
       
-      <td class="num">319<div class="soft" style="font-size:11px">
+      <td class="num">187<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">1955–1971</td>
+      <td class="num">1954–1971</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 319 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
-      <td><a href="sets/theme-castle.html"><b>Castle</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">245<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">1979–2016</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 245 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
-      <td><a href="sets/theme-space.html"><b>Space</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">304<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">1979–2015</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 304 sets in this theme have a scanned price.">
+          title="Only 0 of 187 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -846,11 +852,51 @@
         </div>
       </td>
       
-      <td class="num">589<div class="soft" style="font-size:11px">
+      <td class="num">615<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1978–2008</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 589 sets in this theme have a scanned price.">
+          title="Only 0 of 615 sets in this theme have a scanned price.">
+        <b>₪0.00</b></td>
+      <td class="num" style="opacity:.55">
+        —</td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td>—</td>
+    </tr>
+    
+    <tr>
+      <td><a href="sets/theme-space.html"><b>Space</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.0%"></div>
+        </div>
+      </td>
+      
+      <td class="num">317<div class="soft" style="font-size:11px">
+        none priced</div></td>
+      <td class="num">1979–2015</td>
+      <td class="num" style="opacity:.55"
+          title="Only 0 of 317 sets in this theme have a scanned price.">
+        <b>₪0.00</b></td>
+      <td class="num" style="opacity:.55">
+        —</td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td>—</td>
+    </tr>
+    
+    <tr>
+      <td><a href="sets/theme-castle.html"><b>Castle</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.0%"></div>
+        </div>
+      </td>
+      
+      <td class="num">244<div class="soft" style="font-size:11px">
+        none priced</div></td>
+      <td class="num">1979–2016</td>
+      <td class="num" style="opacity:.55"
+          title="Only 0 of 244 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -866,11 +912,11 @@
         </div>
       </td>
       
-      <td class="num">429<div class="soft" style="font-size:11px">
+      <td class="num">453<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1977–2013</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 429 sets in this theme have a scanned price.">
+          title="Only 0 of 453 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -886,11 +932,11 @@
         </div>
       </td>
       
-      <td class="num">324<div class="soft" style="font-size:11px">
+      <td class="num">365<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">1969–2002</td>
+      <td class="num">1969–2000</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 324 sets in this theme have a scanned price.">
+          title="Only 0 of 365 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -906,11 +952,11 @@
         </div>
       </td>
       
-      <td class="num">1085<div class="soft" style="font-size:11px">
+      <td class="num">1092<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1960–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 1085 sets in this theme have a scanned price.">
+          title="Only 0 of 1092 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -926,11 +972,11 @@
         </div>
       </td>
       
-      <td class="num">179<div class="soft" style="font-size:11px">
+      <td class="num">187<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1966–2006</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 179 sets in this theme have a scanned price.">
+          title="Only 0 of 187 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -966,11 +1012,11 @@
         </div>
       </td>
       
-      <td class="num">6<div class="soft" style="font-size:11px">
+      <td class="num">8<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1975–2003</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 6 sets in this theme have a scanned price.">
+          title="Only 0 of 8 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -986,11 +1032,11 @@
         </div>
       </td>
       
-      <td class="num">384<div class="soft" style="font-size:11px">
+      <td class="num">385<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2001–2016</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 384 sets in this theme have a scanned price.">
+          title="Only 0 of 385 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1026,11 +1072,11 @@
         </div>
       </td>
       
-      <td class="num">87<div class="soft" style="font-size:11px">
+      <td class="num">88<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1989–2015</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 87 sets in this theme have a scanned price.">
+          title="Only 0 of 88 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1046,11 +1092,11 @@
         </div>
       </td>
       
-      <td class="num">485<div class="soft" style="font-size:11px">
+      <td class="num">497<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">1977–2026</td>
+      <td class="num">1985–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 485 sets in this theme have a scanned price.">
+          title="Only 0 of 497 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1066,11 +1112,11 @@
         </div>
       </td>
       
-      <td class="num">82<div class="soft" style="font-size:11px">
+      <td class="num">78<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2003–2006</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 82 sets in this theme have a scanned price.">
+          title="Only 0 of 78 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1086,11 +1132,11 @@
         </div>
       </td>
       
-      <td class="num">144<div class="soft" style="font-size:11px">
+      <td class="num">145<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1998–2007</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 144 sets in this theme have a scanned price.">
+          title="Only 0 of 145 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1111,26 +1157,6 @@
       <td class="num">1986–2004</td>
       <td class="num" style="opacity:.55"
           title="Only 0 of 16 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
-      <td><a href="sets/theme-other.html"><b>Other</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">110<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">1957–2026</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 110 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1206,11 +1232,11 @@
         </div>
       </td>
       
-      <td class="num">70<div class="soft" style="font-size:11px">
+      <td class="num">71<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1998–2003</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 70 sets in this theme have a scanned price.">
+          title="Only 0 of 71 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1226,11 +1252,11 @@
         </div>
       </td>
       
-      <td class="num">61<div class="soft" style="font-size:11px">
+      <td class="num">60<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">1998–2021</td>
+      <td class="num">1996–2021</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 61 sets in this theme have a scanned price.">
+          title="Only 0 of 60 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1246,11 +1272,11 @@
         </div>
       </td>
       
-      <td class="num">92<div class="soft" style="font-size:11px">
+      <td class="num">118<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">1969–1978</td>
+      <td class="num">1969–1977</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 92 sets in this theme have a scanned price.">
+          title="Only 0 of 118 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1266,11 +1292,11 @@
         </div>
       </td>
       
-      <td class="num">108<div class="soft" style="font-size:11px">
+      <td class="num">107<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2003–2014</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 108 sets in this theme have a scanned price.">
+          title="Only 0 of 107 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1286,11 +1312,11 @@
         </div>
       </td>
       
-      <td class="num">68<div class="soft" style="font-size:11px">
+      <td class="num">67<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2013–2018</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 68 sets in this theme have a scanned price.">
+          title="Only 0 of 67 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1306,11 +1332,11 @@
         </div>
       </td>
       
-      <td class="num">227<div class="soft" style="font-size:11px">
+      <td class="num">232<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">2006–2026</td>
+      <td class="num">2006–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 227 sets in this theme have a scanned price.">
+          title="Only 0 of 232 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1346,31 +1372,11 @@
         </div>
       </td>
       
-      <td class="num">29<div class="soft" style="font-size:11px">
+      <td class="num">28<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1998–2000</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 29 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
-      <td><a href="sets/theme-minitalia.html"><b>Minitalia</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">13<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">1970–1973</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 13 sets in this theme have a scanned price.">
+          title="Only 0 of 28 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1386,11 +1392,11 @@
         </div>
       </td>
       
-      <td class="num">133<div class="soft" style="font-size:11px">
+      <td class="num">136<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1995–2005</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 133 sets in this theme have a scanned price.">
+          title="Only 0 of 136 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1426,11 +1432,11 @@
         </div>
       </td>
       
-      <td class="num">111<div class="soft" style="font-size:11px">
+      <td class="num">110<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2010–2014</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 111 sets in this theme have a scanned price.">
+          title="Only 0 of 110 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1446,11 +1452,11 @@
         </div>
       </td>
       
-      <td class="num">246<div class="soft" style="font-size:11px">
+      <td class="num">247<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1998–2012</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 246 sets in this theme have a scanned price.">
+          title="Only 0 of 247 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1466,11 +1472,11 @@
         </div>
       </td>
       
-      <td class="num">94<div class="soft" style="font-size:11px">
+      <td class="num">98<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1979–1989</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 94 sets in this theme have a scanned price.">
+          title="Only 0 of 98 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1606,31 +1612,11 @@
         </div>
       </td>
       
-      <td class="num">32<div class="soft" style="font-size:11px">
+      <td class="num">30<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1988–2024</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 32 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
-      <td><a href="sets/theme-building-set-with-people.html"><b>Building Set with People</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">14<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">1974–1978</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 14 sets in this theme have a scanned price.">
+          title="Only 0 of 30 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1646,11 +1632,11 @@
         </div>
       </td>
       
-      <td class="num">14<div class="soft" style="font-size:11px">
+      <td class="num">18<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">1974–1996</td>
+      <td class="num">1973–1996</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 14 sets in this theme have a scanned price.">
+          title="Only 0 of 18 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1706,11 +1692,31 @@
         </div>
       </td>
       
-      <td class="num">68<div class="soft" style="font-size:11px">
+      <td class="num">73<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">2019–2026</td>
+      <td class="num">2019–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 68 sets in this theme have a scanned price.">
+          title="Only 0 of 73 sets in this theme have a scanned price.">
+        <b>₪0.00</b></td>
+      <td class="num" style="opacity:.55">
+        —</td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td>—</td>
+    </tr>
+    
+    <tr>
+      <td><a href="sets/theme-building-set-with-people.html"><b>Building Set with People</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.0%"></div>
+        </div>
+      </td>
+      
+      <td class="num">23<div class="soft" style="font-size:11px">
+        none priced</div></td>
+      <td class="num">1974–1978</td>
+      <td class="num" style="opacity:.55"
+          title="Only 0 of 23 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1766,11 +1772,11 @@
         </div>
       </td>
       
-      <td class="num">60<div class="soft" style="font-size:11px">
+      <td class="num">62<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2000–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 60 sets in this theme have a scanned price.">
+          title="Only 0 of 62 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1806,11 +1812,11 @@
         </div>
       </td>
       
-      <td class="num">73<div class="soft" style="font-size:11px">
+      <td class="num">76<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2008–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 73 sets in this theme have a scanned price.">
+          title="Only 0 of 76 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1826,11 +1832,11 @@
         </div>
       </td>
       
-      <td class="num">355<div class="soft" style="font-size:11px">
+      <td class="num">372<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2010–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 355 sets in this theme have a scanned price.">
+          title="Only 0 of 372 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1866,11 +1872,11 @@
         </div>
       </td>
       
-      <td class="num">200<div class="soft" style="font-size:11px">
+      <td class="num">209<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">2013–2026</td>
+      <td class="num">2013–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 200 sets in this theme have a scanned price.">
+          title="Only 0 of 209 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1891,6 +1897,46 @@
       <td class="num">2014–2014</td>
       <td class="num" style="opacity:.55"
           title="Only 0 of 4 sets in this theme have a scanned price.">
+        <b>₪0.00</b></td>
+      <td class="num" style="opacity:.55">
+        —</td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td>—</td>
+    </tr>
+    
+    <tr>
+      <td><a href="sets/theme-minitalia.html"><b>Minitalia</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.0%"></div>
+        </div>
+      </td>
+      
+      <td class="num">5<div class="soft" style="font-size:11px">
+        none priced</div></td>
+      <td class="num">1971–1973</td>
+      <td class="num" style="opacity:.55"
+          title="Only 0 of 5 sets in this theme have a scanned price.">
+        <b>₪0.00</b></td>
+      <td class="num" style="opacity:.55">
+        —</td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td>—</td>
+    </tr>
+    
+    <tr>
+      <td><a href="sets/theme-homemaker.html"><b>Homemaker</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.0%"></div>
+        </div>
+      </td>
+      
+      <td class="num">27<div class="soft" style="font-size:11px">
+        none priced</div></td>
+      <td class="num">1973–1980</td>
+      <td class="num" style="opacity:.55"
+          title="Only 0 of 27 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -1931,26 +1977,6 @@
       <td class="num">1994–2008</td>
       <td class="num" style="opacity:.55"
           title="Only 0 of 81 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
-      <td><a href="sets/theme-homemaker.html"><b>Homemaker</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">20<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">1971–1982</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 20 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2086,11 +2112,11 @@
         </div>
       </td>
       
-      <td class="num">142<div class="soft" style="font-size:11px">
+      <td class="num">141<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2013–2015</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 142 sets in this theme have a scanned price.">
+          title="Only 0 of 141 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2166,11 +2192,11 @@
         </div>
       </td>
       
-      <td class="num">118<div class="soft" style="font-size:11px">
+      <td class="num">127<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">2020–2026</td>
+      <td class="num">2020–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 118 sets in this theme have a scanned price.">
+          title="Only 0 of 127 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2286,11 +2312,11 @@
         </div>
       </td>
       
-      <td class="num">93<div class="soft" style="font-size:11px">
+      <td class="num">94<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2020–2024</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 93 sets in this theme have a scanned price.">
+          title="Only 0 of 94 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2320,26 +2346,6 @@
     </tr>
     
     <tr>
-      <td><a href="sets/theme-collectible-minifigures.html"><b>Collectible Minifigures</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">149<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">2008–2026</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 149 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
       <td><a href="sets/theme-dreamzzz.html"><b>Dreamzzz</b></a>
         <div class="track" style="margin-top:5px;height:5px;max-width:180px">
           <div class="fill" style="width:0.0%"></div>
@@ -2351,6 +2357,26 @@
       <td class="num">2023–2026</td>
       <td class="num" style="opacity:.55"
           title="Only 0 of 66 sets in this theme have a scanned price.">
+        <b>₪0.00</b></td>
+      <td class="num" style="opacity:.55">
+        —</td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td>—</td>
+    </tr>
+    
+    <tr>
+      <td><a href="sets/theme-animal-crossing.html"><b>Animal Crossing</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.0%"></div>
+        </div>
+      </td>
+      
+      <td class="num">19<div class="soft" style="font-size:11px">
+        none priced</div></td>
+      <td class="num">2024–2026</td>
+      <td class="num" style="opacity:.55"
+          title="Only 0 of 19 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2400,37 +2426,17 @@
     </tr>
     
     <tr>
-      <td><a href="sets/theme-animal-crossing.html"><b>Animal Crossing</b></a>
-        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
-          <div class="fill" style="width:0.0%"></div>
-        </div>
-      </td>
-      
-      <td class="num">18<div class="soft" style="font-size:11px">
-        none priced</div></td>
-      <td class="num">2024–2026</td>
-      <td class="num" style="opacity:.55"
-          title="Only 0 of 18 sets in this theme have a scanned price.">
-        <b>₪0.00</b></td>
-      <td class="num" style="opacity:.55">
-        —</td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td class="num"><span style="color:var(--muted)">—</span></td>
-      <td>—</td>
-    </tr>
-    
-    <tr>
       <td><a href="sets/theme-pok-mon.html"><b>Pokémon</b></a>
         <div class="track" style="margin-top:5px;height:5px;max-width:180px">
           <div class="fill" style="width:0.0%"></div>
         </div>
       </td>
       
-      <td class="num">29<div class="soft" style="font-size:11px">
+      <td class="num">31<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2026–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 29 sets in this theme have a scanned price.">
+          title="Only 0 of 31 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2446,11 +2452,11 @@
         </div>
       </td>
       
-      <td class="num">68<div class="soft" style="font-size:11px">
+      <td class="num">69<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">1979–2001</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 68 sets in this theme have a scanned price.">
+          title="Only 0 of 69 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2606,11 +2612,11 @@
         </div>
       </td>
       
-      <td class="num">24<div class="soft" style="font-size:11px">
+      <td class="num">23<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2002–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 24 sets in this theme have a scanned price.">
+          title="Only 0 of 23 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2666,11 +2672,11 @@
         </div>
       </td>
       
-      <td class="num">34<div class="soft" style="font-size:11px">
+      <td class="num">37<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2018–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 34 sets in this theme have a scanned price.">
+          title="Only 0 of 37 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2826,11 +2832,11 @@
         </div>
       </td>
       
-      <td class="num">13<div class="soft" style="font-size:11px">
+      <td class="num">15<div class="soft" style="font-size:11px">
         none priced</div></td>
-      <td class="num">2023–2026</td>
+      <td class="num">2023–2027</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 13 sets in this theme have a scanned price.">
+          title="Only 0 of 15 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2906,11 +2912,11 @@
         </div>
       </td>
       
-      <td class="num">14<div class="soft" style="font-size:11px">
+      <td class="num">17<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2025–2026</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 14 sets in this theme have a scanned price.">
+          title="Only 0 of 17 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -2946,11 +2952,11 @@
         </div>
       </td>
       
-      <td class="num">67<div class="soft" style="font-size:11px">
+      <td class="num">68<div class="soft" style="font-size:11px">
         none priced</div></td>
       <td class="num">2015–2017</td>
       <td class="num" style="opacity:.55"
-          title="Only 0 of 67 sets in this theme have a scanned price.">
+          title="Only 0 of 68 sets in this theme have a scanned price.">
         <b>₪0.00</b></td>
       <td class="num" style="opacity:.55">
         —</td>
@@ -3259,6 +3265,26 @@
       <td>—</td>
     </tr>
     
+    <tr>
+      <td><a href="sets/theme-cutelings.html"><b>Cutelings</b></a>
+        <div class="track" style="margin-top:5px;height:5px;max-width:180px">
+          <div class="fill" style="width:0.0%"></div>
+        </div>
+      </td>
+      
+      <td class="num">6<div class="soft" style="font-size:11px">
+        none priced</div></td>
+      <td class="num">2027–2027</td>
+      <td class="num" style="opacity:.55"
+          title="Only 0 of 6 sets in this theme have a scanned price.">
+        <b>₪0.00</b></td>
+      <td class="num" style="opacity:.55">
+        —</td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td class="num"><span style="color:var(--muted)">—</span></td>
+      <td>—</td>
+    </tr>
+    
   </table>
   </div>
 </div>
@@ -3296,8 +3322,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
-<script src="static/towers.js?v=1798510246"></script>
+<script src="static/towers.js?v=1798575196"></script>
 
-<script src="static/app.js?v=1798510246"></script>
+<script src="static/app.js?v=1798575196"></script>
 </body>
 </html>

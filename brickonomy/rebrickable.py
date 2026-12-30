@@ -75,7 +75,10 @@ def import_catalog(conn, from_dir=None, with_minifigs=False, log=print):
     sets_rows = fetch_csv("sets", from_dir)
     log(f"  sets in dump: {len(sets_rows)}")
 
-    n_sets = 0
+    # Several rows can share our bare number: 71054-0 is the series' random box
+    # and 71054-1, -2, … its figures; 10255-2 is a reissue. The lowest one is
+    # what the number means, so it names the item whatever order they come in.
+    main = {}
     for row in sets_rows:
         set_num = (row.get("set_num") or "").strip()
         if not set_num:
@@ -85,9 +88,16 @@ def import_catalog(conn, from_dir=None, with_minifigs=False, log=print):
         if not re.match(r"^[0-9]+[a-zA-Z]?$", item_id):
             continue  # skip books/gear-style ids that aren't buyable sets
 
-        top, path = themes.get(row.get("theme_id"), (None, None))
-        if top in SKIP_THEME_NAMES:
+        if themes.get(row.get("theme_id"), (None, None))[0] in SKIP_THEME_NAMES:
             continue
+        suffix = set_num.partition("-")[2]
+        variant = int(suffix) if suffix.isdigit() else 1
+        if item_id not in main or variant < main[item_id][0]:
+            main[item_id] = (variant, row)
+
+    n_sets = 0
+    for item_id, (_, row) in main.items():
+        top, path = themes.get(row.get("theme_id"), (None, None))
         subtheme = path[len(top) + 3:] if path and top and len(path) > len(top) else None
 
         year = row.get("year")

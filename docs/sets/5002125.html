@@ -15,13 +15,26 @@
   document.documentElement.dataset.theme = t;
 })();
 </script>
+<script>
+/* BrickLink has no photo of a set until it is out for a while; Rebrickable,
+   where the catalog comes from, does. Listening on the way down lets this run
+   before an image's own onerror, which then only sees the second failure. */
+addEventListener("error", (e) => {
+  const set = e.target.tagName === "IMG" &&
+    /img\.bricklink\.com\/ItemImage\/SN\/0\/([\w-]+)\.png/.exec(e.target.src);
+  if (!set) return;
+  e.stopImmediatePropagation();
+  const size = e.target.classList.contains("thumb") ? "250x250p" : "1000x800p";
+  e.target.src = `https://cdn.rebrickable.com/media/thumbs/sets/${set[1]}.jpg/${size}.jpg`;
+}, true);
+</script>
 
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1798510246">
+<link rel="stylesheet" href="../static/style.css?v=1798575196">
 <link rel="manifest" href="../static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -96,8 +109,8 @@
   <div class="sethead">
     <div class="hero-text">
       <h1>Electro</h1>
-      <p class="sub">Set 5002125, Super Heroes Marvel, 2014.
-        2 pieces.
+      <p class="sub">Set 5002125, Super Heroes Marvel, 2015.
+        5 pieces.
         </p>
     </div>
     <figure class="setimg">
@@ -145,7 +158,7 @@
       <span class="chip">1 minifigures</span>
       
       <span class="chip">0.0 kg</span>
-      <span class="chip">₪25.75 a piece</span>
+      <span class="chip">₪10.30 a piece</span>
       
       <span class="chip" title="This set's minifigs have never been priced. Rescan to fetch them.">figures not priced yet</span>
       
@@ -308,15 +321,15 @@
       <span class="cur">Steady growth</span>
     </div>
     <div class="phasebar" style="margin-top:16px">
-      <div class="phase " style="flex:4">Available 2014–2017</div>
+      <div class="phase " style="flex:4">Available 2015–2018</div>
       <div class="phase " style="flex:2">Retirement</div>
       <div class="phase " style="flex:2">Acceleration</div>
       <div class="phase current" style="flex:3">Steady growth</div>
     </div>
-    <div class="phaselbl"><span style="flex:4">2014</span><span style="flex:2">2017</span><span style="flex:2">2018</span><span style="flex:3">2019 →</span></div>
+    <div class="phaselbl"><span style="flex:4">2015</span><span style="flex:2">2018</span><span style="flex:2">2019</span><span style="flex:3">2020 →</span></div>
     
     <div style="color:var(--muted);font-size:11px;margin-top:4px">
-      Retirement 2017 is <b>estimated</b> — release year plus a flat
+      Retirement 2018 is <b>estimated</b> — release year plus a flat
       allowance, not a published date. Real runs vary from 18 months to eight years.
     </div>
     
@@ -341,10 +354,10 @@
     <span><span class="sw" style="background:var(--s1);opacity:.35"></span>Forecast ±20%</span>
   </div>
   <div class="chart-wrap"><canvas id="historyChart" data-item="5002125"
-       data-retired="2017"></canvas></div>
+       data-retired="2018"></canvas></div>
   <div style="color:var(--muted);font-size:12px;margin-top:6px">
     Points before today are scraped snapshots; the dashed line is a trend estimate from observed growth and retirement phase.
-    The vertical marker is the estimated retirement (2017).
+    The vertical marker is the estimated retirement (2018).
   </div>
 </div>
 
@@ -357,15 +370,15 @@
     <div class="tiles" style="grid-template-columns:1fr 1fr">
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">This set</div>
-        <div class="value" style="font-size:22px">₪25.75</div>
-        <div class="delta">2 parts</div>
+        <div class="value" style="font-size:22px">₪10.30</div>
+        <div class="delta">5 parts</div>
       </div>
       
       <div class="tile" style="background:transparent;border:0;padding:0">
         <div class="label">Super Heroes Marvel average</div>
-        <div class="value" style="font-size:22px">₪3.65</div>
+        <div class="value" style="font-size:22px">₪3.62</div>
         <div class="delta down">
-          606% vs theme
+          184% vs theme
         </div>
       </div>
       
@@ -573,46 +586,46 @@
   <h3>More from Super Heroes Marvel <span class="soft">— closest by release year</span></h3>
   <div class="relgrid">
     
-    <a class="relcard" href="../sets/76021.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/76021-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>76021</b> The Milano Spaceship Rescue</div>
-      <div class="relmeta">2014 · ₪438
+    <a class="relcard" href="../sets/76042.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/76042-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>76042</b> The SHIELD Helicarrier</div>
+      <div class="relmeta">2015 · ₪1,312
+        · <span class="delta up">▲ 2%</span></div>
+    </a>
+    
+    <a class="relcard" href="../sets/76038.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/76038-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>76038</b> Attack on Avengers Tower</div>
+      <div class="relmeta">2015 · ₪432
         </div>
     </a>
     
-    <a class="relcard" href="../sets/76022.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/76022-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>76022</b> X-Men vs. The Sentinel</div>
-      <div class="relmeta">2014 · ₪384
+    <a class="relcard" href="../sets/76032.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/76032-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>76032</b> The Avengers Quinjet City Chase</div>
+      <div class="relmeta">2015 · ₪421
         </div>
     </a>
     
-    <a class="relcard" href="../sets/76018.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/76018-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>76018</b> Hulk Lab Smash</div>
-      <div class="relmeta">2014 · ₪279
+    <a class="relcard" href="../sets/76041.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/76041-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>76041</b> The Hydra Fortress Smash</div>
+      <div class="relmeta">2015 · ₪338
         </div>
     </a>
     
-    <a class="relcard" href="../sets/76016.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/76016-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>76016</b> Spider-Helicopter Rescue</div>
-      <div class="relmeta">2014 · ₪244
-        · <span class="delta up">▲ 5%</span></div>
-    </a>
-    
-    <a class="relcard" href="../sets/76020.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/76020-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>76020</b> Knowhere Escape Mission</div>
-      <div class="relmeta">2014 · ₪209
+    <a class="relcard" href="../sets/76037.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/76037-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>76037</b> Rhino and Sandman Super Villain Te</div>
+      <div class="relmeta">2015 · ₪317
         </div>
     </a>
     
-    <a class="relcard" href="../sets/76019.html">
-      <img src="https://img.bricklink.com/ItemImage/SN/0/76019-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-      <div class="relname"><b>76019</b> Starblaster Showdown</div>
-      <div class="relmeta">2014 · ₪183
-        </div>
+    <a class="relcard" href="../sets/76031.html">
+      <img src="https://img.bricklink.com/ItemImage/SN/0/76031-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
+      <div class="relname"><b>76031</b> The Hulk Buster Smash</div>
+      <div class="relmeta">2015 · ₪238
+        · <span class="delta up">▲ 9%</span></div>
     </a>
     
   </div>
@@ -652,8 +665,8 @@
   · static snapshot — run <code>python -m brickonomy.export</code> to update
   
 </footer>
-<script src="../static/towers.js?v=1798510246"></script>
-<script src="../static/shop.js?v=1798510246" defer></script>
-<script src="../static/app.js?v=1798510246"></script>
+<script src="../static/towers.js?v=1798575196"></script>
+<script src="../static/shop.js?v=1798575196" defer></script>
+<script src="../static/app.js?v=1798575196"></script>
 </body>
 </html>
