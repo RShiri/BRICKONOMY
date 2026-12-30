@@ -20,6 +20,7 @@ from fastapi.templating import Jinja2Templates
 
 from .. import db as dbq
 from .. import bricklink_api
+from .. import inventories
 from .. import lockbox
 from .. import phonesync, share
 from ..analytics import forecast as forecast_mod
@@ -173,7 +174,8 @@ def source_url(source: str, item_id: str, item_type: str = None) -> str:
 def img_url(item_id: str, item_type: str = "S") -> str:
     if item_id.startswith("fig-"):
         # A Rebrickable id, which BrickLink's image server does not know.
-        return f"https://cdn.rebrickable.com/media/sets/{quote(item_id)}.jpg"
+        return ("https://cdn.rebrickable.com/media/thumbs/sets/"
+                f"{quote(item_id)}.jpg/300x300p.jpg")
     if item_type == "M" or any(c.isalpha() for c in item_id):
         return f"https://img.bricklink.com/ItemImage/MN/0/{item_id}.png"
     suffix = item_id if "-" in item_id else f"{item_id}-1"
@@ -189,7 +191,7 @@ def asset_version():
     ships and nobody who has already visited ever sees it.
     """
     stamp = 0
-    for name in ("style.css", "app.js", "towers.js", "check.js", "collection.css", "collection.js", "online.js"):
+    for name in ("style.css", "app.js", "towers.js", "check.js", "inventory.js", "collection.css", "collection.js", "online.js"):
         try:
             stamp = max(stamp, int((BASE_DIR / "static" / name).stat().st_mtime))
         except OSError:
@@ -951,6 +953,7 @@ def set_detail(request: Request, item_id: str, parts_q: str = ""):
             value_sources=value_sources,
             value_name=" / ".join(names[s] for s in value_sources),
             item=row, values=values, retail=retail_disp,
+            has_inventory=inventories.has(item_id),
             retail_native=retail_native, retail_ccy=retail_ccy,
             growth_total=g_total, growth_cagr=g_cagr, forecast=fc, phase=ph,
             buy_target=buy_target, per_source=per_source_all, source_stats=stats,
@@ -1008,6 +1011,7 @@ def _minifig_detail(request: Request, conn, row):
     return templates.TemplateResponse(request, "minifig_detail.html", ctx(
         request, conn, auto_scan=_maybe_auto_scan(conn, fig_id),
         item=row, values=values, per_source=per_source_all,
+        has_inventory=inventories.has(fig_id),
         growth_cagr=g_cagr, delta30=delta30, appears_in=appears_in,
         offers=offers, best_source=best_source,
         holding=_holding_view(conn, fig_id),
@@ -1034,6 +1038,26 @@ def set_lite(request: Request):
     conn = get_conn()
     try:
         return templates.TemplateResponse(request, "set_lite.html", ctx(request, conn))
+    finally:
+        conn.close()
+
+
+@app.get("/api/inventory/{kind}/{shard}")
+def inventory_file(kind: str, shard: int):
+    """One file of parts lists, see inventories.py."""
+    root = inventories.data_dir()
+    path = root / kind / f"{shard}.json" if root and kind in ("sets", "figs") else None
+    if path is None or not path.exists():
+        return JSONResponse({}, status_code=404)
+    return Response(path.read_bytes(), media_type="application/json")
+
+
+@app.get("/404")
+def not_found_page(request: Request):
+    """Exported as 404.html, which GitHub Pages shows for a missing address."""
+    conn = get_conn()
+    try:
+        return templates.TemplateResponse(request, "not_found.html", ctx(request, conn))
     finally:
         conn.close()
 

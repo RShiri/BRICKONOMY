@@ -1,38 +1,34 @@
 {% extends "base.html" %}
 {% block title %}Set · BRICKO{% endblock %}
+{% block bodyclass %}detail{% endblock %}
 {% block content %}
 
-{# Client-rendered page for catalog sets that have no scraped prices yet.
-   The static build cannot pre-render 23k set pages, so this one page reads
-   the requested id from the query string and fills itself from the catalog
-   index. Scanned sets get their own fully rendered page instead. #}
-<div id="liteSet" data-lite="1">
+{# One page for every catalog item that has no page of its own: sets nobody has
+   priced yet and Rebrickable's minifigures. The static build cannot render
+   30k pages, so this one reads ?id= and fills itself in, see inventory.js. #}
+<div id="liteSet">
   <div class="hero">
-  <div class="eyebrow" id="liteTheme">Catalog</div>
-  <h1 id="liteName">Loading…</h1>
-  <p class="sub" id="liteMeta"></p>
-  </div>
-
-  <div class="card">
-    <h3>No prices scanned yet</h3>
-    <div style="color:var(--ink-2)">
-      This set is in the catalog, but no marketplace prices have been collected for it.
-      Scan it locally to get value, history and deal tracking:
-      <div class="log" style="margin-top:10px">python -m brickonomy.refresh --item <span id="liteId">…</span></div>
-      then <code>python -m brickonomy.export</code> and push to publish it here.
-    </div>
-    <div class="searchrow" style="margin-top:12px">
-      <a class="btn-ghost" id="liteBL" target="_blank" rel="noopener">View on BrickLink →</a>
-      <a class="btn-ghost" id="liteBE" target="_blank" rel="noopener">View on BrickEconomy →</a>
-      <a class="btn-ghost" id="liteEbay" target="_blank" rel="noopener">Search eBay →</a>
-      <a class="btn-ghost" id="liteFliplop" target="_blank" rel="noopener">New in Israeli shops, on FlipLop →</a>
+    <div class="sethead" id="liteHead">
+      <div class="hero-text">
+        <h1 id="liteName">Loading…</h1>
+        <p class="sub" id="liteMeta"></p>
+      </div>
+      <figure class="setimg" id="liteImg"></figure>
+      <div class="towers answer empty"><p id="liteNoPrice">No price for this one yet, so there is nothing to stack.</p></div>
     </div>
   </div>
 
-  <div class="card">
+  <div class="aboutset">
+    <div class="facts sourcelinks" id="liteLinks"></div>
+  </div>
+
+  <div id="inventory"></div>
+
+  <div class="card" id="liteMore" hidden>
     <h3>More from this theme</h3>
     <div class="relgrid" id="liteRelated"></div>
   </div>
 </div>
 
 {% endblock %}
+{% block scripts %}<script defer src="{{ u('/static/inventory.js') }}?v={{ asset_v }}"></script>{% endblock %}

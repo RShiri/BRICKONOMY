@@ -165,3 +165,29 @@ class TestExport:
         assert webapp.STATIC_MODE is False
         assert webapp.STATIC_PAGED_IDS is None
         assert webapp.static_url("/sets/75192") == "/sets/75192"
+
+    def test_parts_lists_are_published(self, seeded_db, tmp_path, monkeypatch):
+        from brickonomy import inventories
+        cache = tmp_path / "inv"
+        (cache / "sets").mkdir(parents=True)
+        (cache / "figs").mkdir()
+        (cache / "sets" / "0.json").write_text("{}", encoding="utf-8")
+        n = inventories.set_shard("75192")
+        (cache / "sets" / f"{n}.json").write_text(
+            '{"sets": {"75192": {"parts": [], "figs": []}}}', encoding="utf-8")
+        monkeypatch.setattr(inventories, "CACHE", cache)
+
+        out = tmp_path / "site"
+        export(str(out), "ILS", quiet=True)
+        assert (out / "api" / "inventory" / "sets" / f"{n}.json").exists()
+        html = (out / "sets" / "75192.html").read_text(encoding="utf-8")
+        assert 'id="inventory" data-item="75192"' in html
+
+    def test_every_page_is_kept_out_of_search_engines(self, seeded_db, tmp_path):
+        out = tmp_path / "site"
+        export(str(out), "ILS", quiet=True)
+        assert (out / "404.html").exists()
+        for page in out.rglob("*.html"):
+            html = page.read_text(encoding="utf-8")
+            assert '<meta name="robots" content="noindex">' in html, page
+            assert "python -m" not in html, page

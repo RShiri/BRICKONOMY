@@ -580,6 +580,9 @@
 
 </div>
 
+{% if has_inventory %}
+<div id="inventory" data-item="{{ item.item_id }}" data-figs="{{ 0 if figs else 1 }}"{% if pov %} data-pov="{{ pov|money(ccy) }}"{% endif %}></div>
+{% else %}
 <div class="card">
   <h3>Parts inventory <span class="soft">— exact list from the BrickLink set page</span></h3>
   {% if parts_summary.lots > 0 %}
@@ -633,9 +636,10 @@
   <div style="color:var(--muted);font-size:12px;margin-top:8px">Showing {{ parts|length }} of {{ "{:,}".format(parts_summary.lots) }} lots — use the filter to narrow.</div>
   {% endif %}
   {% else %}
-  <div style="color:var(--muted)">Parts inventory not scanned yet — it is fetched from BrickLink on the set's next refresh.</div>
+  <div style="color:var(--muted)">No parts list for this set yet.</div>
   {% endif %}
 </div>
+{% endif %}
 
 {% if related %}
 <div class="card">
@@ -654,4 +658,5 @@
 {% endif %}
 
 {% endblock %}
-{% block scripts %}<script src="{{ u('/static/shop.js') }}?v={{ asset_v }}" defer></script>{% endblock %}
+{% block scripts %}<script src="{{ u('/static/inventory.js') }}?v={{ asset_v }}" defer></script>
+<script src="{{ u('/static/shop.js') }}?v={{ asset_v }}" defer></script>{% endblock %}

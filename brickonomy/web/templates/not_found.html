@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Page not found · BRICKO{% endblock %}
+{% block headfirst %}{# Shown at any depth, so relative links need a fixed root. #}
+<script>
+document.write('<base href="' + (/\.github\.io$/.test(location.hostname)
+  ? "/" + encodeURI(decodeURI(location.pathname.split("/")[1])) + "/" : "/") + '">');
+</script>{% endblock %}
+{% block content %}
+<div class="hero">
+  <h1>This page is missing a few bricks</h1>
+  <p class="sub">The address may be old or mistyped. Search for a set or a minifigure above, or start from <a href="{{ u('/') }}">the home page</a>.</p>
+</div>
+{% endblock %}

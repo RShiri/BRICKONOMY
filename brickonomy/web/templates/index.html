@@ -5,7 +5,12 @@
 
 <div class="hero">
 <h1>What is it worth?</h1>
-<p class="sub">Look up any LEGO set or minifigure to see roughly what it costs from abroad and what it is worth in Israel. These are the dearest sets we track, at what they sell for abroad.</p>
+<p class="sub">Look up any LEGO set or minifigure to see roughly what it costs from abroad and what it is worth in Israel. The towers are the dearest sets we track, at what they sell for abroad.</p>
+<div class="homesearch">
+  <input class="inp" id="homeSearch" type="search" autocomplete="off"
+         placeholder="Name or number, e.g. 75192 or Iron Man" aria-label="Find a set or minifigure">
+  <div class="sresults" id="homeSearchResults" hidden></div>
+</div>
 {% if most_valuable %}
 {% set unit = brick_unit(most_valuable|map(attribute='value')|max) %}
 {% set sky = namespace(items=[]) %}
@@ -143,13 +148,11 @@
   {% endif %}
   <div class="card">
     {% if static_mode %}
-    <h3>About this snapshot</h3>
+    <h3>About these prices</h3>
     <div style="color:var(--ink-2)">
-      Static export of the BRICKO database, published to GitHub Pages.
       Values are BrickLink’s six-month sold average as of the last scan
       {% if last_scan %}(last scan {{ last_scan[:7] if static_mode else last_scan[:16].replace('T', ' ') }}){% endif %}.
-      To update: <code>python -m brickonomy.refresh</code> →
-      <code>python -m brickonomy.export</code> → push.
+      A set without a price still has its page, with its parts and minifigures.
     </div>
     {% else %}
     <h3>Scan activity</h3>
