@@ -28,7 +28,7 @@ def site(seeded_db, tmp_path, monkeypatch):  # noqa: F811
     here = tmp_path / "here"
     hub.mkdir(parents=True)
     git(hub, "init", "-q", "--bare", "-b", "main")
-    git(tmp_path, "clone", "-q", str(hub), str(here))
+    git(tmp_path, "clone", "-q", hub.as_posix(), str(here))
     git(here, "config", "user.name", "T")
     git(here, "config", "user.email", "t@example.com")
     git(here, "checkout", "-q", "-b", "main")
