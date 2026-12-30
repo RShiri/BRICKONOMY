@@ -3,6 +3,9 @@
 
 <head>
 <meta charset="utf-8">
+
+
+<meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>30100 Andrea on the Beach · BRICKO</title>
 
@@ -34,7 +37,7 @@ addEventListener("error", (e) => {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1798575196">
+<link rel="stylesheet" href="../static/style.css?v=1798657394">
 <link rel="manifest" href="../static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -566,137 +569,9 @@ addEventListener("error", (e) => {
 
 </div>
 
-<div class="card">
-  <h3>Parts inventory <span class="soft">— exact list from the BrickLink set page</span></h3>
-  
-  
-  <div class="searchrow" style="margin-bottom:8px">
-    <span class="chip">13 lots · 23 parts</span>
-    
-    <span class="chip">Part-out value: <b style="color:var(--ink)">&nbsp;₪12.35</b>
-      &nbsp;· premium <span class="delta down">▼ 40%</span> vs set</span>
-    
-    <span class="spacer"></span>
-    <input class="inp" type="search" data-filter-table="partsTable" placeholder="Filter parts…" aria-label="Filter parts">
-  </div>
-  
-  <div class="table-scroll">
-  
-  
-  
-  <table id="partsTable">
-    <tr><th>Part</th><th>Name</th><th>Color</th><th class="num">Qty</th>
-      </tr>
-    
-    <tr>
-      <td>4589b</td>
-      <td class="name" title="Cone 1 x 1 with Top Groove">Cone 1 x 1 with Top Groove</td>
-      <td>Tan</td>
-      <td class="num">5</td>
-      
-    </tr>
-    
-    <tr>
-      <td>4073</td>
-      <td class="name" title="Plate, Round 1 x 1">Plate, Round 1 x 1</td>
-      <td>Tan</td>
-      <td class="num">3</td>
-      
-    </tr>
-    
-    <tr>
-      <td>4073</td>
-      <td class="name" title="Plate, Round 1 x 1">Plate, Round 1 x 1</td>
-      <td>Trans-Dark Blue</td>
-      <td class="num">3</td>
-      
-    </tr>
-    
-    <tr>
-      <td>4073</td>
-      <td class="name" title="Plate, Round 1 x 1">Plate, Round 1 x 1</td>
-      <td>Trans-Light Blue</td>
-      <td class="num">3</td>
-      
-    </tr>
-    
-    <tr>
-      <td>2599sprue</td>
-      <td class="name" title="Minifigure Footgear Flippers, 2 on Sprue">Minifigure Footgear Flippers, 2 on Sprue</td>
-      <td>Lime</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>3032</td>
-      <td class="name" title="Plate 4 x 6">Plate 4 x 6</td>
-      <td>Tan</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>33121</td>
-      <td class="name" title="Crab">Crab</td>
-      <td>Bright Light Orange</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>3837</td>
-      <td class="name" title="Minifigure, Utensil Shovel / Spade - Handle with Round End">Minifigure, Utensil Shovel / Spade - Handle with Round End</td>
-      <td>Dark Bluish Gray</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>4032</td>
-      <td class="name" title="Plate, Round 2 x 2 with Axle Hole">Plate, Round 2 x 2 with Axle Hole</td>
-      <td>Tan</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>4495b</td>
-      <td class="name" title="Flag 4 x 1 Wave Right">Flag 4 x 1 Wave Right</td>
-      <td>Dark Pink</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>48245</td>
-      <td class="name" title="Container, Bucket 2 x 2 x 2 with Handle Holes">Container, Bucket 2 x 2 x 2 with Handle Holes</td>
-      <td>Dark Pink</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>64644</td>
-      <td class="name" title="Minifigure, Utensil Telescope">Minifigure, Utensil Telescope</td>
-      <td>Pearl Gold</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-    <tr>
-      <td>64648</td>
-      <td class="name" title="Fish">Fish</td>
-      <td>Orange</td>
-      <td class="num">1</td>
-      
-    </tr>
-    
-  </table>
-  </div>
-  
-  
-</div>
+
+<div id="inventory" data-item="30100" data-figs="0" data-pov="₪12.35"></div>
+
 
 
 <div class="card">
@@ -778,12 +653,15 @@ addEventListener("error", (e) => {
 </div>
 
 <footer class="note">
-  BRICKO · self-hosted, sources: BrickLink, eBay, <a href="https://www.brickowl.com" target="_blank" rel="noopener">Brick Owl</a>
-  · static snapshot — run <code>python -m brickonomy.export</code> to update
+  Prices: BrickLink, eBay, <a href="https://www.brickowl.com" target="_blank" rel="noopener">Brick Owl</a>.
+  Sets, parts and photos: <a href="https://rebrickable.com" target="_blank" rel="noopener">Rebrickable</a>, BrickLink.
+  <br>LEGO® is a trademark of the LEGO Group of companies, which does not sponsor, authorize or endorse this site.
+  Set photos are © the LEGO Group. Values are estimates, not offers.
   
 </footer>
-<script src="../static/towers.js?v=1798575196"></script>
-<script src="../static/shop.js?v=1798575196" defer></script>
-<script src="../static/app.js?v=1798575196"></script>
+<script src="../static/towers.js?v=1798657394"></script>
+<script src="../static/inventory.js?v=1798657394" defer></script>
+<script src="../static/shop.js?v=1798657394" defer></script>
+<script src="../static/app.js?v=1798657394"></script>
 </body>
 </html>

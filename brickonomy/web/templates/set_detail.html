@@ -581,7 +581,7 @@
 </div>
 
 {% if has_inventory %}
-<div id="inventory" data-item="{{ item.item_id }}" data-figs="{{ 0 if figs else 1 }}"></div>
+<div id="inventory" data-item="{{ item.item_id }}" data-figs="{{ 0 if figs else 1 }}"{% if pov %} data-pov="{{ pov|money(ccy) }}"{% endif %}></div>
 {% else %}
 <div class="card">
   <h3>Parts inventory <span class="soft">— exact list from the BrickLink set page</span></h3>

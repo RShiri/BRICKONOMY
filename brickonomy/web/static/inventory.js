@@ -68,7 +68,8 @@
         <div class="figgrid">${figs.map(figTile).join("")}</div></div>` : ""}
       ${main.length ? `<div class="card"><h3>Parts in this set</h3>
         <p class="inv-sum">${many(total, "piece")} of ${many(main.length, "kind")}${
-          set.figs.length ? ", not counting the parts of its minifigures" : ""}.</p>
+          set.figs.length ? ", not counting the parts of its minifigures" : ""}.${
+          box.dataset.pov ? ` Sold piece by piece, minifigures included, the new set comes to about <b>${esc(box.dataset.pov)}</b>.` : ""}</p>
         <div class="searchrow">
           <input class="inp" type="search" id="partFind" placeholder="Find a part, e.g. plate 2 x 4" aria-label="Find a part">
           <select class="inp" id="partColor" aria-label="Color"><option value="">All colors</option>${
@@ -165,7 +166,9 @@
     const cut = isFig || item.year >= 2000 ? ' class="cutout"' : "";
     document.getElementById("liteImg").innerHTML =
       `<img${cut} src="${setImg(id, item.type, true)}" alt="${esc(item.name)}" onerror="BRICKO.imgFail(this)">`;
-    window.BRICKS.cutouts(lite);
+    // Rebrickable does not let a page read its pixels, so its photos stay
+    // blended into the page by .cutout instead of being cut.
+    if (!isFig) window.BRICKS.cutouts(lite);
 
     const bl = id.includes("-") ? id : `${id}-1`, q = encodeURIComponent;
     const links = isFig ? [
