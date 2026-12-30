@@ -122,7 +122,7 @@ def _crawl(webapp, out_dir: str, quiet: bool, full_db: str):
 
     from .config import get_config
 
-    from . import db as dbq, lockbox
+    from . import db as dbq, inventories, lockbox
 
     client = TestClient(webapp.app)
     out = Path(out_dir)
@@ -191,6 +191,7 @@ def _crawl(webapp, out_dir: str, quiet: bool, full_db: str):
         n_pages += save(f"/sets/{iid}", f"sets/{iid}.html")
     n_pages += save("/compare", "compare.html")  # client-rendered comparison
     n_pages += save("/check", "check.html")      # client-rendered price check
+    n_pages += save("/404", "404.html")          # GitHub Pages shows it for a missing address
     for iid in snap_ids:
         n_json += save(f"/api/sets/{iid}/history", f"api/sets/{iid}/history.json")
         # /compare reads these. Written for scanned items only — the rest have
@@ -201,6 +202,15 @@ def _crawl(webapp, out_dir: str, quiet: bool, full_db: str):
     # over time, and publishing it beside an encrypted page would give away
     # exactly what the encryption is protecting.
     n_json += save("/api/index", "api/index.json")
+
+    # The parts lists. An export into docs/ may be reading the very copy that is
+    # published there, in which case it is already in place.
+    inventory, target = inventories.data_dir(), out / "api" / "inventory"
+    if inventory is None:
+        log("  ! no parts lists: run python -m brickonomy.inventories first")
+    elif inventory.resolve() != target.resolve():
+        shutil.rmtree(target, ignore_errors=True)
+        shutil.copytree(inventory, target)
 
     static_src = Path(webapp.BASE_DIR) / "static"
     # sw.js is excluded: a worker's scope can only reach as deep as its own
@@ -228,6 +238,13 @@ def main():
     ap.add_argument("--ccy", default="ILS", choices=["ILS", "USD", "EUR", "GBP"],
                     help="display currency baked into the export")
     args = ap.parse_args()
+    from . import inventories
+    if inventories.data_dir() is None:
+        # docs/ was cleared and this machine never built the lists. Better to
+        # stop on a failed download than to publish a site without them.
+        with tempfile.TemporaryDirectory() as tmp:
+            inventories.download(tmp)
+            inventories.build(tmp)
     export(args.out, args.ccy)
 
 

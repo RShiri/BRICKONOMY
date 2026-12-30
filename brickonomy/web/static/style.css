@@ -487,6 +487,7 @@ svg.spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
 }
 .sresults a:last-child { border-bottom: 0; }
 .sresults a:hover, .sresults a.on { background: var(--accent-soft); text-decoration: none; }
+.sresults p { margin: 0; padding: 12px; font-size: 13px; color: var(--ink-2); }
 .sresults a span { display: block; font-size: 11.5px; color: var(--muted); }
 
 /* ── deal ratings ──────────────────────────────────────────────────── */
@@ -528,6 +529,31 @@ svg.spark polyline { fill: none; stroke: var(--accent); stroke-width: 2; }
 
 /* ── related sets ──────────────────────────────────────────────────── */
 .relgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 28px 22px; }
+
+/* ── what is in the box (static/inventory.js) ──────────────────────── */
+.partgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 18px 26px; margin: 14px 0 22px; }
+.part { display: flex; gap: 14px; align-items: center; min-width: 0; color: var(--ink); text-decoration: none; }
+.part:hover { text-decoration: none; }
+.part:hover .part-txt { text-decoration: underline; }
+/* Part photos have a white backdrop, so they keep a white tile in the dark. */
+.part-img { width: 68px; height: 68px; flex: none; background: var(--photo); display: flex; }
+.part-img img { width: 100%; height: 100%; object-fit: contain; }
+.part-txt { min-width: 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.part-txt b { font-size: 17px; font-weight: 900; }
+.part-meta { display: block; margin-top: 3px; font-size: 12.5px; color: var(--muted); }
+.part-meta i { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 1px solid var(--line-strong); vertical-align: -1px; }
+.inv-sum { margin: -8px 0 14px; font-size: 16px; color: var(--ink-2); }
+.inv-count { margin: 8px 0 0; font-size: 13.5px; color: var(--muted); }
+.inv-count:empty { display: none; }
+.inv-none { color: var(--ink-2); max-width: 60ch; }
+.inv-spare { margin-top: 22px; }
+.inv-spare summary { cursor: pointer; font-weight: 700; padding: 10px 0; }
+.inv-credit { margin: 22px 0 0; font-size: 12.5px; color: var(--muted); }
+
+/* The big search box on the front page. */
+.homesearch { position: relative; max-width: 560px; margin: 18px 0 10px; }
+.homesearch .inp { width: 100%; height: 56px; padding: 0 18px; font-size: 18px; background: var(--surface); color: var(--ink); border: 3px solid var(--hero-ink); }
+.homesearch .sresults { width: 100%; }
 
 /* Minifigure breakdown */
 .figgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 26px 14px; }

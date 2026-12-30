@@ -107,7 +107,11 @@
 </div>
 {% endif %}
 
+{% if has_inventory %}
+<div id="inventory" data-item="{{ item.item_id }}"></div>
+{% endif %}
 <div class="two-col wide-left">
+  {% if not has_inventory %}
   <div class="card">
     <h3>Appears in sets</h3>
     {% if appears_in %}
@@ -126,9 +130,10 @@
     </table>
     </div>
     {% else %}
-    <div style="color:var(--muted)">Not linked to any scanned set yet — refresh a set that contains this fig.</div>
+    <div style="color:var(--muted)">We do not know of a set with this minifigure.</div>
     {% endif %}
   </div>
+  {% endif %}
   <div class="card">
     <h3>Sources — latest scan</h3>
     <div class="table-scroll">
@@ -150,3 +155,4 @@
 </div>
 
 {% endblock %}
+{% block scripts %}<script src="{{ u('/static/inventory.js') }}?v={{ asset_v }}" defer></script>{% endblock %}

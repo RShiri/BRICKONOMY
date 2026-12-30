@@ -392,43 +392,34 @@
       .catch(() => { pfCanvas.parentElement.textContent = "Could not load portfolio history."; });
   }
 
-  // ── header search: instant catalog lookup, works statically too ───────
-  const searchInput = document.getElementById("siteSearch");
-  const searchResults = document.getElementById("siteSearchResults");
-  if (searchInput && searchResults) {
-    let index = null, active = -1;
-    const loadIndex = () => loadCatalog().then((items) => (index = items));
-
-    const render = (matches) => {
+  // ── search: instant catalog lookup, works statically too ──────────────
+  // Two boxes use it: the one in the header and the big one on the front page.
+  const attachSearch = (input, results) => {
+    let active = -1, latest = 0;
+    const render = (matches, q) => {
       active = -1;
-      if (!matches.length) { searchResults.hidden = true; return; }
-      searchResults.innerHTML = matches
-        .map((i) => `<a href="${itemURL(i)}"><b>${i.id}</b> ${i.name}
-          <span>${i.type === "M" ? "minifig" : [i.theme, i.year].filter(Boolean).join(" · ")}</span></a>`)
-        .join("");
-      searchResults.hidden = false;
+      results.innerHTML = matches.length
+        ? matches.map((i) => `<a href="${itemURL(i)}"><b>${esc(i.id)}</b> ${esc(i.name)}
+          <span>${[i.type === "M" ? "Minifigure" : i.theme, i.year,
+              i.vnew ? `${catalogMoney(i.vnew)} new` : "",
+              i.vused ? `${catalogMoney(i.vused)} used` : "",
+              i.vnew || i.vused ? "" : "no price yet"].filter(Boolean).map(esc).join(" · ")}</span></a>`).join("")
+        : `<p>Nothing matches “${esc(q)}”. Try fewer words, or the number on the box.</p>`;
+      results.hidden = false;
     };
-
     const search = () => {
-      const q = searchInput.value.trim().toLowerCase();
-      if (q.length < 2) { searchResults.hidden = true; return; }
+      const q = input.value.trim(), turn = ++latest;
+      if (q.length < 2) { results.hidden = true; return; }
       loadCatalog().then((items) => {
-        const starts = [], contains = [];
-        for (const i of items) {
-          const id = i.id.toLowerCase(), name = (i.name || "").toLowerCase();
-          if (id.startsWith(q)) starts.push(i);
-          else if (id.includes(q) || name.includes(q)) contains.push(i);
-          if (starts.length >= 8) break;
-        }
-        render(starts.concat(contains).slice(0, 8));
+        if (turn === latest) render(searchCatalog(items, q).slice(0, 8), q);
       });
     };
 
-    searchInput.addEventListener("input", search);
-    searchInput.addEventListener("focus", () => { loadIndex(); search(); });
-    searchInput.addEventListener("keydown", (e) => {
-      const links = [...searchResults.querySelectorAll("a")];
-      if (e.key === "Escape") { searchResults.hidden = true; searchInput.blur(); }
+    input.addEventListener("input", search);
+    input.addEventListener("focus", () => { loadCatalog(); search(); });
+    input.addEventListener("keydown", (e) => {
+      const links = [...results.querySelectorAll("a")];
+      if (e.key === "Escape") { results.hidden = true; input.blur(); }
       if (!links.length) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -440,13 +431,15 @@
       }
     });
     document.addEventListener("click", (e) => {
-      if (!searchResults.contains(e.target) && e.target !== searchInput) {
-        searchResults.hidden = true;
-      }
+      if (!results.contains(e.target) && e.target !== input) results.hidden = true;
     });
-  }
+  };
+  [["siteSearch", "siteSearchResults"], ["homeSearch", "homeSearchResults"]].forEach(([a, b]) => {
+    const input = document.getElementById(a), results = document.getElementById(b);
+    if (input && results) attachSearch(input, results);
+  });
 
-  // ── catalog helpers shared by the browser and the lite set page ───────
+  // ── catalog helpers, shared with inventory.js ─────────────────────────
   let catalogPromise = null;
   const loadCatalog = () => {
     if (!catalogPromise) {
@@ -469,18 +462,53 @@
   };
   // Set by loadCatalog from the index; the catalog table formats with it.
   let catalogCurrency = "ILS";
+  const SYM = { ILS: "₪", USD: "$", EUR: "€", GBP: "£" };
+  const catalogMoney = (v) => (SYM[catalogCurrency] || catalogCurrency + " ") +
+    v.toLocaleString(undefined, { maximumFractionDigits: v >= 10 ? 0 : 2 });
+
+  // Every word has to appear, in any order. The number typed in full comes
+  // first, then numbers that start with it, then names; priced items lead.
+  const matcher = (q) => {
+    const words = q.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    return (i) => {
+      const text = `${i.id} ${i.name || ""}`.toLowerCase();
+      return words.every((w) => text.includes(w));
+    };
+  };
+  const searchCatalog = (items, q) => {
+    const whole = q.trim().toLowerCase();
+    const rank = (i) => {
+      const id = i.id.toLowerCase(), name = (i.name || "").toLowerCase();
+      return id === whole ? 0 : id.startsWith(whole) ? 1 : name === whole ? 2 : 3;
+    };
+    return items.filter(matcher(q)).map((i) => [rank(i), i.vnew || i.vused ? 0 : 1, i])
+      .sort((a, b) => a[0] - b[0] || a[1] - b[1] || (b[2].year || 0) - (a[2].year || 0)
+        || a[2].id.localeCompare(b[2].id, undefined, { numeric: true }))
+      .map((x) => x[2]);
+  };
 
   const itemURL = (i) =>
     i.p
       ? (IS_STATIC ? `${BASE}sets/${i.id}.html` : `/sets/${i.id}`)
       : (IS_STATIC ? `${BASE}set.html?id=${encodeURIComponent(i.id)}`
                    : `/sets/${i.id}`);
-  const setImg = (id, type) =>
+  // Rebrickable's own numbers (fig-…) have a picture only there. `large` is for
+  // the photo at the top of a page.
+  const RB_THUMBS = "https://cdn.rebrickable.com/media/thumbs/sets/";
+  const setImg = (id, type, large) =>
+    id.startsWith("fig-") ? `${RB_THUMBS}${id}.jpg/${large ? "500x500p" : "200x200p"}.jpg` :
     type === "M" || /^[a-z]/i.test(id)
       ? `https://img.bricklink.com/ItemImage/MN/0/${id}.png`
       : `https://img.bricklink.com/ItemImage/SN/0/${id.includes("-") ? id : id + "-1"}.png`;
+  // A set BrickLink has no photo of often has one at Rebrickable.
+  const imgFail = (img) => {
+    const set = /bricklink\.com\/ItemImage\/SN\/0\/([\w-]+)\.png/.exec(img.src);
+    if (set) img.src = `${RB_THUMBS}${set[1]}.jpg/500x500p.jpg`;
+    else img.style.visibility = "hidden";
+  };
   const esc = (s) => String(s ?? "").replace(/[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  window.BRICKO = { loadCatalog, itemURL, setImg, imgFail, esc, apiURL };
 
   // ── full-catalog browser (static Sets page over ~23k rows) ────────────
   const catalogTable = document.getElementById("catalogTable");
@@ -493,9 +521,6 @@
     const moreBtn = document.getElementById("catalogMore");
     const body = catalogTable.querySelector("tbody");
     const catalogKind = catalogTable.dataset.kind || "";
-    const SYM = { ILS: "₪", USD: "$", EUR: "€", GBP: "£" };
-    const catalogMoney = (v) => (SYM[catalogCurrency] || catalogCurrency + " ") +
-      v.toLocaleString(undefined, { maximumFractionDigits: v >= 100 ? 0 : 2 });
     const PAGE = 100;
     let all = [], shown = 0, matches = [];
 
@@ -512,7 +537,7 @@
     const rowHTML = (i) => `<tr>
       <td class="name"><a href="${itemURL(i)}" title="${esc(i.id)} ${esc(i.name)}"><img
                class="thumb" src="${setImg(i.id, i.type)}" alt="" loading="lazy"
-               onerror="this.style.visibility='hidden'"><b>${esc(i.id)}</b> ${esc(i.name)}</a>${
+               onerror="BRICKO.imgFail(this)"><b>${esc(i.id)}</b> ${esc(i.name)}</a>${
           i.type === "M" && catalogKind !== "M"
             ? '<span style="color:var(--muted)"> (minifig)</span>' : ""}</td>
       <td class="theme" title="${esc(i.theme)}">${esc(i.theme) || "—"}</td>
@@ -524,7 +549,7 @@
               ? '<span class="chip on">priced</span>'
               : i.p
                 ? '<span class="chip" style="color:var(--muted)" title="Scanned, but BrickLink had no sold history and too few asks to price it from.">no price yet</span>'
-                : '<span class="chip" style="color:var(--muted)">not scanned</span>'}</td>
+                : '<span class="chip" style="color:var(--muted)">no price yet</span>'}</td>
     </tr>`;
 
     const draw = (append) => {
@@ -538,7 +563,7 @@
     };
 
     const apply = () => {
-      const q = qEl.value.trim().toLowerCase();
+      const hit = matcher(qEl.value);
       const theme = themeEl.value;
       const pricedOnly = pricedEl.checked;
       matches = all.filter((i) => {
@@ -550,8 +575,7 @@
         // were flagged priced while showing "—" in both value columns.
         if (pricedOnly && !(i.vnew || i.vused)) return false;
         if (theme && i.theme !== theme) return false;
-        if (!q) return true;
-        return i.id.toLowerCase().includes(q) || (i.name || "").toLowerCase().includes(q);
+        return hit(i);
       });
       matches.sort(sorters[sortEl.value] || sorters.year);
       draw(false);
@@ -572,53 +596,6 @@
     [qEl, themeEl, sortEl, pricedEl].forEach((el) =>
       el.addEventListener("input", apply));
     moreBtn.addEventListener("click", () => draw(true));
-  }
-
-  // ── lite set page for catalog items without scraped prices ────────────
-  const lite = document.getElementById("liteSet");
-  if (lite) {
-    const id = new URLSearchParams(location.search).get("id") || "";
-    document.getElementById("liteId").textContent = id || "<set>";
-    const blNum = id.includes("-") ? id : `${id}-1`;
-    document.getElementById("liteBL").href =
-      `https://www.bricklink.com/v2/catalog/catalogitem.page?S=${encodeURIComponent(blNum)}`;
-    document.getElementById("liteBE").href =
-      `https://www.brickeconomy.com/set/${encodeURIComponent(blNum)}`;
-    document.getElementById("liteEbay").href =
-      `https://www.ebay.com/sch/i.html?_nkw=lego+${encodeURIComponent(id)}`;
-    const shops = document.getElementById("liteFliplop");
-    shops.href = `https://fliplop.co.il/products/${encodeURIComponent(id.replace(/-1$/, ""))}`;
-    if (/^[a-z]/i.test(id)) shops.remove();      // sets only
-
-    loadCatalog().then((items) => {
-      const item = items.find((i) => i.id === id);
-      if (!item) {
-        document.getElementById("liteName").textContent = id || "Unknown set";
-        document.getElementById("liteMeta").textContent =
-          "Not in the catalog index. Import it with python -m brickonomy.rebrickable.";
-        return;
-      }
-      document.title = `${item.id} ${item.name} · Brickonomy`;
-      document.getElementById("liteTheme").textContent = item.theme || "Catalog";
-      document.getElementById("liteName").textContent = item.name;
-      document.getElementById("liteMeta").textContent = [
-        `Set ${item.id}`,
-        item.year ? `released ${item.year}` : null,
-        item.parts ? `${item.parts.toLocaleString()} parts` : null,
-      ].filter(Boolean).join(", ") + ".";
-
-      const related = items
-        .filter((i) => i.theme && i.theme === item.theme && i.id !== item.id)
-        .sort((a, b) => Math.abs((a.year || 0) - (item.year || 0)) -
-                        Math.abs((b.year || 0) - (item.year || 0)))
-        .slice(0, 12);
-      document.getElementById("liteRelated").innerHTML = related.map((i) => `
-        <a class="relcard" href="${itemURL(i)}">
-          <img src="${setImg(i.id, i.type)}" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
-          <div class="relname"><b>${esc(i.id)}</b> ${esc((i.name || "").slice(0, 34))}</div>
-          <div class="relmeta">${i.year || ""}${(i.vnew || i.vused) ? " · priced" : ""}</div>
-        </a>`).join("");
-    });
   }
 
   // ── client-side table filter (static pages have no server search) ──────

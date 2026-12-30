@@ -46,3 +46,7 @@ portfolio.csv
 # Keys of the locked online portfolio.
 portfolio_share.json
 portfolio_share.tmp
+
+# Parts lists built from Rebrickable's downloads; the published copy is in docs/.
+cache/inventories/
+cache/inventories.new/
