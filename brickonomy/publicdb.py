@@ -145,11 +145,11 @@ def write_public_copy(src, dest, previous=None) -> int:
             b.execute("PRAGMA journal_mode=DELETE")
             hide_scan_pattern(b)
             # The wishlist, and items that are only here because of it.
-            if b.execute("SELECT 1 FROM sqlite_master WHERE name = 'wish_sync'").fetchone():
+            if b.execute("SELECT 1 FROM sqlite_master WHERE name = 'phone_sync'").fetchone():
                 for table in ("price_snapshots", "items"):
                     b.execute(f"""DELETE FROM {table} WHERE item_id IN
-                                  (SELECT item_id FROM wish_sync WHERE custom = 1)""")
-                b.execute("DROP TABLE wish_sync")
+                                  (SELECT item_id FROM phone_sync WHERE custom = 1)""")
+                b.execute("DROP TABLE phone_sync")
             if Path(previous or dest).exists():
                 keep_popular_prices(b, previous or dest)
             removed = b.execute("DELETE FROM portfolio").rowcount

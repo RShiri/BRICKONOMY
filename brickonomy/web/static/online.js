@@ -108,6 +108,7 @@
       t.append(line);
     }
     if (i.notes) t.append(el("div", "ownnote", i.notes));
+    if (!i.sets && file.own && file.own[i.id]) t.append(editButton("own", i));
     return t;
   };
   const isFig = (i) => i.type === "M";
@@ -122,9 +123,8 @@
     $("onInSets").hidden = !inside.length;
     $("onNone").hidden = hits.length + inside.length > 0;
   };
-  const show = (d, sub) => {
-    data = d;
-    $("onSub").textContent = `${sub} Values from ${d.as_of}.`;
+  const sums = () => {
+    const d = data;
     $("onSums").replaceChildren(tile("Everything", d.items),
       tile("Sets", d.items.filter((i) => !isFig(i))),
       tile("Loose minifigures", d.items.filter(isFig)));
@@ -133,14 +133,21 @@
       t.lastChild.textContent += ", already counted in the sets";
       $("onSums").append(t);
     }
+  };
+  const show = (d, sub) => {
+    data = d;
+    $("onSub").textContent = `${sub} Values from ${d.as_of}.`.trim();
+    sums();
     $("onView").hidden = false;
     grid();
   };
 
-  // ── the sets still wanted ──────────────────────────────────────────────
-  // Kept in one encrypted file in a private repository, which the computer
-  // reads as well (wishlist.py). Without that setup the list is only shown.
-  let wants = {}, editing = null, catalog = null, saving = Promise.resolve();
+  // ── changing things ────────────────────────────────────────────────────
+  // The collection and the wishlist are kept in one encrypted file in a
+  // private repository, which the computer reads as well (phonesync.py).
+  // Without that setup both are only shown, as last published.
+  let file = {}, wants = {}, published = {}, known = {}, shown = "own";
+  let editing = null, catalog = null, saving = Promise.resolve();
   const said = (text) => { $("onSaid").textContent = text; };
   const b64 = (raw) => {
     let s = "";
@@ -157,14 +164,14 @@
   };
   const readList = async (list) => {
     const r = await github(list);
-    if (r.status === 404) return { items: {} };
+    if (r.status === 404) return { doc: {} };
     if (!r.ok) throw new Error(`GitHub refused the list (${r.status}).`);
-    const file = await r.json();
-    const blob = JSON.parse(atob(file.content.replace(/\s/g, "")));
-    return { items: (await unseal(blob, await listKey(list))).items, sha: file.sha };
+    const found = await r.json();
+    const blob = JSON.parse(atob(found.content.replace(/\s/g, "")));
+    return { doc: await unseal(blob, await listKey(list)), sha: found.sha };
   };
-  const writeList = async (list, items, sha) => {
-    const text = new TextEncoder().encode(JSON.stringify({ items }));
+  const writeList = async (list, doc, sha) => {
+    const text = new TextEncoder().encode(JSON.stringify(doc));
     const plain = new Uint8Array(Math.ceil(text.length / 16384) * 16384).fill(32);   // hides the length
     plain.set(text);
     const nonce = crypto.getRandomValues(new Uint8Array(12));
@@ -178,40 +185,53 @@
     return true;
   };
   const words = (e) => (e instanceof TypeError ? "Check the connection and try again." : e.message);
+  const take = (doc) => {
+    file = doc;
+    if (doc.items) wants = doc.items;
+    if (doc.own) data.items = Object.entries(doc.own).map(([id, o]) => owned(id, o));
+    draw();
+  };
   // Every change is made on the newest version, so the computer's are kept.
+  // Resolves to "" once saved, or to what went wrong.
   const change = (edit) => {
     const list = data.list;
     const job = saving.then(async () => {
-      if (!data || data.list !== list) return false;
-      said("Saving…");
       try {
         for (let i = 0; i < 4; i++) {
+          if (!data || data.list !== list) return "Locked before it was saved.";
           const now = await readList(list);
-          edit(now.items);
-          if (await writeList(list, now.items, now.sha)) {
-            if (!data || data.list !== list) return true;
-            wants = now.items;
-            said("Saved.");
-            drawWants();
-            return true;
+          if (!now.doc.own || !now.doc.items) {
+            return "Not saved: open the portfolio page on your computer once, so it can send what you have.";
+          }
+          edit(now.doc);
+          if (await writeList(list, now.doc, now.sha)) {
+            if (data && data.list === list) take(now.doc);
+            return "";
           }
         }
-        said("Not saved: the list is being changed elsewhere. Try again.");
-      } catch (e) { said(`Not saved. ${words(e)}`); }
-      return false;
+        return "Not saved: the list is being changed elsewhere. Try again.";
+      } catch (e) { return `Not saved. ${words(e)}`; }
     });
     saving = job;
     return job;
   };
-  const refreshWants = async () => {
+  const refresh = async () => {
     const list = data && data.list;
-    if (!list || editing) return;
+    if (!list) return;
     try {
       const now = await readList(list);
-      if (!data || data.list !== list || editing) return;
-      wants = now.items;
-      drawWants();
-    } catch (e) { said(`Showing the list from the last update of this page. ${words(e)}`); }
+      if (data && data.list === list) take(now.doc);
+    } catch (e) { said(`Showing the last update of this page. ${words(e)}`); }
+  };
+  // An item from the shared file, with what the last update knew about it.
+  const owned = (id, o) => {
+    const was = published[id] || {}, cat = known[id] || {};
+    const value = o.condition === "used" ? was.vused || cat.vused : was.vnew || cat.vnew;
+    const rate = (data.rates || {})[o.ccy];
+    const paid = typeof o.paid === "number" && rate ? o.paid * rate : null;
+    return { id, type: o.type, name: o.name, theme: o.theme, year: o.year, qty: o.qty,
+      condition: o.condition, notes: o.note, value: value || null, paid,
+      gain: value && paid ? (value - paid) / paid * 100 : null };
   };
   const loadCatalog = () => {
     catalog = catalog || fetch(app.dataset.index).then((r) => {
@@ -220,18 +240,17 @@
     }).then((d) => ({
       currency: d.currency,
       rows: d.rows.map((r) => ({ id: r[0], name: r[1], theme: r[2] >= 0 ? d.themes[r[2]] : "",
-        year: r[3], type: r[5], value: r[7] || 0, find: `${r[0]} ${r[1]}`.toLowerCase() })),
+        year: r[3], type: r[5], vnew: r[7] || 0, vused: r[8] || 0, find: `${r[0]} ${r[1]}`.toLowerCase() })),
     })).catch((e) => { catalog = null; throw e; });
     return catalog;
   };
-  let prices = {};
-  const drawWants = () => {
-    const published = Object.fromEntries((data.wanted || []).map((w) => [w.id, w.value]));
-    const list = Object.entries(wants).map(([id, w]) => ({ ...w, id, value: published[id] || prices[id] }))
-      .sort((a, b) => String(b.added || "").localeCompare(String(a.added || "")) || a.id.localeCompare(b.id));
-    $("onWantCount").textContent = list.length ? `(${list.length})` : "";
-    $("onWantNone").hidden = list.length > 0;
-    $("onWantedList").replaceChildren(...list.map(wantRow));
+  const wantedValue = (id) => (published[id] || {}).vnew || (known[id] || {}).vnew;
+  const editButton = (kind, i) => {
+    const b = el("button", "btn-ghost ownedit", "Edit");
+    b.type = "button";
+    b.setAttribute("aria-label", `Edit ${i.name || i.id}`);
+    b.addEventListener("click", () => openEditor(kind, i.id));
+    return b;
   };
   const wantRow = (w) => {
     const row = el("li", "want"), text = el("div", "want-text");
@@ -240,62 +259,121 @@
     text.append(el("b", "", w.name || w.id), el("div", "addopt-meta", [w.id, w.theme, w.year,
       w.qty > 1 && `want ${w.qty}`, have && `have ${have.qty}`].filter(Boolean).join(" · ")));
     if (w.note) text.append(el("div", "ownnote", w.note));
-    row.append(el("div", "want-price", w.value ? `${cash(w.value)} new` : "not priced"));
-    if (!data.list) return row;
-    if (editing !== w.id) {
-      const b = el("button", "btn-ghost", "Edit");
-      b.type = "button";
-      b.setAttribute("aria-label", `Edit ${w.name || w.id}`);
-      b.addEventListener("click", () => { editing = w.id; drawWants(); });
-      row.append(b);
-      return row;
-    }
-    const form = el("form", "want-edit");
-    const field = (label, name, value, more = {}) => {
-      const box = el("label", "", label), input = el("input", "inp");
-      Object.assign(input, { name, value, ...more });
-      box.append(input);
-      form.append(box);
-    };
-    field("Name", "name", w.name || "", { maxLength: 120 });
-    field("How many", "qty", w.qty || 1, { type: "number", min: 1, max: 99, inputMode: "numeric" });
-    field("Note", "note", w.note || "", { maxLength: 200 });
-    const acts = el("div", "wishacts");
-    const act = (label, cls, type, run) => {
-      const b = el("button", cls, label);
-      b.type = type;
-      if (run) b.addEventListener("click", run);
-      acts.append(b);
-    };
-    const finish = async (edit) => {
-      acts.querySelectorAll("button").forEach((b) => { b.disabled = true; });
-      editing = null;
-      if (await change(edit)) return;
-      editing = w.id;                       // what was typed is still in the form
-      acts.querySelectorAll("button").forEach((b) => { b.disabled = false; });
-    };
-    act("Save", "btn-primary", "submit");
-    act("Cancel", "btn-ghost", "button", () => { editing = null; drawWants(); });
-    act("Remove", "btn-ghost btn-danger", "button", () => finish((items) => { delete items[w.id]; }));
-    form.append(acts);
-    form.addEventListener("submit", (e) => {
-      e.preventDefault();
-      const f = form.elements, name = f.name.value.trim(), note = f.note.value.trim();
-      const qty = Math.min(99, Math.max(1, parseInt(f.qty.value, 10) || 1));
-      finish((items) => { items[w.id] = { ...(items[w.id] || w), name: name || w.id, qty, note }; delete items[w.id].value; delete items[w.id].id; });
-    });
-    row.append(form);
+    const value = wantedValue(w.id);
+    row.append(el("div", "want-price", value ? `${cash(value)} new` : "not priced"));
+    if (file.items) row.append(editButton("items", w));
     return row;
   };
-  const addWant = (i) => {
+  const drawWants = () => {
+    const list = Object.entries(wants).map(([id, w]) => ({ ...w, id }))
+      .sort((a, b) => String(b.added || "").localeCompare(String(a.added || "")) || a.id.localeCompare(b.id));
+    $("onWantCount").textContent = list.length ? `(${list.length})` : "";
+    $("onWantNone").hidden = list.length > 0;
+    $("onWantedList").replaceChildren(...list.map(wantRow));
+  };
+  const draw = () => {
+    data.items.sort((a, b) => (b.value || 0) * b.qty - (a.value || 0) * a.qty);
+    sums();
+    grid();
+    drawWants();
+  };
+
+  // ── the edit window ────────────────────────────────────────────────────
+  const form = $("onEditForm"), field = form.elements;
+  // `fresh` is an item picked in the search that is on neither list yet.
+  const openEditor = (kind, id, fresh) => {
+    const was = (file[kind] || {})[id], i = was || fresh;
+    if (!i) return;
+    editing = { kind, id, was, fresh };
+    $("onEditPic").replaceChildren(picture({ ...i, id }));
+    $("onEditTitle").textContent = i.name || id;
+    $("onEditMeta").textContent = [id, i.theme, i.year].filter(Boolean).join(" · ");
+    $("onEditSaid").textContent = "";
+    form.querySelectorAll("[data-for=own]").forEach((n) => { n.hidden = kind !== "own"; });
+    form.querySelector("[data-for=name]").hidden = !!known[id];
+    field.name.value = i.name || id;
+    field.qty.value = i.qty || 1;
+    field.condition.value = i.condition || "new";
+    field.paid.value = typeof i.paid === "number" ? String(Math.round(i.paid * 100) / 100) : "";
+    field.ccy.value = i.ccy || data.currency;
+    field.date.value = i.date || "";
+    field.note.value = i.note || "";
+    editing.typed = read();
+    $("onGot").hidden = kind !== "items" || !was;
+    $("onRemove").hidden = !was;
+    $("onRemove").textContent = "Remove";
+    busy(false);
+    $("onEdit").showModal();
+  };
+  const busy = (on) => form.querySelectorAll("button").forEach((b) => { b.disabled = on; });
+  const close = () => { editing = null; if ($("onEdit").open) $("onEdit").close(); };
+  const read = () => {
+    const paid = field.paid.value.replace(/[₪$€£\s]/g, "").replace(/,(?=\d{3}(\D|$))/g, "").replace(",", ".");
+    const out = { name: field.name.value.trim(), qty: Math.min(999, Math.max(1, parseInt(field.qty.value, 10) || 1)),
+      note: field.note.value.trim() || null };
+    if (editing.kind !== "own") return out;
+    // An empty price is unknown; 0 is a real price.
+    return { ...out, condition: field.condition.value, date: field.date.value || null,
+      paid: paid === "" ? null : /^\d+(\.\d+)?$/.test(paid) ? Number(paid) : NaN, ccy: field.ccy.value };
+  };
+  const save = async (edit, done) => {
+    busy(true);
+    $("onEditSaid").textContent = "Saving…";
+    const wrong = await change(edit);
+    busy(false);
+    if (!editing) return;                         // locked meanwhile
+    if (wrong) { $("onEditSaid").textContent = wrong; return; }
+    close();
+    said(done);
+  };
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const { kind, id, typed, was, fresh } = editing, now = read();
+    if (Number.isNaN(now.paid)) { $("onEditSaid").textContent = "Write the price as a number, or leave it empty."; return; }
+    // Only what was changed here is written over the newest version.
+    const changed = Object.fromEntries(Object.entries(now).filter(([k, v]) => !was || v !== typed[k]));
+    if ("paid" in changed || "ccy" in changed) {
+      changed.ccy = now.ccy;
+      if (!("paid" in changed)) changed.paid = was.paid;
+    }
+    save((doc) => {
+      const base = doc[kind][id] || was || { name: fresh.name, theme: fresh.theme, year: fresh.year,
+        type: fresh.type, added: new Date().toISOString().slice(0, 10) };
+      doc[kind][id] = { ...base, ...changed };
+      if (kind === "own" && doc[kind][id].paid === null) doc[kind][id].ccy = null;
+      if (fresh && fresh.from === "items") {      // bought: one less to look for
+        const w = doc.items[id];
+        if (w && w.qty > 1) w.qty -= 1; else delete doc.items[id];
+      }
+    }, `Saved ${now.name || id}.`);
+  });
+  $("onRemove").addEventListener("click", () => {
+    const { kind, id, was } = editing;
+    if ($("onRemove").textContent === "Remove") { $("onRemove").textContent = "Remove for good?"; return; }
+    save((doc) => { delete doc[kind][id]; }, `Removed ${was.name || id}.`);
+  });
+  $("onGot").addEventListener("click", () => {
+    const { id, was } = editing, have = (file.own || {})[id];
+    close();
+    // A copy already owned has a price of its own, so that one is opened.
+    if (have) { openEditor("own", id); $("onEditSaid").textContent = `You already have ${have.qty}. Raise the number here, and remove it from the wanted list.`; }
+    else openEditor("own", id, { ...was, qty: 1, note: null, from: "items" });
+  });
+  $("onCancel").addEventListener("click", close);
+  // Fires late, when another item may already be open in its place.
+  $("onEdit").addEventListener("close", () => { if (!$("onEdit").open) editing = null; });
+
+  const pick = (i) => {
     $("onFind").value = "";
     $("onFound").hidden = true;
-    if (wants[i.id]) { said(`${i.name} is already on the list.`); return; }
-    if (i.value) prices[i.id] = i.value;
-    change((items) => {
-      items[i.id] = items[i.id] || { name: i.name, theme: i.theme, year: i.year, type: i.type,
-        qty: 1, added: new Date().toISOString().slice(0, 10) };
-    }).then((ok) => { if (ok && i.byHand && data) { editing = i.id; drawWants(); } });
+    const mine = shown === "own" ? "own" : "items";
+    if (!file[mine]) { said("Still loading your lists. Try again in a moment."); refresh(); return; }
+    if (mine === "own" || i.byHand || file.items[i.id]) { openEditor(mine, i.id, i); return; }
+    said("Saving…");
+    change((doc) => {
+      doc.items[i.id] = doc.items[i.id] || { name: i.name, theme: i.theme, year: i.year, type: i.type,
+        qty: 1, note: null, added: new Date().toISOString().slice(0, 10) };
+    }).then((wrong) => said(wrong || `Added ${i.name}.`));
   };
   const find = async () => {
     const typed = $("onFind").value.trim(), parts = typed.toLowerCase().split(/\s+/), box = $("onFound");
@@ -313,16 +391,17 @@
       o.type = "button";
       mid.append(el("div", "addopt-name", i.name),
         el("div", "addopt-meta", [i.id, i.theme, i.year].filter(Boolean).join(" · ")));
-      o.append(picture(i), mid, el("div", "addopt-val", wants[i.id] ? "on the list" : "Add"));
-      o.addEventListener("click", () => addWant(i));
+      o.append(picture(i), mid, el("div", "addopt-val", (file[shown === "own" ? "own" : "items"] || {})[i.id] ? "on the list" : "Add"));
+      o.addEventListener("click", () => pick(i));
       return o;
     }));
     // A set announced after the catalog was made can still be listed.
     const id = typed.replace(/^(\d+)-\d+$/, "$1");
-    if (/^\d{4,7}$/.test(id) && !hits.some((i) => i.id === id)) {
+    const fig = /^[a-z]{2,8}\d{2,5}[a-z]?$/i.test(id);
+    if ((fig || /^\d{4,7}$/.test(id)) && !hits.some((i) => i.id === id)) {
       const o = el("button", "addopt byhand", `Add ${id}, which is not in the catalog`);
       o.type = "button";
-      o.addEventListener("click", () => addWant({ id, name: `Set ${id}`, type: "S", byHand: true }));
+      o.addEventListener("click", () => pick({ id, name: fig ? id : `Set ${id}`, type: fig ? "M" : "S", byHand: true }));
       box.append(o);
     } else if (!hits.length) {
       box.append(el("div", "addempty", `${note || "Nothing matches. "}A set that is not out yet can be added by its number.`));
@@ -333,8 +412,13 @@
   $("onFind").addEventListener("input", () => { clearTimeout(typing); typing = setTimeout(find, 160); });
   document.addEventListener("click", (e) => { if (!$("onAdd").contains(e.target)) $("onFound").hidden = true; });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("onFound").hidden = true; });
-  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshWants(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && !editing) refresh(); });
   const view = (name) => {
+    shown = name;
+    said(data.list ? "" : "Only for viewing. To edit from here, turn on Edit from my phone on the portfolio page on your computer.");
+    $("onFound").hidden = true;
+    $("onFind").value = "";
+    $("onFind").placeholder = name === "own" ? "Add to my collection: name or number" : "Add a set I want: name or number";
     $("onOwn").hidden = name !== "own";
     $("onWanted").hidden = name !== "want";
     $("onViews").querySelectorAll("[data-view]").forEach((b) => {
@@ -348,45 +432,61 @@
   });
   const showOwner = (d) => {
     show(d, "Only someone with the password sees this.");
-    $("onLogin").hidden = true;
+    $("onLogin").hidden = $("onSignRow").hidden = true;
+    $("onOwn").hidden = false;
     $("onViews").hidden = $("onLock").hidden = false;
     $("onAdd").hidden = !d.list;
+    published = Object.fromEntries([...(d.wanted || []).map((w) => [w.id, { vnew: w.value }]),
+      ...d.items.map((i) => [i.id, i])]);
+    file = {};
     wants = Object.fromEntries((d.wanted || []).map((w) => [w.id, w]));
-    said(d.list ? "" : "To add sets from here, turn on Wishlist from my phone on the portfolio page on your computer.");
     drawWants();
     view("own");
-    refreshWants();
-    if (d.list) loadCatalog().then((c) => {
-      if (!data || c.currency !== data.currency) return;
-      prices = Object.fromEntries(c.rows.filter((i) => i.value).map((i) => [i.id, i.value]));
-      if (!editing) drawWants();
+    if (!d.list) return;
+    refresh();
+    loadCatalog().then((c) => {
+      if (data !== d) return;
+      const priced = c.currency === d.currency;
+      known = Object.fromEntries(c.rows.map((i) => [i.id, priced ? i : {}]));
+      if (file.own) take(file); else drawWants();
     }).catch(() => {});
   };
-  $("onFilter").addEventListener("input", grid);
-  $("onKind").addEventListener("click", (e) => {
-    const b = e.target.closest("[data-kind]");
-    if (!b) return;
-    kind = b.dataset.kind;
-    $("onKind").querySelectorAll("[data-kind]").forEach((o) => {
-      o.classList.toggle("on", o === b);
-      o.setAttribute("aria-pressed", String(o === b));
-    });
-    grid();
-  });
 
   // ── who is looking ─────────────────────────────────────────────────────
   const UNREACHABLE = "The page could not load its data. Check the connection and try again.";
   const lock = () => {
+    close();
     data = null;
+    file = {};
     wants = {};
-    editing = null;
+    published = {};
     ["onView", "onLock", "onViews", "onFound"].forEach((id) => { $(id).hidden = true; });
     ["onGrid", "onSetGrid", "onSums", "onWantedList"].forEach((id) => $(id).replaceChildren());
     $("onFilter").value = $("onFind").value = "";
-    $("onSub").textContent = "Locked. Enter the password to see it.";
-    $("onLogin").hidden = false;
+    $("onLogin").hidden = $("onSignRow").hidden = true;
   };
-  $("onLock").addEventListener("click", () => { forget(); lock(); });
+  // Without the password: what is open to everyone, or else the lock.
+  const outside = async () => {
+    lock();
+    $("onSub").textContent = "Loading…";
+    let open = null;
+    try { ({ open } = await load()); } catch { say(UNREACHABLE); }
+    if (data) return;                             // signed in meanwhile
+    $("onLoginTitle").textContent = open ? "Sign in" : "Open the portfolio";
+    if (open) {
+      show(open, "");
+      $("onSignRow").hidden = false;
+    } else {
+      $("onSub").textContent = "Locked. Enter the password to see it.";
+      $("onLogin").hidden = false;
+    }
+  };
+  $("onSign").addEventListener("click", () => {
+    $("onSignRow").hidden = true;
+    $("onLogin").hidden = false;
+    $("onForm").elements.password.focus();
+  });
+  $("onLock").addEventListener("click", () => { forget(); outside(); });
   $("onForm").addEventListener("submit", async (e) => {
     e.preventDefault();
     const field = e.target.elements.password, button = e.target.querySelector("button");
@@ -421,15 +521,15 @@
   };
   const back = async () => {
     const mine = await kept("readonly", (s) => s.get("owner")).catch(() => null);
-    if (!mine) { lock(); return; }
+    if (!mine) { outside(); return; }
     $("onSub").textContent = "Loading…";
     try {
       const { owner } = await load();
       const opened = owner && owner.salt === mine.salt && await unseal(owner, mine.key).catch(() => null);
       if (opened) { showOwner(opened); return; }
       forget();                                   // the password was changed
-      lock();
-    } catch { lock(); say(UNREACHABLE); }
+      outside();
+    } catch { outside(); }
   };
   window.addEventListener("hashchange", () => location.reload());
 

@@ -616,11 +616,11 @@ def _run_refresh_locked(scope, item_id, force, theme, limit, progress, log,
     try:
         if scope == "priority":
             # Sets added on the phone since yesterday get a price tonight.
-            from . import wishlist
+            from . import phonesync
             try:
-                wishlist.sync(conn)
-            except wishlist.ShareError as exc:
-                log(f"  wishlist not synced: {exc}")
+                phonesync.sync(conn)
+            except phonesync.ShareError as exc:
+                log(f"  phone changes not synced: {exc}")
         targets = select_targets(conn, scope, item_id, theme)
 
         if limit:

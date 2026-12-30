@@ -73,15 +73,27 @@
 .want .ownnote { white-space: normal; }
 .want-price { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .want .btn-ghost, .want .btn-primary { min-height: 44px; }
-.want-edit { grid-column: 1 / -1; display: grid; gap: 12px; max-width: 440px; padding: 8px 0; }
-.want-edit label { display: grid; gap: 4px; }
-.want-edit .inp { width: 100%; padding: 10px 12px; }
+.onedit { width: min(480px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto; box-sizing: border-box; padding: 20px; border: 1px solid var(--line-strong); background: var(--page); color: inherit; }
+.onedit::backdrop { background: rgba(0, 0, 0, .55); }
+.onedit form, .onedit label { display: grid; gap: 14px; }
+.onedit label { gap: 4px; min-width: 0; }
+.onedit [hidden] { display: none; }
+.onedit .inp { width: 100%; min-height: 44px; padding: 10px 12px; box-sizing: border-box; }
+.onedit-head { display: flex; gap: 14px; align-items: center; }
+.onedit-head img { width: 64px; height: 64px; object-fit: contain; }
+.onedit-head h3 { margin: 0; overflow-wrap: anywhere; }
+.onedit-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.onedit .wishacts { flex-wrap: wrap; }
+.onedit .wishacts button { min-height: 44px; }
+.onerr { margin: 0; min-height: 1.4em; }
+.ongrid .figtile { display: flex; flex-direction: column; }
+.ongrid .ownedit { margin-top: auto; }
 .steps { padding-left: 22px; }
 .steps li { margin: 8px 0; }
 @media (max-width: 640px) {
   .want { grid-template-columns: 64px minmax(0, 1fr) auto; }
   .want > .want-price { grid-column: 2; }
-  .want > .btn-ghost { grid-column: 3; grid-row: 1 / span 2; }
+  .want > .btn-ghost { align-self: center; margin: 0; grid-column: 3; grid-row: 1 / span 2; }
   /* iOS zooms into any field with smaller text. */
   #onApp .inp { font-size: 16px; }
 }

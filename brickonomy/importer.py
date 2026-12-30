@@ -76,6 +76,13 @@ def parse_money(raw: str):
     return float(digits), (ccy or "USD")
 
 
+def iso_date(raw):
+    """'06/28/2025' (BrickEconomy, month first) -> '2025-06-28'. A date box
+    shows nothing for the first form, and saving would then erase it."""
+    m = re.fullmatch(r"(\d{1,2})/(\d{1,2})/(\d{4})", raw or "")
+    return f"{m[3]}-{int(m[1]):02}-{int(m[2]):02}" if m and int(m[1]) <= 12 else raw
+
+
 # BrickEconomy's condition labels. Everything that is not factory-sealed is
 # valued as used: an "as new" set is still an opened set on the second-hand
 # market, and pricing it at sealed rates overstates a collection badly.

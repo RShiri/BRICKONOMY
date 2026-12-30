@@ -21,7 +21,7 @@ from fastapi.templating import Jinja2Templates
 from .. import db as dbq
 from .. import bricklink_api
 from .. import lockbox
-from .. import share, wishlist
+from .. import phonesync, share
 from ..analytics import forecast as forecast_mod
 from ..analytics import growth as growth_mod
 from ..analytics import lifecycle
@@ -35,7 +35,7 @@ from ..analytics.valuation import blend, current_value, headline_detail
 from ..compat import LEGACY_DB_PATH
 from ..config import SUPPORTED_CURRENCIES, get_config
 from ..currency import CURRENCY_SYMBOLS, convert, money, rates_status
-from ..importer import (_as_int as as_int, item_type_for, normalize_item_id, parse_condition,
+from ..importer import (_as_int as as_int, iso_date, item_type_for, normalize_item_id, parse_condition,
                         parse_money, sold_off)
 from .. import refresh as refresh_mod
 from . import jobs, towers
@@ -1425,7 +1425,7 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
                 "item_type": row["item_type"], "qty": qty,
                 "paid": paid, "paid_raw": row["purchase_price"],
                 "paid_ccy": row["purchase_currency"] or "USD",
-                "purchase_date": row["purchase_date"], "condition": row["condition"],
+                "purchase_date": iso_date(row["purchase_date"]), "condition": row["condition"],
                 "value": v, "gain": gain, "notes": row["notes"],
                 # The same condition the Value beside it uses. Defaulting to
                 # new put a used holding's used value next to the change in
@@ -1457,9 +1457,10 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
         wishes, wish_total = [], 0.0
         for row in conn.execute(
                 """SELECT p.item_id, p.wanted, i.name, i.theme, i.year, i.item_type,
-                          i.retail_price, i.retail_currency, w.note
+                          i.retail_price, i.retail_currency,
+                          json_extract(w.seen, '$.note') AS note
                    FROM portfolio p JOIN items i ON i.item_id = p.item_id
-                   LEFT JOIN wish_sync w ON w.item_id = p.item_id
+                   LEFT JOIN phone_sync w ON w.item_id = p.item_id AND w.kind = 'items'
                    WHERE p.wanted > 0 ORDER BY i.item_id"""):
             value, _, _ = current_value(conn, row["item_id"], "new")
             v = disp(conn, value, "ILS", ccy)
@@ -1488,7 +1489,7 @@ def portfolio_page(request: Request, edit: str = None, imported: int = None,
             online=online, share_state=None if STATIC_MODE else share.state(),
             share=share,
             imported=imported, skipped=skipped, removed=removed,
-            wishlist=wishes, wishlist_mod=wishlist, wish_total=wish_total,
+            wishlist=wishes, phonesync=phonesync, wish_total=wish_total,
         ))
     finally:
         conn.close()
@@ -1534,8 +1535,9 @@ def portfolio_online_action(request: Request, action: str, password: str = Form(
         return Response("Refused: this form was not sent from this app.", 403)
     steps = {"password": lambda: share.set_password(password), "update": lambda: None,
              "show": share.start_guest, "hide": share.stop_guest,
+             "open": lambda: share.set_open(True), "close": lambda: share.set_open(False),
              "remove": share.remove, "uploaded": share.mark_uploaded,
-             "list": lambda: wishlist.connect(token), "unlist": wishlist.disconnect}
+             "list": lambda: phonesync.connect(token), "unlist": phonesync.disconnect}
     if action not in steps:
         return Response("Not found", 404)
     conn = get_conn()
@@ -1545,7 +1547,7 @@ def portfolio_online_action(request: Request, action: str, password: str = Form(
             said = "Marked as uploaded."
         else:
             try:
-                wishlist.sync(conn)
+                phonesync.sync(conn)
             except share.ShareError:
                 pass                  # the page itself can still be updated
             share.publish(conn)
@@ -1557,7 +1559,7 @@ def portfolio_online_action(request: Request, action: str, password: str = Form(
     return RedirectResponse(f"/portfolio?online={quote(said)}#online", status_code=303)
 
 
-@app.post("/api/portfolio/wishlist/sync")
+@app.post("/api/portfolio/phone/sync")
 def portfolio_wishlist_sync(request: Request):
     """Bring in what was changed on the phone. Asked by the portfolio page
     once it is open, so a slow answer from GitHub does not hold it up."""
@@ -1565,7 +1567,7 @@ def portfolio_wishlist_sync(request: Request):
         return Response("Refused: this was not sent from this app.", 403)
     conn = get_conn()
     try:
-        return {"changed": wishlist.sync(conn)}
+        return {"changed": phonesync.sync(conn)}
     except share.ShareError as exc:
         return {"changed": False, "error": str(exc)}
     finally:
