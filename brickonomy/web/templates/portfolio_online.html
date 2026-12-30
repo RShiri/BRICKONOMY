@@ -6,17 +6,19 @@
 <link rel="stylesheet" href="{{ u('/static/collection.css') }}?v={{ asset_v }}">
 <div class="hero">
   <h1 id="onTitle">My collection</h1>
-  <p class="sub" id="onSub">Locked. Enter the password to see it.</p>
+  <p class="sub" id="onSub">Loading…</p>
 </div>
-<div id="onApp" data-src="{{ data_url }}">
+<div id="onApp" data-src="{{ data_url }}" data-index="{{ index_url }}">
   <noscript><div class="card">This page needs JavaScript.</div></noscript>
   <div class="notice" id="onMsg" role="status" hidden></div>
+  <div class="onviews" id="onSignRow" hidden><button class="btn-ghost" type="button" id="onSign">Owner sign-in</button></div>
   <div class="card onlogin" id="onLogin" hidden>
-    <h3>Open the portfolio</h3>
+    <h3 id="onLoginTitle">Open the portfolio</h3>
     <form id="onForm">
       {# A name for password managers to file the password under. #}
       <input type="text" name="username" value="portfolio" autocomplete="username" hidden>
       <label>Password <input class="inp" type="password" name="password" required autocomplete="current-password"></label>
+      <label class="onstay"><input type="checkbox" name="stay"> Stay signed in on this device</label>
       <button class="btn-primary" type="submit">Open</button>
     </form>
   </div>
@@ -32,6 +34,18 @@
         <button class="btn-ghost" type="button" id="onOut">Sign out</button>
       </div>
     </div>
+    <div class="toggle onviews" id="onViews" role="group" aria-label="Show" hidden>
+      <button type="button" class="chip on" data-view="own" aria-pressed="true">My collection</button>
+      <button type="button" class="chip" data-view="want" aria-pressed="false">Sets I want <span id="onWantCount"></span></button>
+      <button class="btn-ghost" type="button" id="onLock" hidden>Lock</button>
+    </div>
+    <div class="addsearch" id="onAdd" hidden>
+      <input class="inp" type="search" id="onFind" aria-label="Add to this list"
+             autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <div class="addresults" id="onFound" hidden></div>
+    </div>
+    <p class="soft" id="onSaid" role="status"></p>
+    <div id="onOwn">
     <div class="tiles" id="onSums"></div>
     <div class="card">
       <h3>Items</h3>
@@ -42,7 +56,6 @@
           <button type="button" class="chip" data-kind="S" aria-pressed="false">Sets</button>
           <button type="button" class="chip" data-kind="M" aria-pressed="false">Minifigures</button>
         </div>
-        <button class="btn-ghost" type="button" id="onLock" hidden>Lock</button>
       </div>
       <div class="figgrid ongrid" id="onGrid"></div>
       <div class="insets" id="onInSets" hidden>
@@ -51,7 +64,35 @@
       </div>
       <p class="soft" id="onNone" hidden>Nothing matches that filter.</p>
     </div>
-    <div class="card" id="onWanted" hidden><h3>Wishlist</h3><ul id="onWantedList"></ul></div>
+    </div>
+    <div class="card" id="onWanted" hidden>
+      <h3>Sets I want</h3>
+      <ul class="wants" id="onWantedList"></ul>
+      <p class="soft" id="onWantNone" hidden>Nothing here yet.</p>
+    </div>
+    <dialog class="onedit" id="onEdit" aria-labelledby="onEditTitle">
+      <form id="onEditForm">
+        <div class="onedit-head"><div id="onEditPic"></div><div><h3 id="onEditTitle"></h3><div class="addopt-meta" id="onEditMeta"></div></div></div>
+        <label data-for="name">Name <input class="inp" name="name" maxlength="120" required></label>
+        <div class="onedit-pair">
+          <label>How many <input class="inp" name="qty" type="number" min="1" max="999" inputmode="numeric" required></label>
+          <label data-for="own">Condition <select class="inp" name="condition"><option value="new">New / sealed</option><option value="used">Used</option></select></label>
+        </div>
+        <div class="onedit-pair" data-for="own">
+          <label>Paid, each <input class="inp" name="paid" inputmode="decimal" placeholder="not recorded" autocomplete="off"></label>
+          <label>Currency <select class="inp" name="ccy"><option>ILS</option><option>USD</option><option>EUR</option><option>GBP</option></select></label>
+        </div>
+        <label data-for="own">Bought on <input class="inp" name="date" type="date"></label>
+        <label>Note <input class="inp" name="note" maxlength="300" autocomplete="off"></label>
+        <p class="onerr" id="onEditSaid" role="alert"></p>
+        <div class="wishacts">
+          <button class="btn-primary" type="submit">Save</button>
+          <button class="btn-ghost" type="button" id="onGot">I got it</button>
+          <button class="btn-ghost" type="button" id="onCancel">Cancel</button>
+          <button class="btn-ghost btn-danger" type="button" id="onRemove">Remove</button>
+        </div>
+      </form>
+    </dialog>
   </div>
 </div>
 {% endblock %}

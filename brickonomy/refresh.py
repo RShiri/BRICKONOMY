@@ -614,6 +614,14 @@ def _run_refresh_locked(scope, item_id, force, theme, limit, progress, log,
         with_figs = scope == "priority" and not inventory_only
     conn = dbq.connect()
     try:
+        if scope == "priority":
+            # Sets added on the phone since yesterday get a price tonight.
+            from . import phonesync
+            try:
+                phonesync.sync(conn)
+                phonesync.show_open(conn)
+            except phonesync.ShareError as exc:
+                log(f"  phone changes not synced: {exc}")
         targets = select_targets(conn, scope, item_id, theme)
 
         if limit:

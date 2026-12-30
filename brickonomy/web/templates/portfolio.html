@@ -245,6 +245,9 @@
   </div>
 </div>
 
+{% if not static_mode and phonesync.connected() %}
+<p class="notice" id="wishSync" role="status" hidden></p>
+{% endif %}
 {% if wishlist %}
 <div class="card">
   <h3>Wishlist <span class="soft">— {{ wishlist|length }} wanted, {{ wish_total|money(ccy) }} to buy at today's prices</span></h3>
@@ -260,7 +263,7 @@
     {% for w in wishlist %}
     <tr>
       <td>{{ m.thumb(w.item_id, w.item_type, img_url) }}<a href="{{ u('/sets/' ~ w.item_id) }}">{{ w.item_id }} {{ w.name }}</a>
-          {{ m.buy_window_chip(w.window) }}</td>
+          {{ m.buy_window_chip(w.window) }}{% if w.note %}<div class="ownnote">{{ w.note }}</div>{% endif %}</td>
       <td>{{ w.theme or '—' }}</td>
       <td class="num" data-v="{{ w.wanted }}">{{ w.wanted }}</td>
       <td class="num" data-v="{{ w.retail or '' }}"
@@ -330,7 +333,7 @@
     <a href="{{ share.upload_url() }}" target="_blank" rel="noopener">upload it on GitHub</a> and press Uploaded.{% endif %}</p>
   {% endif %}
   {% if share_state.key %}
-  <p style="margin-top:0"><a href="{{ share.online_url() }}" target="_blank" rel="noopener">Your online page</a> opens with your password.
+  <p style="margin-top:0"><a href="{{ share.online_url() }}" target="_blank" rel="noopener">Your online page</a> {{ "is open to everyone, and your password unlocks the rest." if share_state.open else "opens with your password." }}
     {% if share_state.published_at %}Last updated {{ share_state.published_at|replace('T', ' ') }}.{% endif %}
     It changes only when you update it here.</p>
   {% endif %}
@@ -343,7 +346,11 @@
   {% endif %}
   {% if share_state.key %}
   <h4>Show to others</h4>
-  {% if share.guest_link() %}
+  {% if share_state.open %}
+  <p>On for everyone. Anyone who opens the page sees your items and their value. What you paid, dates, notes, the sets you want and editing need your password.
+    {% if phonesync.live_url() %}Your edits show there within about five minutes, from the phone or from here.{% elif phonesync.connected() %}Edits show there only after Update online page, because {{ phonesync.repo() }} is private. Make it public in its settings on GitHub to have them show by themselves.{% endif %}</p>
+  <form method="post" action="/portfolio/online/close"><button class="btn-ghost" type="submit">Ask for the password again</button></form>
+  {% elif share.guest_link() %}
   <p>Anyone with this link sees the items and their value. They do not see what you paid, dates, notes or your wishlist.</p>
   <form method="post" action="/portfolio/online/hide" class="searchrow">
     <input class="inp" id="onLink" readonly value="{{ share.guest_link() }}" aria-label="Link to share" onfocus="this.select()">
@@ -352,7 +359,29 @@
   <p class="soft">Stopping closes the link on the site. Someone who kept the link could still open an older version from the site's public history.</p>
   {% else %}
   <p>Off. Only your password opens the page. A link would show the items and their value, without what you paid, dates, notes or your wishlist.</p>
-  <form method="post" action="/portfolio/online/show"><button class="btn-ghost" type="submit">Create a link</button></form>
+  <form method="post" class="searchrow">
+    <button class="btn-ghost" formaction="/portfolio/online/show">Create a link</button>
+    <button class="btn-ghost" formaction="/portfolio/online/open">Show it to everyone, without a link</button>
+  </form>
+  {% endif %}
+  {% endif %}
+  {% if share_state.key and phonesync.repo() %}
+  <h4>Edit from my phone</h4>
+  {% if phonesync.connected() %}
+  <p>On. What you add, change or remove on your online page shows up here when you open this page, and the other way round.</p>
+  <form method="post" action="/portfolio/online/unlist"><button class="btn-ghost" type="submit">Turn off</button></form>
+  {% else %}
+  <p>Off, so your online page is only for viewing. To edit your collection and wishlist there, a copy of both is kept in a GitHub repository of its own. The repository is public so your edits can show to visitors by themselves, but this copy is encrypted: nobody can read what you paid, your notes or the sets you want. Set it up once:</p>
+  <ol class="steps">
+    <li><a href="{{ phonesync.new_repo_url() }}" target="_blank" rel="noopener">Create the repository</a>. Everything is filled in: press Create repository.</li>
+    <li><a href="{{ phonesync.new_key_url() }}" target="_blank" rel="noopener">Make a key for it</a>. Under Repository access choose <b>Only select repositories</b> and pick <b>{{ phonesync.repo().split('/')[1] }}</b>. Under Permissions, Contents should say Read and write. Press Generate token and copy it.</li>
+    <li>Paste the key here.</li>
+  </ol>
+  <form method="post" action="/portfolio/online/list" class="searchrow">
+    <input class="inp" type="password" name="token" required placeholder="github_pat_…" aria-label="GitHub key" autocomplete="off" spellcheck="false">
+    <button class="btn-primary" type="submit">Connect and publish</button>
+  </form>
+  <p class="soft">The key opens only that repository, not the site, and works for a year. Anyone with your page's password can then edit too.</p>
   {% endif %}
   {% endif %}
   <details {{ 'open' if not share_state.key }}>
