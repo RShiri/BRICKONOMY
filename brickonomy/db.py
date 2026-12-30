@@ -92,6 +92,14 @@ CREATE TABLE IF NOT EXISTS set_minifigs (    -- which figs are in which set
     PRIMARY KEY (set_id, fig_id),
     FOREIGN KEY(set_id) REFERENCES items(item_id)
 );
+
+CREATE TABLE IF NOT EXISTS phone_sync (      -- both lists as of the last sync
+    kind TEXT NOT NULL,                      -- 'own' or 'items' (wanted)
+    item_id TEXT NOT NULL,
+    seen TEXT,                               -- the synced fields, as JSON
+    custom INTEGER NOT NULL DEFAULT 0,       -- added by hand, not in the catalog
+    PRIMARY KEY (kind, item_id)
+);
 """
 
 MIGRATIONS = [

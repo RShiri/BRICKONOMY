@@ -1,11 +1,14 @@
 """Publish the portfolio online, locked, and optionally show it to guests.
 
-The site is static and its repository is public, so everything here is
+The site is static and its repository is public, so what is private here is
 encrypted before it leaves this computer (lockbox.py). One file is published,
 docs/portfolio-data.json, holding up to two sealed versions:
 
   owner   everything, opened with a password
   guest   items and values only, opened by the key inside a link
+
+If the owner chooses to show the collection to everyone, what a guest would
+see is also there as it is, under "open".
 
 What was paid, when, the notes and the wishlist are left out of the guest
 version when it is made, so they are not merely hidden from guests.
@@ -28,7 +31,8 @@ from pathlib import Path
 from . import db as dbq
 from . import lockbox
 from .compat import REPO_ROOT
-from .config import get_config
+from .config import SUPPORTED_CURRENCIES, get_config
+from .importer import iso_date
 
 STATE_FILE = REPO_ROOT / "portfolio_share.json"
 DATA_FILE = "docs/portfolio-data.json"
@@ -86,6 +90,13 @@ def stop_guest():
     _save(guest=None, pending=True)
 
 
+def set_open(on: bool):
+    """Let anyone who opens the page see what a guest would, or stop."""
+    if on and not state().get("key"):
+        raise ShareError("Choose a password first. You will need it to edit.")
+    _save(open=on, pending=True)
+
+
 def remove():
     _save(salt=None, key=None, guest=None, pending=True)
 
@@ -104,7 +115,7 @@ def guest_link():
 
 
 # ── what is published ──────────────────────────────────────────────────────
-OWNER_ONLY = ("paid", "gain", "date", "notes")
+OWNER_ONLY = ("paid", "gain", "date", "notes", "vnew", "vused", "raw")
 
 
 def payloads(conn, ccy=None):
@@ -116,7 +127,8 @@ def payloads(conn, ccy=None):
     items = []
     for r in dbq.get_portfolio(conn):
         condition = "used" if (r["condition"] or "new") == "used" else "new"
-        value = disp(conn, current_value(conn, r["item_id"], condition)[0], "ILS", ccy)
+        worth = {c: disp(conn, current_value(conn, r["item_id"], c)[0], "ILS", ccy) for c in ("new", "used")}
+        value = worth[condition]
         paid = disp(conn, r["purchase_price"], r["purchase_currency"] or "USD", ccy) \
             if r["purchase_price"] is not None else None
         items.append({
@@ -125,11 +137,17 @@ def payloads(conn, ccy=None):
             "condition": condition, "value": round(value, 2) if value else None,
             "paid": round(paid, 2) if paid is not None else None,
             "gain": round((value - paid) / paid * 100, 1) if value and paid else None,
-            "date": r["purchase_date"], "notes": r["notes"]})
+            "date": iso_date(r["purchase_date"]), "notes": r["notes"],
+            # For editing on the phone: as it was typed, and either condition's value.
+            "raw": [r["purchase_price"], r["purchase_currency"] or "USD"],
+            "vnew": round(worth["new"], 2) if worth["new"] else None,
+            "vused": round(worth["used"], 2) if worth["used"] else None})
     items.sort(key=lambda i: (i["value"] or 0) * i["qty"], reverse=True)
     wanted = [{"id": r["item_id"], "type": r["item_type"], "name": r["name"],
-               "qty": r["wanted"]} for r in conn.execute(
-        """SELECT p.item_id, p.wanted, i.name, i.item_type FROM portfolio p
+               "theme": r["theme"], "year": r["year"], "qty": r["wanted"],
+               "value": round(disp(conn, current_value(conn, r["item_id"], "new")[0], "ILS", ccy) or 0, 2)
+               or None} for r in conn.execute(
+        """SELECT p.item_id, p.wanted, i.name, i.theme, i.year, i.item_type FROM portfolio p
            JOIN items i ON i.item_id = p.item_id WHERE p.wanted > 0
            ORDER BY p.item_id""")]
     # Already part of what the sets are worth, so kept apart from the items.
@@ -141,9 +159,15 @@ def payloads(conn, ccy=None):
                         "sets": f["set_ids"], "value": round(value, 2) if value else None})
     in_sets.sort(key=lambda f: f["value"] or 0, reverse=True)
     base = {"currency": ccy, "in_sets": in_sets, "as_of": datetime.now(timezone.utc).date().isoformat()}
-    return ({**base, "items": items, "wanted": wanted},
+    rates = {c: disp(conn, 1, c, ccy) for c in SUPPORTED_CURRENCIES}
+    return ({**base, "items": items, "wanted": wanted, "rates": rates},
             {**base, "items": [{k: v for k, v in i.items() if k not in OWNER_ONLY}
                                for i in items]})
+
+
+def open_view(conn):
+    """What everyone sees when the collection is open: what a guest would."""
+    return {**payloads(conn)[1], "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
 
 
 def build(conn) -> bytes:
@@ -151,9 +175,16 @@ def build(conn) -> bytes:
     s = state()
     if not s.get("key"):
         return b'{"owner": null, "guest": null}'      # taken off the site
+    from . import phonesync
+
     full, shared = payloads(conn)
+    full["list"] = phonesync.access()              # so the phone can change the list
     guest = s.get("guest")
     return json.dumps({
+        # Not encrypted: the owner chose to show the collection to everyone.
+        "open": {**shared, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        if s.get("open") else None,
+        "live": phonesync.live_url(),             # a newer version of it, if any
         "owner": {"salt": s["salt"], "iterations": s["iterations"],
                   **lockbox.seal(full, base64.b64decode(s["key"]))},
         "guest": lockbox.seal(shared, base64.b64decode(guest)) if guest else None,
