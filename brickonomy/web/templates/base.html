@@ -16,6 +16,19 @@
   document.documentElement.dataset.theme = t;
 })();
 </script>
+<script>
+/* BrickLink has no photo of a set until it is out for a while; Rebrickable,
+   where the catalog comes from, does. Listening on the way down lets this run
+   before an image's own onerror, which then only sees the second failure. */
+addEventListener("error", (e) => {
+  const set = e.target.tagName === "IMG" &&
+    /img\.bricklink\.com\/ItemImage\/SN\/0\/([\w-]+)\.png/.exec(e.target.src);
+  if (!set) return;
+  e.stopImmediatePropagation();
+  const size = e.target.classList.contains("thumb") ? "250x250p" : "1000x800p";
+  e.target.src = `https://cdn.rebrickable.com/media/thumbs/sets/${set[1]}.jpg/${size}.jpg`;
+}, true);
+</script>
 {# Inline so there is no /favicon.ico round trip (and no 404 in the log). #}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230055bf'/%3E%3Cpath d='M8 10h6v3h4v-3h6v3h2v10H6V13h2z' fill='%23ffcf00'/%3E%3C/svg%3E">
 {# Golos Text for everything. sw.js ignores cross-origin requests; every font stack
