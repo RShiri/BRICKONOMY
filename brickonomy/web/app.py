@@ -1548,6 +1548,7 @@ def portfolio_online_action(request: Request, action: str, password: str = Form(
         else:
             try:
                 phonesync.sync(conn)
+                phonesync.show_open(conn)
             except share.ShareError:
                 pass                  # the page itself can still be updated
             share.publish(conn)
@@ -1567,7 +1568,9 @@ def portfolio_wishlist_sync(request: Request):
         return Response("Refused: this was not sent from this app.", 403)
     conn = get_conn()
     try:
-        return {"changed": phonesync.sync(conn)}
+        changed = phonesync.sync(conn)
+        phonesync.show_open(conn)
+        return {"changed": changed}
     except share.ShareError as exc:
         return {"changed": False, "error": str(exc)}
     finally:

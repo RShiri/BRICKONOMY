@@ -147,16 +147,19 @@
   // private repository, which the computer reads as well (phonesync.py).
   // Without that setup both are only shown, as last published.
   let file = {}, wants = {}, published = {}, known = {}, shown = "own";
-  let editing = null, catalog = null, saving = Promise.resolve();
-  const said = (text) => { $("onSaid").textContent = text; };
+  let late = false, editing = null, catalog = null, saving = Promise.resolve();
+  const said = (text) => {
+    $("onSaid").textContent = late ? `${text} Visitors do not see it yet: open the portfolio page on your computer, or save again.` : text;
+    late = false;
+  };
   const b64 = (raw) => {
     let s = "";
     for (let i = 0; i < raw.length; i += 8192) s += String.fromCharCode(...raw.subarray(i, i + 8192));
     return btoa(s);
   };
   const listKey = (list) => crypto.subtle.importKey("raw", bytes(list.key), "AES-GCM", false, ["encrypt", "decrypt"]);
-  const github = async (list, options = {}) => {
-    const r = await fetch(`https://api.github.com/repos/${list.repo}/contents/list.json`, {
+  const github = async (list, options = {}, name = "list.json") => {
+    const r = await fetch(`https://api.github.com/repos/${list.repo}/contents/${name}`, {
       cache: "no-store", ...options,
       headers: { Authorization: `Bearer ${list.token}`, Accept: "application/vnd.github+json" } });
     if (r.status === 401) throw new Error("The key for saving has expired. Make a new one on the portfolio page on your computer.");
@@ -184,6 +187,27 @@
     if (!r.ok) throw new Error(`GitHub refused the change (${r.status}).`);
     return true;
   };
+  // What everyone sees, without what was paid, dates or notes.
+  const openView = () => {
+    const have = new Set(data.items.map((i) => i.id));
+    return { currency: data.currency, as_of: data.as_of, at: new Date().toISOString(),
+      items: data.items.map(({ id, type, name, theme, year, qty, condition, value }) =>
+        ({ id, type, name, theme, year, qty, condition, value })),
+      in_sets: inSets().filter((f) => String(f.sets).split(/[^A-Za-z0-9-]+/).some((s) => have.has(s))) };
+  };
+  const showOpen = async (list) => {
+    for (let i = 0; i < 4; i++) {
+      const r = await github(list, {}, "open.json");
+      if (!r.ok && r.status !== 404) break;
+      const body = { message: "Update the open collection",
+        content: b64(new TextEncoder().encode(JSON.stringify(openView()))) };
+      if (r.ok) body.sha = (await r.json()).sha;
+      const put = await github(list, { method: "PUT", body: JSON.stringify(body) }, "open.json");
+      if (put.ok) return;
+      if (put.status !== 409 && put.status !== 422) break;
+    }
+    throw new Error("open");
+  };
   const words = (e) => (e instanceof TypeError ? "Check the connection and try again." : e.message);
   const take = (doc) => {
     file = doc;
@@ -205,7 +229,10 @@
           }
           edit(now.doc);
           if (await writeList(list, now.doc, now.sha)) {
-            if (data && data.list === list) take(now.doc);
+            if (!data || data.list !== list) return "";
+            take(now.doc);
+            // The change itself is safe by now, so a failure here is only said.
+            if (list.open) await showOpen(list).catch(() => { late = true; });
             return "";
           }
         }
@@ -433,6 +460,7 @@
   const showOwner = (d) => {
     show(d, "Only someone with the password sees this.");
     $("onLogin").hidden = $("onSignRow").hidden = true;
+    $("onTitle").textContent = "My collection";
     $("onOwn").hidden = false;
     $("onViews").hidden = $("onLock").hidden = false;
     $("onAdd").hidden = !d.list;
@@ -460,7 +488,9 @@
     file = {};
     wants = {};
     published = {};
-    ["onView", "onLock", "onViews", "onFound"].forEach((id) => { $(id).hidden = true; });
+    ["onView", "onLock", "onViews", "onFound", "onAdd", "onWanted"].forEach((id) => { $(id).hidden = true; });
+    $("onOwn").hidden = false;
+    $("onSaid").textContent = "";
     ["onGrid", "onSetGrid", "onSums", "onWantedList"].forEach((id) => $(id).replaceChildren());
     $("onFilter").value = $("onFind").value = "";
     $("onLogin").hidden = $("onSignRow").hidden = true;
@@ -470,13 +500,23 @@
     lock();
     $("onSub").textContent = "Loading…";
     let open = null;
-    try { ({ open } = await load()); } catch { say(UNREACHABLE); }
+    try {
+      const file = await load();
+      open = file.open;
+      // Edits made since the site was last published.
+      if (open && file.live) {
+        const newer = await fetch(file.live).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+        if (newer && Array.isArray(newer.items) && String(newer.at) > String(open.at)) open = newer;
+      }
+    } catch { say(UNREACHABLE); }
     if (data) return;                             // signed in meanwhile
     $("onLoginTitle").textContent = open ? "Sign in" : "Open the portfolio";
     if (open) {
-      show(open, "");
+      $("onTitle").textContent = "Example portfolio";
+      show(open, "A real LEGO collection and what it is worth today.");
       $("onSignRow").hidden = false;
     } else {
+      $("onTitle").textContent = "My collection";
       $("onSub").textContent = "Locked. Enter the password to see it.";
       $("onLogin").hidden = false;
     }

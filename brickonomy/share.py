@@ -165,6 +165,11 @@ def payloads(conn, ccy=None):
                                for i in items]})
 
 
+def open_view(conn):
+    """What everyone sees when the collection is open: what a guest would."""
+    return {**payloads(conn)[1], "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+
+
 def build(conn) -> bytes:
     """The file as it goes online."""
     s = state()
@@ -177,7 +182,9 @@ def build(conn) -> bytes:
     guest = s.get("guest")
     return json.dumps({
         # Not encrypted: the owner chose to show the collection to everyone.
-        "open": shared if s.get("open") else None,
+        "open": {**shared, "at": datetime.now(timezone.utc).isoformat(timespec="seconds")}
+        if s.get("open") else None,
+        "live": phonesync.live_url(),             # a newer version of it, if any
         "owner": {"salt": s["salt"], "iterations": s["iterations"],
                   **lockbox.seal(full, base64.b64decode(s["key"]))},
         "guest": lockbox.seal(shared, base64.b64decode(guest)) if guest else None,

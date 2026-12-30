@@ -27,7 +27,8 @@ class Answer:
 class Hub:
     """One private repository with one file."""
     def __init__(self):
-        self.file, self.n, self.private, self.before_put = None, 0, True, None
+        self.file, self.n, self.private, self.before_put = None, 0, False, None
+        self.open, self.puts = None, 0
         self.tokens = {TOKEN}
 
     def request(self, method, url, headers, json=None, timeout=None):
@@ -35,6 +36,11 @@ class Hub:
             return Answer(401)
         if url == f"{phonesync.API}/repos/{REPO}":
             return Answer(200, {"private": self.private})
+        if url.endswith("/contents/open.json"):
+            if method == "GET":
+                return Answer(200, {"content": self.open, "sha": "o"}) if self.open else Answer(404)
+            self.open, self.puts = json["content"], self.puts + 1
+            return Answer(200, {})
         assert url == f"{phonesync.API}/repos/{REPO}/contents/list.json"
         if method == "GET":
             return Answer(200, {"content": self.file, "sha": str(self.n)}) if self.file else Answer(404)
@@ -151,19 +157,18 @@ def test_only_the_password_gives_the_key_for_the_list(site, hub):  # noqa: F811
     share.publish(conn)
     data = online(git_hub)
     full = lockbox.unseal(data["owner"], base64.b64decode(share.state()["key"]))
-    assert full["list"] == {"repo": REPO, "token": TOKEN, "key": share.state()["list_key"]}
+    assert full["list"] == {"repo": REPO, "token": TOKEN, "key": share.state()["list_key"],
+                            "open": False}
     guest = json.dumps(lockbox.unseal(data["guest"], link_key()))
     assert TOKEN not in guest and share.state()["list_key"] not in guest and "list" not in json.loads(guest)
     phonesync.disconnect()
     assert phonesync.access() is None and phonesync.sync(conn) is False
 
 
-@pytest.mark.parametrize("token,private,says", [
-    ("ghp_everything", True, "fine-grained"), ("github_pat_old", True, "no longer works"),
-    (TOKEN, False, "public")])
-def test_an_unsuitable_key_is_refused(site, monkeypatch, token, private, says):  # noqa: F811
+@pytest.mark.parametrize("token,says", [
+    ("ghp_everything", "fine-grained"), ("github_pat_old", "no longer works")])
+def test_an_unsuitable_key_is_refused(site, monkeypatch, token, says):  # noqa: F811
     h = Hub()
-    h.private = private
     monkeypatch.setattr(phonesync.requests, "request", h.request)
     share.set_password(PASSWORD)
     with pytest.raises(share.ShareError, match=says):
@@ -278,6 +283,7 @@ def test_open_to_everyone_still_hides_what_was_paid(site, hub):  # noqa: F811
     share.set_open(True)
     share.publish(conn)
     data = online(git_hub)
+    assert data["open"].pop("at")
     assert data["open"] == share.payloads(conn)[1]
     text = json.dumps(data["open"])
     for private in ("paid", "secret", "raw", "wanted", "list", TOKEN, "2026-05-01"):
@@ -285,3 +291,39 @@ def test_open_to_everyone_still_hides_what_was_paid(site, hub):  # noqa: F811
     share.remove()
     share.publish(conn)
     assert not online(git_hub).get("open")
+
+
+def test_visitors_see_edits_without_publishing(site, hub):  # noqa: F811
+    conn, git_hub, _ = site
+    phonesync.sync(conn)
+    phonesync.show_open(conn)
+    assert hub.puts == 0                           # closed: nothing is written
+    share.set_open(True)
+    phonesync.show_open(conn)
+    seen = json.loads(base64.b64decode(hub.open))
+    assert {k: seen[k] for k in ("items", "in_sets")} == \
+        {k: share.payloads(conn)[1][k] for k in ("items", "in_sets")}
+    for private in ("paid", "secret", "2026-05-01", "wanted", TOKEN):
+        assert private not in json.dumps(seen)
+    phonesync.show_open(conn)
+    assert hub.puts == 1                           # nothing new to say
+
+    hub.phone(lambda own: own["sw0879"].update(qty=7), "own")
+    phonesync.sync(conn)
+    phonesync.show_open(conn)
+    seen = json.loads(base64.b64decode(hub.open))
+    assert next(i for i in seen["items"] if i["id"] == "sw0879")["qty"] == 7
+    share.publish(conn)
+    assert online(git_hub)["live"] == f"https://raw.githubusercontent.com/{REPO}/HEAD/open.json"
+
+    share.set_open(False)
+    phonesync.show_open(conn)
+    assert json.loads(base64.b64decode(hub.open)) is None and phonesync.live_url() is None
+
+
+def test_a_private_repository_shows_visitors_nothing(site, hub):  # noqa: F811
+    conn = site[0]
+    share.set_open(True)
+    hub.private = True
+    phonesync.show_open(conn)
+    assert hub.open is None and phonesync.live_url() is None

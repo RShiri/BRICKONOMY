@@ -347,7 +347,8 @@
   {% if share_state.key %}
   <h4>Show to others</h4>
   {% if share_state.open %}
-  <p>On for everyone. Anyone who opens the page sees your items and their value. What you paid, dates, notes, the sets you want and editing need your password.</p>
+  <p>On for everyone. Anyone who opens the page sees your items and their value. What you paid, dates, notes, the sets you want and editing need your password.
+    {% if phonesync.live_url() %}Your edits show there within about five minutes, from the phone or from here.{% elif phonesync.connected() %}Edits show there only after Update online page, because {{ phonesync.repo() }} is private. Make it public in its settings on GitHub to have them show by themselves.{% endif %}</p>
   <form method="post" action="/portfolio/online/close"><button class="btn-ghost" type="submit">Ask for the password again</button></form>
   {% elif share.guest_link() %}
   <p>Anyone with this link sees the items and their value. They do not see what you paid, dates, notes or your wishlist.</p>
@@ -370,9 +371,9 @@
   <p>On. What you add, change or remove on your online page shows up here when you open this page, and the other way round.</p>
   <form method="post" action="/portfolio/online/unlist"><button class="btn-ghost" type="submit">Turn off</button></form>
   {% else %}
-  <p>Off, so your online page is only for viewing. To edit your collection and wishlist there, an encrypted copy of both is kept in a private GitHub repository of its own. Set it up once:</p>
+  <p>Off, so your online page is only for viewing. To edit your collection and wishlist there, a copy of both is kept in a GitHub repository of its own. The repository is public so your edits can show to visitors by themselves, but this copy is encrypted: nobody can read what you paid, your notes or the sets you want. Set it up once:</p>
   <ol class="steps">
-    <li><a href="{{ phonesync.new_repo_url() }}" target="_blank" rel="noopener">Create the repository</a>. Everything is filled in: check that it says Private and press Create repository.</li>
+    <li><a href="{{ phonesync.new_repo_url() }}" target="_blank" rel="noopener">Create the repository</a>. Everything is filled in: press Create repository.</li>
     <li><a href="{{ phonesync.new_key_url() }}" target="_blank" rel="noopener">Make a key for it</a>. Under Repository access choose <b>Only select repositories</b> and pick <b>{{ phonesync.repo().split('/')[1] }}</b>. Under Permissions, Contents should say Read and write. Press Generate token and copy it.</li>
     <li>Paste the key here.</li>
   </ol>

@@ -2,8 +2,8 @@
 
 The online portfolio is a static page, so what is changed on the phone has to
 be kept somewhere both sides can write to. That is one encrypted file,
-list.json, in a private GitHub repository that holds nothing else. The key for
-it is limited to that repository, so it cannot change the site.
+list.json, in a GitHub repository of its own. The key for it is limited to that
+repository, so it cannot change the site.
 
 The phone gets the access key from the locked page, inside the part only the
 password opens (share.build). Guests never get it.
@@ -12,6 +12,11 @@ The database remembers what each item looked like after the last sync. Whatever
 differs from that on one side is a change made there, field by field. An item
 removed on one side and changed on the other stays. If the file is gone there
 is nothing to compare with, so nothing is removed here because of it.
+
+If the collection is open to everyone, what visitors may see is kept next to it
+as it is, in open.json, by whoever makes a change. The page shows that file, so
+an edit is seen without publishing the site again. That takes a public
+repository; list.json is as unreadable there as the locked file on the site.
 """
 import base64
 import json
@@ -31,6 +36,7 @@ from .share import ShareError
 
 API = "https://api.github.com"
 FILE = "list.json"
+OPEN_FILE = "open.json"
 LOG_FILE = REPO_ROOT / "logs" / "phone-changes.jsonl"
 REPO_NAME = "bricko-list"
 KINDS = ("items", "own")                       # wanted, owned
@@ -43,7 +49,7 @@ class _Conflict(Exception):
 
 
 def repo():
-    """owner/name of the private repository the list is kept in."""
+    """owner/name of the repository the lists are kept in."""
     site = share._repo()
     return f"{site.split('/')[0]}/{REPO_NAME}" if site else None
 
@@ -54,7 +60,7 @@ def connected() -> bool:
 
 def new_repo_url():
     owner, name = repo().split("/")
-    return f"https://github.com/new?owner={owner}&name={name}&visibility=private"
+    return f"https://github.com/new?owner={owner}&name={name}&visibility=public"
 
 
 def new_key_url():
@@ -65,8 +71,15 @@ def new_key_url():
 def access():
     """What the phone needs to read and save the list. Owner only."""
     s = share.state()
-    return {"repo": s["list_repo"], "token": s["list_token"], "key": s["list_key"]} \
-        if s.get("list_token") else None
+    return {"repo": s["list_repo"], "token": s["list_token"], "key": s["list_key"],
+            "open": bool(live_url())} if s.get("list_token") else None
+
+
+def live_url():
+    """Where visitors read the open collection, or None if they cannot."""
+    s = share.state()
+    return f"https://raw.githubusercontent.com/{s['list_repo']}/HEAD/{OPEN_FILE}" \
+        if s.get("list_token") and s.get("list_public") and s.get("open") else None
 
 
 # ── GitHub ─────────────────────────────────────────────────────────────────
@@ -117,7 +130,7 @@ def _write(s, doc, sha):
 
 
 def connect(token: str):
-    """Keep the key once it is known to open a private repository."""
+    """Keep the key once it is known to read and write the repository."""
     token = token.strip()
     if not share.state().get("key"):
         raise ShareError("Choose a password for the online page first.")
@@ -127,8 +140,6 @@ def connect(token: str):
     if found is None:
         raise ShareError(f"The key cannot open {repo()}. Create the repository, and choose it under "
                          "Only select repositories when making the key.")
-    if not found.get("private"):
-        raise ShareError(f"{repo()} is public. Make it private first.")
     s = share.state()
     trial = {"list_token": token, "list_repo": repo(),
              "list_key": s.get("list_key") or lockbox.b64(secrets.token_bytes(32))}
@@ -137,7 +148,42 @@ def connect(token: str):
         _write(trial, doc, sha)              # proves that it may write as well
     except _Conflict:
         raise ShareError("The list was being saved elsewhere. Try again.") from None
-    share._save(**trial, pending=True)
+    share._save(**trial, list_public=not found.get("private"), pending=True)
+
+
+def show_open(conn):
+    """Bring what visitors see up to date with the database."""
+    s = share.state()
+    if not s.get("list_token"):
+        return
+    with _LOCK:
+        found = _call("GET", s["list_repo"], s["list_token"]) or {}
+        public = not found.get("private", True)
+        if public != bool(s.get("list_public")):       # changed on GitHub since
+            share._save(list_public=public, pending=True)
+        if not public:
+            return
+        path = f"{s['list_repo']}/contents/{OPEN_FILE}"
+        now = share.open_view(conn) if s.get("open") else None
+        for _ in range(4):
+            was = _call("GET", path, s["list_token"])
+            try:
+                old = json.loads(base64.b64decode(was["content"])) if was else None
+            except ValueError:
+                old = {}
+
+            def same(d):
+                return d and {k: v for k, v in d.items() if k not in ("at", "as_of")}
+            if same(old) == same(now):
+                return
+            body = {"message": "Update the open collection",
+                    "content": lockbox.b64(json.dumps(now, separators=(",", ":")).encode())}
+            try:
+                _call("PUT", path, s["list_token"], json={**body, "sha": was["sha"]} if was else body)
+                return
+            except _Conflict:
+                continue
+        raise ShareError("The open collection kept changing while it was being saved. Try again.")
 
 
 def disconnect():

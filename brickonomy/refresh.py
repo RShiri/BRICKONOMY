@@ -619,6 +619,7 @@ def _run_refresh_locked(scope, item_id, force, theme, limit, progress, log,
             from . import phonesync
             try:
                 phonesync.sync(conn)
+                phonesync.show_open(conn)
             except phonesync.ShareError as exc:
                 log(f"  phone changes not synced: {exc}")
         targets = select_targets(conn, scope, item_id, theme)
