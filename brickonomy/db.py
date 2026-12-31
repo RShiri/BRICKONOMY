@@ -329,12 +329,15 @@ def insert_snapshot(conn, item_id, source, condition, kind, currency, *,
     )
 
 
-def latest_snapshot(conn, item_id, source, condition, kind="market"):
+def latest_snapshot(conn, item_id, source, condition, kind="market",
+                    as_of=None):
+    """The newest matching row; with `as_of`, the newest one up to then."""
     return conn.execute(
         """SELECT * FROM price_snapshots
            WHERE item_id=? AND source=? AND condition=? AND kind=?
+             AND scraped_at <= ?
            ORDER BY scraped_at DESC LIMIT 1""",
-        (item_id, source, condition, kind),
+        (item_id, source, condition, kind, as_of or "9999-12-31"),
     ).fetchone()
 
 

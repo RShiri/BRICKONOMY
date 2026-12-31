@@ -8,6 +8,7 @@ over this, not the other way round.
 import json
 import statistics
 import re
+from datetime import datetime, timedelta
 
 # A live ask below this fraction of the item's value is a mismatched listing,
 # not a bargain. BrickOwl matches some set numbers against parts that share the
@@ -106,6 +107,7 @@ def looks_like_a_component(description, item_type="S"):
 # value not backed by completed sales needs more than one seller behind it.
 LONE_ASK_VS_MEDIAN = 0.5        # must also be under half the median
 LONE_ASK_VS_NEXT = 0.6          # ...and under 60% of the next cheapest
+LISTING_GONE_DAYS = 14          # not seen for this long means no longer listed
 LONE_ASK_MIN_SAMPLE = 5         # below this there is no median worth trusting
 
 
@@ -182,7 +184,8 @@ def can_order(source):
     return source not in get_config().cannot_order_from
 
 
-def _clean_listings(conn, item_id, source, condition, item_type, value_ils=None):
+def _clean_listings(conn, item_id, source, condition, item_type, value_ils=None,
+                    as_of=None):
     """(snapshot row, listings) for one source: the whole-item listings in the
     latest scan, with pieces of the item and lone mispriced asks removed.
 
@@ -199,10 +202,10 @@ def _clean_listings(conn, item_id, source, condition, item_type, value_ils=None)
     row = None
     if source == "bricklink":
         row = dbq.latest_snapshot(conn, item_id, source, condition,
-                                  kind="offers")
+                                  kind="offers", as_of=as_of)
     if not row:
         row = dbq.latest_snapshot(conn, item_id, source, condition,
-                                  kind="stock")
+                                  kind="stock", as_of=as_of)
     if not row or not row["raw_json"]:
         return None, []
     try:
@@ -226,6 +229,45 @@ def _clean_listings(conn, item_id, source, condition, item_type, value_ils=None)
             clean = [l for l in clean
                      if _is_the_set(l, l["price"] * rate / value_ils)]
     return row, drop_lone_lowball(clean)
+
+
+def going_rate(conn, item_id, condition, item_type=None, value_ils=None,
+               as_of=None):
+    """What BrickLink sellers ask for the whole item right now, in ILS.
+
+    Returns {"price", "count", "as_of"} or None. The price is the median of
+    the cheapest half: a buyer takes one of those, while the dear half can sit
+    unsold for years. One listing is one seller's opinion, so it takes two.
+    """
+    from ..currency import convert
+    from ..importer import item_type_for
+
+    row, clean = _clean_listings(conn, item_id, "bricklink", condition,
+                                 item_type or item_type_for(item_id),
+                                 value_ils, as_of)
+    if len(clean) < 2:
+        return None
+    # A scan that finds none in this condition writes no row, which leaves the
+    # previous listings looking current. The other condition dates the scan.
+    newest = conn.execute(
+        """SELECT MAX(scraped_at) FROM price_snapshots
+           WHERE item_id=? AND source='bricklink' AND kind IN ('offers', 'stock')
+             AND scraped_at <= ?""", (item_id, as_of or "9999-12-31")).fetchone()[0]
+    try:
+        gone = (datetime.fromisoformat(newest)
+                - datetime.fromisoformat(row["scraped_at"])
+                > timedelta(days=LISTING_GONE_DAYS))
+    except (TypeError, ValueError):
+        gone = False
+    if gone:
+        return None
+    prices = sorted(l["price"] for l in clean)
+    price = statistics.median(prices[:max(1, len(prices) // 2)])
+    try:
+        price = convert(conn, price, row["currency"], "ILS")
+    except ValueError:
+        return None
+    return {"price": price, "count": len(prices), "as_of": row["scraped_at"]}
 
 
 def _offer(conn, source, row, listing, item_type):

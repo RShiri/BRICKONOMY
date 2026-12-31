@@ -7,7 +7,9 @@ from brickonomy import db as dbq
 from brickonomy.analytics import forecast as forecast_mod
 from brickonomy.analytics import growth as growth_mod
 from brickonomy.analytics import lifecycle
-from brickonomy.analytics.valuation import blend, headline_value, store_blended
+from brickonomy.analytics.valuation import (blend, headline_value, store_blended,
+                                            value_breakdown)
+from brickonomy.rebase import rebuild
 
 
 @pytest.fixture()
@@ -174,7 +176,7 @@ def seed_sold(conn, item_id, avg, qty=10, condition="new", source="bricklink",
 
 
 class TestHeadlineValue:
-    """The official number is BrickLink's own sold average — nothing else."""
+    """The official number comes from BrickLink — nothing else."""
 
     def test_bricklink_sold_average_wins_over_market_price(self, conn):
         dbq.upsert_item(conn, "7001", name="Test", year=2018)
@@ -256,6 +258,78 @@ class TestHeadlineValue:
         dbq.upsert_item(conn, "7008", name="Test", year=2018)
         seed_sold(conn, "7008", 100.0, currency="USD")       # 100 USD @ 3.5
         assert headline_value(conn, "7008", "new")[0] == pytest.approx(350.0)
+
+
+def seed_offers(conn, item_id, prices, condition="new", days_ago=0, kind="offers",
+                complete=True):
+    ts = (datetime.now() - timedelta(days=days_ago)).isoformat(timespec="seconds")
+    dbq.insert_snapshot(conn, item_id, "bricklink", condition, kind, "ILS",
+                        price_avg=sum(prices) / len(prices),
+                        listing_count=len(prices), total_qty=len(prices),
+                        scraped_at=ts,
+                        raw=[{"price": p, "qty": 1, "complete": complete}
+                             for p in prices])
+    conn.commit()
+
+
+class TestListingsInTheValue:
+    """Sales lead and current listings count beside them."""
+
+    @pytest.mark.parametrize("sales, share", [(10, .3), (3, .4), (2, .5)])
+    def test_listings_count_for_more_when_sales_are_few(self, conn, sales, share):
+        dbq.upsert_item(conn, "7101", name="Test", year=2018)
+        seed_sold(conn, "7101", 200.0, qty=sales)
+        seed_offers(conn, "7101", [300, 300, 900, 900])     # going rate: 300
+        d = value_breakdown(conn, "7101", "new")
+        assert d["ask_share"] == share
+        assert d["value"] == pytest.approx(200 + 100 * share)
+
+    def test_one_listing_does_not_move_a_value_backed_by_sales(self, conn):
+        dbq.upsert_item(conn, "7102", name="Test", year=2018)
+        seed_sold(conn, "7102", 232.0, qty=2)
+        seed_offers(conn, "7102", [221.0])
+        d = value_breakdown(conn, "7102", "new")
+        assert d["value"] == 232.0 and d["asks"] is None
+
+    def test_listings_for_a_piece_of_the_set_do_not_count(self, conn):
+        dbq.upsert_item(conn, "7103", name="Test", year=2018)
+        seed_sold(conn, "7103", 200.0, qty=12)
+        seed_offers(conn, "7103", [20, 20, 20], complete=False)
+        assert value_breakdown(conn, "7103", "new")["value"] == 200.0
+
+    def test_listings_that_have_gone_stop_counting(self, conn):
+        """A scan that finds no used copies writes no used row, so the last
+        one stays the newest. The new copies it did find show it is old."""
+        dbq.upsert_item(conn, "7104", name="Test", year=2018)
+        seed_sold(conn, "7104", 200.0, qty=12, condition="used")
+        seed_offers(conn, "7104", [300, 300], condition="used", days_ago=40)
+        assert value_breakdown(conn, "7104", "used")["asks"]
+        seed_offers(conn, "7104", [500, 500], condition="new")
+        assert value_breakdown(conn, "7104", "used")["value"] == 200.0
+
+    def test_listings_alone_price_an_item_that_never_sold(self, conn):
+        dbq.upsert_item(conn, "7105", name="Test", year=2026)
+        seed_offers(conn, "7105", [100, 120, 400, 500])
+        value, confidence, basis, _ = headline_value(conn, "7105", "new")
+        assert value == 110.0 and confidence == "LOW"
+        assert "no sold history" in basis
+
+    def test_a_lone_detailed_listing_is_still_not_a_price(self, conn):
+        dbq.upsert_item(conn, "7106", name="Test", year=2005)
+        seed_series(conn, "7106", [(45061.0, 0)], source="bricklink")
+        seed_offers(conn, "7106", [45061.0], kind="stock")
+        assert value_breakdown(conn, "7106", "new") is None
+
+    def test_rebuild_values_each_date_from_what_was_known_then(self, conn):
+        dbq.upsert_item(conn, "7107", name="Test", year=2018)
+        seed_sold(conn, "7107", 200.0, qty=12, days_ago=60)
+        seed_offers(conn, "7107", [300, 300], days_ago=30)
+        seed_series(conn, "7107", [(1.0, 60), (1.0, 30)])
+        assert rebuild(conn, dry_run=True, log=lambda *_: None)["changed"] == 2
+        rebuild(conn, log=lambda *_: None)
+        assert [r["market_price"] for r in dbq.snapshot_history(
+            conn, "7107", sources=["blended"])] == [200.0, 230.0]
+        assert rebuild(conn, log=lambda *_: None)["changed"] == 0
 
 
 class TestForecast:

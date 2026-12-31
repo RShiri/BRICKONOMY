@@ -17,7 +17,7 @@
 
 {# The question the site answers: what one costs to bring in, and what it is
    worth here, new and used. No Israeli sales are recorded, so "worth here" is
-   a range — from the average abroad to the cost of importing at that price —
+   a range — from the value abroad to the cost of importing at that price —
    and the part between the two is drawn in see-through bricks. #}
 {% set landed = import_cost.conditions if import_cost and import_cost.conditions else {} %}
 {% set new = landed.get('new') %}
@@ -301,7 +301,7 @@
 
 <div class="tiles">
   <div class="tile">
-    <div class="label-row"><div class="label">Average abroad, new</div><span class="tile-dot up"></span></div>
+    <div class="label-row"><div class="label">Value abroad, new</div><span class="tile-dot up"></span></div>
     <div class="value" style="{{ m.value_class(values.new.confidence) }}">{{ values.new.value|money(ccy) if values.new.value else '—' }}</div>
     <div class="delta">
       {% if growth_total is not none %}{{ m.delta(growth_total, 0) }} vs retail{% endif %}
@@ -310,7 +310,7 @@
     <div style="margin-top:6px">{{ m.velocity_chip(values.new.velocity) }}</div>
   </div>
   <div class="tile">
-    <div class="label-row"><div class="label">Average abroad, used</div><span class="tile-dot"></span></div>
+    <div class="label-row"><div class="label">Value abroad, used</div><span class="tile-dot"></span></div>
     <div class="value" style="{{ m.value_class(values.used.confidence) }}">{{ values.used.value|money(ccy) if values.used.value else '—' }}</div>
     <div class="delta">{{ m.confidence_chip(values.used.confidence) }}</div>
     <div style="margin-top:6px">{{ m.velocity_chip(values.used.velocity) }}</div>
@@ -323,9 +323,11 @@
   <div class="tile">
     <div class="label-row"><div class="label">Buy target</div><span class="tile-dot up"></span></div>
     <div class="value">{{ buy_target|money(ccy) if buy_target else '—' }}</div>
-    <div class="delta">80% of the {{ value_name }} average</div>
+    <div class="delta">80% of the {{ value_name }} value</div>
   </div>
 </div>
+
+{% include "_howvalued.html" %}
 
 <div class="lifecycle">
     {% if phase.phase and item.year %}
@@ -351,7 +353,7 @@
 </div>
 
 <div class="card">
-  <h3>Price history &amp; forecast <span class="soft">({{ ccy }}, {{ value_name }} average · new/sealed)</span>
+  <h3>Price history &amp; forecast <span class="soft">({{ ccy }}, {{ value_name }} value · new/sealed)</span>
     <span class="rangebtns" role="group" aria-label="Chart range">
       {# 3Y by default. "All" runs to the end of the forecast horizon, which
          is years past the last scan, and opening on it hid the real data. #}
@@ -503,7 +505,7 @@
   <div class="table-scroll">
   <table>
     <thead>
-      <tr><th>Condition</th><th class="num">{{ value_name }} average</th>
+      <tr><th>Condition</th><th class="num">{{ value_name }} value</th>
           <th class="num">VAT {{ "%.0f"|format(import_cost.vat_pct) }}%</th>
           <th class="num">Shipping</th><th class="num">Landed cost</th>
           <th class="num" title="An estimate, not recorded local sales: from what it sells for abroad to what importing one at that price costs.">Est. value in Israel</th></tr>
@@ -554,7 +556,7 @@
       <tr>
         <td style="white-space:nowrap"><span class="dot" style="background:var(--s{{ {'bricklink': 2, 'ebay': 3, 'brickowl': 4}[source] }})"></span>
             <a href="{{ source_url(source, item.item_id, item.item_type) }}" target="_blank" rel="noopener" title="Open this item on the marketplace">{{ {'bricklink': 'BrickLink', 'ebay': 'eBay', 'brickowl': 'BrickOwl'}[source] }} ↗</a>
-            {% if source in value_sources %}<span class="chip" style="color:var(--ok)" title="The official value is this site's 6-month sold average">value</span>
+            {% if source in value_sources %}<span class="chip" style="color:var(--ok)" title="The value comes from this site's prices">value</span>
             {% else %}<span class="chip" style="color:var(--muted)" title="Scraped and shown for reference, but excluded from the valuation">reference</span>{% endif %}</td>
         <td class="num">{{ ps.new.display|money(ccy) if ps.get('new') else '—' }}</td>
         <td class="num">{{ ps.used.display|money(ccy) if ps.get('used') else '—' }}</td>
@@ -568,8 +570,8 @@
     </table>
     </div>
     <div style="color:var(--muted);font-size:12px;margin-top:8px">
-      The headline value is <b>BrickLink's 6-month sold average</b> — completed sales, so it is
-      what the set is actually worth. eBay and BrickOwl are still scraped and still power the
+      The value combines <b>BrickLink's completed sales and its current listings</b>;
+      <a href="#how">see the calculation</a>. eBay and BrickOwl are still scraped and still power the
       "cheapest right now" panel, but they do not move the valuation: eBay asks run 2–3× over
       what the same set sells for, and BrickOwl is a thin market. Where BrickLink has no figure,
       <a href="{{ source_url('brickowl', item.item_id, item.item_type) }}" target="_blank" rel="noopener">Brick Owl's</a>

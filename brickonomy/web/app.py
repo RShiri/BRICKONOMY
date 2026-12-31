@@ -32,7 +32,7 @@ from ..analytics import velocity as velocity_mod
 from ..analytics.listings import (all_offers, believable_offers,
                                   cheapest_stock, import_vat, landed_cost,
                                   shipping_usd)
-from ..analytics.valuation import blend, current_value, headline_detail
+from ..analytics.valuation import blend, current_value, value_breakdown
 from ..compat import LEGACY_DB_PATH
 from ..config import SUPPORTED_CURRENCIES, get_config
 from ..currency import CURRENCY_SYMBOLS, convert, money, rates_status
@@ -103,6 +103,8 @@ app = FastAPI(title="Brickonomy")
 app.mount("/static", StaticFiles(directory=BASE_DIR / "static"), name="static")
 templates = Jinja2Templates(directory=BASE_DIR / "templates")
 templates.env.filters["money"] = money
+# The month is as exact as the public copy of the database keeps a scan date.
+templates.env.globals["month"] = lambda ts: datetime.fromisoformat(ts).strftime("%b %Y")
 templates.env.globals["brick_unit"] = towers.brick_unit
 templates.env.globals["brick_stack"] = towers.brick_stack
 
@@ -946,11 +948,11 @@ def set_detail(request: Request, item_id: str, parts_q: str = ""):
 
         # Whose average the value is, so the page credits the right site.
         names = {"bricklink": "BrickLink", "brickowl": "Brick Owl"}
-        details = [headline_detail(conn, item_id, c) for c in ("new", "used")]
-        value_sources = sorted({d["source"] for d in details if d}) or ["bricklink"]
+        how = _how_valued(conn, item_id, ccy)
+        value_sources = sorted({d["source"] for d in how.values()}) or ["bricklink"]
         return templates.TemplateResponse(request, "set_detail.html", ctx(
             request, conn, auto_scan=_maybe_auto_scan(conn, item_id),
-            value_sources=value_sources,
+            value_sources=value_sources, how=how,
             value_name=" / ".join(names[s] for s in value_sources),
             item=row, values=values, retail=retail_disp,
             has_inventory=inventories.has(item_id),
@@ -969,6 +971,20 @@ def set_detail(request: Request, item_id: str, parts_q: str = ""):
         ))
     finally:
         conn.close()
+
+
+def _how_valued(conn, item_id, ccy):
+    """{condition: value_breakdown} with its prices in the display currency."""
+    out = {}
+    for condition in ("new", "used"):
+        d = value_breakdown(conn, item_id, condition)
+        if not d:
+            continue
+        d["value"] = disp(conn, d["value"], "ILS", ccy)
+        for part in filter(None, (d["sold"], d["asks"])):
+            part["price"] = disp(conn, part["price"], "ILS", ccy)
+        out[condition] = d
+    return out
 
 
 def _minifig_detail(request: Request, conn, row):
@@ -1010,8 +1026,8 @@ def _minifig_detail(request: Request, conn, row):
 
     return templates.TemplateResponse(request, "minifig_detail.html", ctx(
         request, conn, auto_scan=_maybe_auto_scan(conn, fig_id),
-        item=row, values=values, per_source=per_source_all,
-        has_inventory=inventories.has(fig_id),
+        how=_how_valued(conn, fig_id, ccy), item=row, values=values,
+        per_source=per_source_all, has_inventory=inventories.has(fig_id),
         growth_cagr=g_cagr, delta30=delta30, appears_in=appears_in,
         offers=offers, best_source=best_source,
         holding=_holding_view(conn, fig_id),

@@ -219,14 +219,14 @@ def refresh_item(conn, item_id, item_type=None, force=False, log=print,
         results[source_name] = "ok"
         log(f"  ✔ {source_name}: {n} listings ({res.currency})")
 
-    blended = None if inventory_only else store_blended(conn, item_id)
-    if blended:
-        log(f"  ≈ blended: " + ", ".join(f"{c} {v:,.0f}" for c, v in blended.items()))
-
     if "bricklink" in cfg.sources_enabled and not cfg.fixture_mode and not inventory_only:
         # Whole-item listings, which the price guide cannot distinguish from
         # listings for a piece of one. Figures need this as much as sets.
         _refresh_offers(conn, item_id, item_type, force=force, log=log)
+    # After the offers, which are part of the value.
+    blended = None if inventory_only else store_blended(conn, item_id)
+    if blended:
+        log(f"  ≈ blended: " + ", ".join(f"{c} {v:,.0f}" for c, v in blended.items()))
     if item_type == "S" and "bricklink" in cfg.sources_enabled and not cfg.fixture_mode:
         _refresh_parts(conn, item_id, force=force, log=log)
         _refresh_minifigs(conn, item_id, force=force, log=log)

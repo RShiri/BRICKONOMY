@@ -57,7 +57,7 @@
 {% if show_collection %}
 <div class="two-col">
   <div class="card">
-    <h3>Top gainers <span class="soft">— 30 days, BrickLink average</span></h3>
+    <h3>Top gainers <span class="soft">— 30 days, BrickLink value</span></h3>
     <div class="table-scroll">
     <table class="rowcards rowcards-notheme">
       <thead><tr><th>Set</th><th class="num">Value</th><th class="num">Δ 30d</th></tr></thead>
@@ -150,7 +150,7 @@
     {% if static_mode %}
     <h3>About these prices</h3>
     <div style="color:var(--ink-2)">
-      Values are BrickLink’s six-month sold average as of the last scan
+      Values are based on BrickLink’s six-month sales and current listings as of the last scan
       {% if last_scan %}(last scan {{ last_scan[:7] if static_mode else last_scan[:16].replace('T', ' ') }}){% endif %}.
       A set without a price still has its page, with its parts and minifigures.
     </div>
