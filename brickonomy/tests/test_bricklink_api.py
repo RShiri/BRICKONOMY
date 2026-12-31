@@ -79,6 +79,35 @@ def test_an_open_page_shows_sales_and_stores_none(client, calls, seeded_db):
     assert seeded_db.read_bytes() == before
 
 
+def test_the_live_value_combines_live_sales_with_the_last_listings(client, seeded_db):
+    from brickonomy import db as dbq
+    bl.save_keys(KEYS)
+    c = dbq.connect(db_path=str(seeded_db))
+    dbq.insert_snapshot(c, "75192", "bricklink", "new", "offers", "ILS",
+                        listing_count=2, raw=[{"price": 3000, "qty": 1}] * 2)
+    c.commit()
+    c.close()
+    got = client.get("/api/live/75192?condition=new").json()
+    assert got["values"]["new"] == {"value": pytest.approx(2468.14 * .7 + 900, abs=.01),
+                                    "listings": 2, "currency": "ILS"}
+    assert "used" not in got
+
+
+def test_no_live_sales_leaves_the_listings_alone(client, monkeypatch):
+    """The scanned sales are older than the answer that nothing sold."""
+    bl.save_keys(KEYS)
+    monkeypatch.setattr(bl.requests, "get", lambda *a, **k: Reply({"qty_avg_price": "0"}))
+    got = client.get("/api/live/75192?condition=new").json()
+    assert got["new"] is None and got["values"]["new"] is None
+
+
+def test_the_collection_page_offers_the_lookup_only_with_codes(client, calls):
+    assert "liveAll" not in client.get("/portfolio").text
+    bl.save_keys(KEYS)
+    assert 'id="liveAll"' in client.get("/portfolio").text
+    assert calls == [], "looked up before being asked to"
+
+
 def test_answers_are_forgotten_after_an_hour(calls, monkeypatch):
     clock = [1000.0]
     monkeypatch.setattr(bl.time, "monotonic", lambda: clock[0])
@@ -108,7 +137,7 @@ def test_the_published_site_has_none_of_it(client, calls, tmp_path):
     for f in out.rglob("*"):
         if f.suffix in (".html", ".json"):
             text = f.read_text(encoding="utf-8")
-            assert "liveBl" not in text and "2468.14" not in text, f
+            assert "liveBl" not in text and "liveAll" not in text and "2468.14" not in text, f
             assert not any(v in text for v in KEYS.values()), f
 
 
