@@ -28,7 +28,7 @@
       <div class="tw-col lead">
         <b class="tw-price">{{ v|money(ccy) }}</b>
         {{ m.tower([(kind, v)], unit) }}
-        <span class="tw-foot"><b>{{ label }}, average abroad</b></span>
+        <span class="tw-foot"><b>{{ label }}, value abroad</b></span>
       </div>
       {% endfor %}
     </div>
@@ -44,7 +44,7 @@
   <div class="facts">
     <span class="chip">{{ m.delta(delta30) }}&nbsp;in 30 days</span>
     {% if growth_cagr is not none %}<span class="chip">{{ m.delta(growth_cagr) }}&nbsp;a year</span>{% endif %}
-    {% if vn %}<span class="chip" title="80% of the BrickLink average">Good buy under {{ (vn * 0.8)|money(ccy) }}</span>{% endif %}
+    {% if vn %}<span class="chip" title="80% of the BrickLink value">Good buy under {{ (vn * 0.8)|money(ccy) }}</span>{% endif %}
     {{ m.confidence_chip(values.new.confidence) }}
   </div>
   <div class="facts sourcelinks">
@@ -76,8 +76,10 @@
   {% endif %}
 </div>
 
+{% include "_howvalued.html" %}
+
 <div class="card">
-  <h3>Price history <span class="soft">({{ ccy }}, BrickLink average · new)</span></h3>
+  <h3>Price history <span class="soft">({{ ccy }}, BrickLink value · new)</span></h3>
   <div class="legend">
     <span><span class="sw" style="background:var(--s1)"></span>Value (new)</span>
     <span><span class="sw" style="background:var(--s5)"></span>Used</span>

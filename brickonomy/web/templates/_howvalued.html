@@ -1,0 +1,27 @@
+{# How the value of this item was worked out: `how` is {condition: breakdown}. #}
+{% if how %}
+<div class="card" id="how">
+  <h3>How this value is calculated</h3>
+  <div class="table-scroll">
+  <table>
+    <tr><th>Condition</th><th class="num">Sold, 6 mo.</th><th class="num">Listed now</th><th class="num">Value</th></tr>
+    {% for condition, d in how.items() %}
+    <tr>
+      <td>{{ condition|capitalize }}</td>
+      <td class="num">{% if d.sold %}{{ d.sold.price|money(ccy) }}<br><span class="soft">{{ d.sold.count }} sold<br>to {{ month(d.sold.as_of) }}{% if d.asks %}<br>counts {{ "%.0f"|format((1 - d.ask_share) * 100) }}%{% endif %}</span>{% else %}—{% endif %}</td>
+      <td class="num">{% if d.asks %}{{ d.asks.price|money(ccy) }}<br><span class="soft">{{ d.asks.count }} listings<br>{{ month(d.asks.as_of) }}{% if d.sold %}<br>counts {{ "%.0f"|format(d.ask_share * 100) }}%{% endif %}</span>{% elif d.sold %}<span class="soft">under 2 full<br>listings</span>{% else %}—{% endif %}</td>
+      <td class="num"><b>{{ d.value|money(ccy) }}</b>{% if not d.sold and not d.asks %}<br><span class="soft">{{ d.basis }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  </div>
+  {% if how.values()|selectattr("source", "equalto", "bricklink")|list %}
+  <p class="soft" style="font-size:12px;margin-top:8px">
+    Both prices are from BrickLink, “Sold” being the average of six months of sales. They are before shipping and VAT. “Listed now” is the middle price of the
+    cheaper half of the listings for the complete item, because the dearer half often goes unsold.
+    Sales count for more: 70% with 10 or more sales, 60% with 3 to 9, and half with fewer.
+    One listing alone does not move the value.
+  </p>
+  {% endif %}
+</div>
+{% endif %}

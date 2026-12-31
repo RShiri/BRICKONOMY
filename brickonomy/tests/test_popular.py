@@ -94,8 +94,9 @@ def test_the_set_page_credits_the_site_the_value_came_from(conn):
     http = Http(id_lookup={"boids": ["1"]}, price_history=HISTORY)
     popular.scan(conn, api(http), {"72306": "PlayStation"}, log=lambda *_: None)
     html = TestClient(app).get("/sets/72306").text
-    assert "80% of the Brick Owl average" in html
-    assert "BrickLink average" not in html
+    assert "80% of the Brick Owl value" in html
+    assert "BrickLink value" not in html
+    assert "Both prices are from BrickLink" not in html
     assert 'href="https://www.brickowl.com' in html
 
 

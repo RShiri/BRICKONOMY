@@ -1,9 +1,11 @@
 """Valuation: the one official number per item, plus the source comparison.
 
-The headline value is BrickLink's own average — the mean of its last-6-months
-*sold* listings. Those are completed transactions, so they are what the set is
-actually worth. Everything downstream (portfolio totals, growth, forecasts,
-deals, minifig values) reads that one number through `current_value`.
+The headline value rests on BrickLink alone, from two things: the average of
+its last-6-months *sold* listings, and what sellers ask for the whole item now.
+Sales lead, because they are completed transactions; listings show where the
+price stands today and matter more when little has sold (see ASK_SHARES).
+Everything downstream (portfolio totals, growth, forecasts, deals, minifig
+values) reads that one number through `current_value`.
 
 The other sources are still scraped, still shown side by side on an item page,
 and still power the "cheapest right now" panel — they just do not move the
@@ -23,6 +25,7 @@ from datetime import datetime, timedelta
 
 from .. import db as dbq
 from ..currency import convert
+from .listings import going_rate
 
 CONFIDENCE_WEIGHT = {"HIGH": 3, "MEDIUM": 2, "LOW": 1}
 BLEND_CURRENCY = "ILS"          # blended snapshots are stored in this currency
@@ -30,15 +33,21 @@ MAX_SOURCE_AGE_DAYS = 14        # ignore sources with no recent scan
 
 SOURCES = ("bricklink", "ebay", "brickowl")
 
-# Where the official number comes from, and the order it degrades in when an
-# item has no sold history yet (a set released last month, a rare fig that has
-# never traded). Each step is labelled so the UI can say which one was used.
+# Where the official number comes from. Each case is labelled so the UI can say
+# which one was used.
 HEADLINE_SOURCE = "bricklink"
-HEADLINE_BASIS = (
-    ("sold", "price_avg", "BrickLink 6-month sold average"),
+SOLD_BASIS = "BrickLink 6-month sold average"
+MIXED_BASIS = "BrickLink 6-month sold average and current listings"
+ASKS_BASIS = "BrickLink current listings (no sold history)"
+SUMMARY_BASIS = (
     ("market", "market_price", "BrickLink market price (no sold history)"),
     ("stock", "price_avg", "BrickLink current asking average (never sold)"),
 )
+
+# (sales at least, share of the value current listings carry). Listings run
+# about 14% above sales over the owner's collection (December 2026), so they
+# never outweigh sales; they count for more as sales get fewer.
+ASK_SHARES = ((10, 0.30), (3, 0.40), (0, 0.50))
 
 # Written only by brickonomy.popular, from the Brick Owl API: the page scraper
 # sees asks and stores no 'sold' rows.
@@ -103,54 +112,93 @@ def blend(conn, item_id, condition, max_age_days=MAX_SOURCE_AGE_DAYS):
     return weighted_sum / weight_total, best_confidence, per_source
 
 
-def headline_value(conn, item_id, condition, max_age_days=MAX_SOURCE_AGE_DAYS):
-    """The official value: BrickLink's own average, in BLEND_CURRENCY.
+def ask_share(sales):
+    """How much of the value current listings carry beside `sales` sales."""
+    return next(share for at_least, share in ASK_SHARES if sales >= at_least)
 
-    Returns (value, confidence, basis_label, scraped_at); value is None when
-    no source has a usable figure. Walks HEADLINE_BASIS in order, so a
-    set with no sold history still gets a number and the UI can say so.
+
+def value_breakdown(conn, item_id, condition, as_of=None,
+                    max_age_days=MAX_SOURCE_AGE_DAYS):
+    """The official value in BLEND_CURRENCY and what it was made from.
+
+    {value, confidence, basis, as_of, source, sold, asks, ask_share}, or None
+    when no source has a usable figure. `sold` and `asks` are {price, count,
+    as_of} or None. `as_of` values the item as it stood then.
     """
-    cutoff = datetime.now() - timedelta(days=max_age_days)
+    now = datetime.fromisoformat(as_of) if as_of else datetime.now()
+    cutoff = now - timedelta(days=max_age_days)
 
-    for kind, column, label in HEADLINE_BASIS:
-        row = dbq.latest_snapshot(conn, item_id, HEADLINE_SOURCE, condition,
-                                  kind=kind)
+    def fresh(ts):
+        try:
+            return datetime.fromisoformat(ts) >= cutoff
+        except (TypeError, ValueError):
+            return True
+
+    def latest(source, kind):
+        return dbq.latest_snapshot(conn, item_id, source, condition,
+                                   kind=kind, as_of=as_of)
+
+    def result(value, confidence, basis, ts, source=HEADLINE_SOURCE,
+               sold=None, asks=None, share=0.0):
+        return {"value": round(value, 2), "confidence": confidence,
+                "basis": basis, "as_of": ts, "source": source,
+                "sold": sold, "asks": asks, "ask_share": share}
+
+    row = latest(HEADLINE_SOURCE, "sold")
+    sold = None
+    if row and row["price_avg"] and row["price_avg"] > 0:
+        price = convert(conn, row["price_avg"], row["currency"], BLEND_CURRENCY)
+        if price and price > 0:
+            sold = {"price": price, "as_of": row["scraped_at"],
+                    "count": row["total_qty"] or row["listing_count"] or 0}
+    asks = going_rate(conn, item_id, condition,
+                      value_ils=sold["price"] if sold else None, as_of=as_of)
+
+    if sold:
+        # Few sales are thin evidence, and a stale scrape is weaker than a
+        # fresh one. Listings do not raise it: asking is not selling.
+        count = sold["count"]
+        confidence = ("LOW" if not fresh(sold["as_of"]) or count < 3
+                      else "MEDIUM" if count < 10 else "HIGH")
+        if not asks:
+            return result(sold["price"], confidence, SOLD_BASIS, sold["as_of"],
+                          sold=sold)
+        share = ask_share(count)
+        return result(sold["price"] * (1 - share) + asks["price"] * share,
+                      confidence, MIXED_BASIS, sold["as_of"],
+                      sold=sold, asks=asks, share=share)
+    if asks:
+        return result(asks["price"], "LOW", ASKS_BASIS, asks["as_of"],
+                      asks=asks, share=1.0)
+
+    # Scans that kept no listing-by-listing detail.
+    for kind, column, label in SUMMARY_BASIS:
+        row = latest(HEADLINE_SOURCE, kind)
         if not row or not row[column] or row[column] <= 0:
             continue
-        if kind != "sold":
-            # Both fallbacks rest on current asks — the market price is
-            # derived from them when nothing has sold — so both need more
-            # than one. Count the asks themselves, not the derived row.
-            stock = dbq.latest_snapshot(conn, item_id, HEADLINE_SOURCE,
-                                        condition, kind="stock")
-            asks = (stock["listing_count"] or 0) if stock else 0
-            if asks < MIN_ASKS_FOR_FALLBACK:
-                continue    # one ask is not a price
+        stock = latest(HEADLINE_SOURCE, "stock")
+        if not stock or stock["raw_json"] or \
+                (stock["listing_count"] or 0) < MIN_ASKS_FOR_FALLBACK:
+            continue    # one ask is not a price
         value = convert(conn, row[column], row["currency"], BLEND_CURRENCY)
-        if not value or value <= 0:
-            continue
-        try:
-            fresh = datetime.fromisoformat(row["scraped_at"]) >= cutoff
-        except (TypeError, ValueError):
-            fresh = True
-        # A sold average over a handful of sales is thinner evidence than one
-        # over dozens, and a stale scrape is weaker than a fresh one.
-        count = row["total_qty"] or row["listing_count"] or 0
-        if not fresh:
-            confidence = "LOW"
-        elif kind == "sold":
-            confidence = "HIGH" if count >= 10 else "MEDIUM" if count >= 3 else "LOW"
-        else:
-            confidence = row["confidence"] or "LOW"
-        return round(value, 2), confidence, label, row["scraped_at"]
+        if value and value > 0:
+            confidence = (row["confidence"] or "LOW") if fresh(row["scraped_at"]) else "LOW"
+            return result(value, confidence, label, row["scraped_at"])
 
-    row = dbq.latest_snapshot(conn, item_id, "brickowl", condition, kind="sold")
+    row = latest("brickowl", "sold")
     if row and row["price_avg"] and row["price_avg"] > 0:
         value = convert(conn, row["price_avg"], row["currency"], BLEND_CURRENCY)
         if value and value > 0:
-            return round(value, 2), "LOW", BRICKOWL_BASIS, row["scraped_at"]
+            return result(value, "LOW", BRICKOWL_BASIS, row["scraped_at"],
+                          source="brickowl")
+    return None
 
-    return None, None, None, None
+
+def headline_value(conn, item_id, condition, max_age_days=MAX_SOURCE_AGE_DAYS):
+    """(value, confidence, basis_label, scraped_at), all None without a value."""
+    d = value_breakdown(conn, item_id, condition, max_age_days=max_age_days)
+    return ((d["value"], d["confidence"], d["basis"], d["as_of"]) if d
+            else (None, None, None, None))
 
 
 def store_blended(conn, item_id, current_only=False):
@@ -180,20 +228,10 @@ def current_value(conn, item_id, condition="new"):
     """The official value: latest stored headline row, else computed live.
 
     Kept to three return values because every caller on the site unpacks it
-    that way; `headline_detail` is the richer view for an item page.
+    that way; `value_breakdown` is the richer view for an item page.
     """
     row = dbq.latest_snapshot(conn, item_id, "blended", condition, kind="market")
     if row and row["market_price"]:
         return row["market_price"], row["confidence"], row["scraped_at"]
     value, confidence, _, ts = headline_value(conn, item_id, condition)
     return value, confidence, ts
-
-
-def headline_detail(conn, item_id, condition="new"):
-    """current_value plus the basis label, for the item page byline."""
-    value, confidence, basis, ts = headline_value(conn, item_id, condition)
-    if value:
-        return {"value": value, "confidence": confidence, "basis": basis,
-                "as_of": ts, "source": ("brickowl" if basis == BRICKOWL_BASIS
-                                        else HEADLINE_SOURCE)}
-    return None

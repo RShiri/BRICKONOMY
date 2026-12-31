@@ -9,13 +9,15 @@ repo and builds on its existing BrickLink scraper and `PriceAnalyzer`.
   all plain scraping.
 - **Real price history**: every scan appends snapshots to `brickonomy.db`
   instead of overwriting, so every set gets a price-over-time chart.
-- **One official value**: BrickLink's six-month *sold* average — completed
-  transactions, so it is what the set is actually worth. eBay and BrickOwl are
-  still scraped and shown side by side, and still power the "cheapest right
-  now" panel, but they do not move the valuation: eBay asks run 2–3× over what
-  the same set sells for and the gap does not close. A value not backed by
-  completed sales needs at least two sellers behind it — one ask is one
-  person's opinion, not a market.
+- **One official value**: BrickLink's six-month *sold* average together with
+  what its sellers ask now. Sales lead (70% with 10 or more, 60% with 3–9, half
+  with fewer); the listings' part is the median of the cheaper half of complete
+  listings, and it takes at least two. Every item page shows the calculation.
+  eBay and BrickOwl are still scraped and shown side by side, and still power
+  the "cheapest right now" panel, but they do not move the valuation: eBay asks
+  run 2–3× over what the same set sells for and the gap does not close. After a
+  change to this rule run `python -m brickonomy.rebase` once, so the price
+  history follows it too.
 - **Growth & forecast**: growth vs retail, annualized CAGR, and a 2y/5y trend
   forecast with retirement-phase adjustment (±20% band — a trend estimate,
   not financial advice).
@@ -24,7 +26,7 @@ repo and builds on its existing BrickLink scraper and `PriceAnalyzer`.
 - **Portfolio & wishlist**: seeded from your BrickEconomy CSV export; import
   more via CSV / BrickLink wanted-list XML / plain set lists; edit rows inline.
   Wanted items get their own list with live "best offer" pricing.
-- **Deals**: every live listing priced under the BrickLink sold average after fees,
+- **Deals**: every live listing priced under the official value after fees,
   rated (good / excellent / great invest) exactly like the analyzer's sniper.
 - **Themes**: per-theme totals, average growth per year and best performer.
 - **Instant search** in the header, over the whole catalog.
