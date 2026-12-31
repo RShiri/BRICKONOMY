@@ -126,10 +126,12 @@ def sold(item_id, item_type, condition, currency, keys):
     no = item_id if kind == "MINIFIG" or "-" in item_id else f"{item_id}-1"
     slot = (kind, no, condition, currency)
     now = time.monotonic()
-    for old in [k for k, (at, _) in _memory.items() if now - at > KEEP_SECONDS]:
-        del _memory[old]
-    if slot in _memory:
-        return _memory[slot][1]
+    # Requests run side by side, so another one may be tidying up as well.
+    for old in [k for k, (at, _) in list(_memory.items()) if now - at > KEEP_SECONDS]:
+        _memory.pop(old, None)
+    known = _memory.get(slot)
+    if known:
+        return known[1]
     data = _get(f"/items/{kind}/{quote(no, safe='')}/price",
                 {"guide_type": "sold", "new_or_used": "N" if condition == "new" else "U",
                  "currency_code": currency}, keys)

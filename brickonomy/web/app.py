@@ -12,6 +12,7 @@ import xml.etree.ElementTree as ET
 from urllib.parse import quote, quote_plus
 from datetime import datetime
 from pathlib import Path
+from typing import Literal, Optional
 
 from fastapi import FastAPI, Form, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse, Response
@@ -1346,8 +1347,11 @@ def offers_api(request: Request, item_id: str):
 
 
 @app.get("/api/live/{item_id}")
-def live_api(request: Request, item_id: str):
-    """BrickLink's sold averages for one item, straight from its API.
+def live_api(request: Request, item_id: str,
+             condition: Optional[Literal["new", "used"]] = None):
+    """BrickLink's sold averages for one item, straight from its API, and
+    `values`: what the item is worth by those sales and the last listings seen.
+    One condition only, when asked for one.
 
     On the owner's computer only. Nothing here is written down, and the export
     neither calls this route nor would get an answer from it.
@@ -1360,17 +1364,24 @@ def live_api(request: Request, item_id: str):
     conn = get_conn()
     try:
         row = dbq.get_item(conn, normalize_item_id(item_id))
-    finally:
-        conn.close()
-    if not row or row["item_id"].startswith("fig-"):
-        return JSONResponse({"error": "BrickLink does not list this item"},
-                            status_code=404, headers=headers)
-    try:
-        return JSONResponse({c: bricklink_api.sold(row["item_id"], row["item_type"], c,
-                                                   display_ccy(request), keys)
-                             for c in ("new", "used")}, headers=headers)
+        if not row or row["item_id"].startswith("fig-"):
+            return JSONResponse({"error": "BrickLink does not list this item"},
+                                status_code=404, headers=headers)
+        ccy = display_ccy(request)
+        out = {"values": {}}
+        for c in [condition] if condition else ["new", "used"]:
+            s = out[c] = bricklink_api.sold(row["item_id"], row["item_type"], c, ccy, keys)
+            d = value_breakdown(conn, row["item_id"], c, sold=s and {
+                "price": disp(conn, s["average"], s["currency"], "ILS"),
+                "count": s["units"], "as_of": s["at"]})
+            out["values"][c] = d and {
+                "value": round(disp(conn, d["value"], "ILS", ccy), 2),
+                "listings": d["asks"]["count"] if d["asks"] else 0, "currency": ccy}
+        return JSONResponse(out, headers=headers)
     except bricklink_api.ApiError as exc:
         return JSONResponse({"error": str(exc)}, status_code=502, headers=headers)
+    finally:
+        conn.close()
 
 
 @app.get("/api/sets/{item_id}/history")

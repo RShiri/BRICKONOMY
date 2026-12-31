@@ -4,7 +4,7 @@
 <div class="shopprice" id="liveBl" data-item="{{ item.item_id }}">
   <h3>Sold on BrickLink, last six months</h3>
   <div role="status"><p class="soft">Asking BrickLink…</p></div>
-  <p class="soft" style="font-size:12px">Average of completed sales, before shipping and VAT. Looked up when you open the page and not saved, so this figure is not part of the value or the graph. {{ bricklink_notice }}</p>
+  <p class="soft" style="font-size:12px">Before shipping and VAT. “Worth now” combines these sales with the last listings scanned. It is worked out when you open the page and not saved, so the value and graph elsewhere on the page can differ. {{ bricklink_notice }}</p>
 </div>
 <script src="{{ u('/static/livebl.js') }}?v={{ asset_v }}" defer></script>
 {% endif %}

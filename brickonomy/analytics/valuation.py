@@ -117,13 +117,17 @@ def ask_share(sales):
     return next(share for at_least, share in ASK_SHARES if sales >= at_least)
 
 
+FROM_SCANS = object()
+
+
 def value_breakdown(conn, item_id, condition, as_of=None,
-                    max_age_days=MAX_SOURCE_AGE_DAYS):
+                    max_age_days=MAX_SOURCE_AGE_DAYS, sold=FROM_SCANS):
     """The official value in BLEND_CURRENCY and what it was made from.
 
     {value, confidence, basis, as_of, source, sold, asks, ask_share}, or None
     when no source has a usable figure. `sold` and `asks` are {price, count,
-    as_of} or None. `as_of` values the item as it stood then.
+    as_of} or None. `as_of` values the item as it stood then. Pass `sold`, or
+    None for no sales, to use sales looked up elsewhere instead of scanned ones.
     """
     now = datetime.fromisoformat(as_of) if as_of else datetime.now()
     cutoff = now - timedelta(days=max_age_days)
@@ -144,8 +148,9 @@ def value_breakdown(conn, item_id, condition, as_of=None,
                 "basis": basis, "as_of": ts, "source": source,
                 "sold": sold, "asks": asks, "ask_share": share}
 
-    row = latest(HEADLINE_SOURCE, "sold")
-    sold = None
+    row = None
+    if sold is FROM_SCANS:
+        row, sold = latest(HEADLINE_SOURCE, "sold"), None
     if row and row["price_avg"] and row["price_avg"] > 0:
         price = convert(conn, row["price_avg"], row["currency"], BLEND_CURRENCY)
         if price and price > 0:

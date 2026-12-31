@@ -67,6 +67,17 @@
   {{ sum_tile('Loose minifigures', figs_sum, 'figures') }}
 </div>
 
+{% if not static_mode and bricklink_live and entries %}
+<div class="shopprice" id="liveAll" data-ccy="{{ ccy }}">
+  <h3>Value by today's BrickLink sales</h3>
+  <div role="status"></div>
+  <button class="btn-ghost" type="button">Look up all {{ entries|length }} items</button>
+  <p class="soft" style="font-size:12px">Takes a minute or two. Nothing is saved, so the totals above stay as they are. {{ bricklink_notice }}</p>
+  <script type="application/json">[{% for e in entries %}{{ {"id": e.item_id, "qty": e.qty, "condition": "used" if e.condition == "used" else "new", "value": e.value}|tojson }}{{ "," if not loop.last }}{% endfor %}]</script>
+</div>
+<script src="{{ u('/static/livebl.js') }}?v={{ asset_v }}" defer></script>
+{% endif %}
+
 {% if not static_mode %}
 <div class="card addcard">
   <h3>Add to my collection</h3>
