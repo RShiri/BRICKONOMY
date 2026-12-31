@@ -37,7 +37,7 @@ addEventListener("error", (e) => {
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..900&display=swap">
-<link rel="stylesheet" href="../static/style.css?v=1798657394">
+<link rel="stylesheet" href="../static/style.css?v=1798676752">
 <link rel="manifest" href="../static/manifest.webmanifest">
 <meta name="theme-color" content="#ffcf00" id="themeColor">
 
@@ -121,10 +121,32 @@ addEventListener("error", (e) => {
            onerror="this.parentElement.innerHTML='No photo of 11214'">
     </figure>
     
-    <div class="towers answer empty"><p>Nobody has priced this one yet, so there is nothing to stack.</p></div>
+    
+    
+    <div class="towers answer" style="--plates:37.475">
+      <div class="tw-col lead">
+        <b class="tw-price">₪187</b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-ship"></i><span class="tw-seg k-ship"><span class="tw-note">shipping ₪75.30</span><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span><span class="tw-seg k-price"><span class="tw-note">price ₪112</span><i class="b1"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>New, from abroad</b></span>
+      </div>
+      
+      
+      <div class="tw-col">
+        <b class="tw-price">₪112 <span>to ₪187</span></b>
+        <span class="tw" aria-hidden="true"><i class="tw-studs k-est"></i><span class="tw-seg k-est"><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span><span class="tw-seg k-price"><i class="b1"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i><i class="b3"></i></span></span>
+        <span class="tw-foot"><b>New, in Israel</b></span>
+      </div>
+      
+      
+      
+      
+    </div>
     
   </div>
 </div>
+
+<p class="brickkey">One brick is ₪15, one flat plate is ₪5.
+  See-through bricks are the part we can only estimate: from what it sells for abroad, up to the cost of importing one. <b>Few sales stand behind the new price, so take it as a guess.</b></p>
 
 
 <div class="shopprice" data-shop-id="11214" data-shop-link="https://fliplop.co.il/products/11214"></div>
@@ -139,7 +161,7 @@ addEventListener("error", (e) => {
       <span class="chip">2 minifigures</span>
       
       
-      
+      <span class="chip">₪0.82 a piece</span>
       
       <span class="chip" title="This set's minifigs have never been priced. Rescan to fetch them.">figures not priced yet</span>
       
@@ -303,8 +325,8 @@ addEventListener("error", (e) => {
 
 <div class="tiles">
   <div class="tile">
-    <div class="label-row"><div class="label">Average abroad, new</div><span class="tile-dot up"></span></div>
-    <div class="value" style="">—</div>
+    <div class="label-row"><div class="label">Value abroad, new</div><span class="tile-dot up"></span></div>
+    <div class="value" style="opacity:.55">₪112</div>
     <div class="delta">
       
       
@@ -312,22 +334,50 @@ addEventListener("error", (e) => {
     <div style="margin-top:6px"><span class="chip" style="color:var(--muted)" title="No sold data scraped yet — which is not the same as “does not sell”.">Sales unknown</span></div>
   </div>
   <div class="tile">
-    <div class="label-row"><div class="label">Average abroad, used</div><span class="tile-dot"></span></div>
+    <div class="label-row"><div class="label">Value abroad, used</div><span class="tile-dot"></span></div>
     <div class="value" style="">—</div>
     <div class="delta"><span class="chip" style="color:var(--muted)">—</span></div>
     <div style="margin-top:6px"><span class="chip" style="color:var(--muted)" title="No sold data scraped yet — which is not the same as “does not sell”.">Sales unknown</span></div>
   </div>
   <div class="tile">
-    <div class="label-row"><div class="label">Forecast  <span title="Trend estimate, not a guarantee">ⓘ</span></div><span class="tile-dot info"></span></div>
-    <div class="value">—</div>
-    <div class="delta">needs price history</div>
+    <div class="label-row"><div class="label">Forecast 2028 <span title="Trend estimate, not a guarantee">ⓘ</span></div><span class="tile-dot info"></span></div>
+    <div class="value">₪118</div>
+    <div class="delta">trend estimate · ±20% band</div>
   </div>
   <div class="tile">
     <div class="label-row"><div class="label">Buy target</div><span class="tile-dot up"></span></div>
-    <div class="value">—</div>
-    <div class="delta">80% of the BrickLink average</div>
+    <div class="value">₪89.66</div>
+    <div class="delta">80% of the BrickLink value</div>
   </div>
 </div>
+
+
+
+<div class="card" id="how">
+  <h3>How this value is calculated</h3>
+  <div class="table-scroll">
+  <table>
+    <tr><th>Condition</th><th class="num">Sold, 6 mo.</th><th class="num">Listed now</th><th class="num">Value</th></tr>
+    
+    <tr>
+      <td>New</td>
+      <td class="num">—</td>
+      <td class="num">₪112<br><span class="soft">2 listings<br>Sep 2026</span></td>
+      <td class="num"><b>₪112</b></td>
+    </tr>
+    
+  </table>
+  </div>
+  
+  <p class="soft" style="font-size:12px;margin-top:8px">
+    Both prices are from BrickLink, “Sold” being the average of six months of sales. They are before shipping and VAT. “Listed now” is the middle price of the
+    cheaper half of the listings for the complete item, because the dearer half often goes unsold.
+    Sales count for more: 70% with 10 or more sales, 60% with 3 to 9, and half with fewer.
+    One listing alone does not move the value.
+  </p>
+  
+</div>
+
 
 <div class="lifecycle">
     
@@ -353,7 +403,7 @@ addEventListener("error", (e) => {
 </div>
 
 <div class="card">
-  <h3>Price history &amp; forecast <span class="soft">(ILS, BrickLink average · new/sealed)</span>
+  <h3>Price history &amp; forecast <span class="soft">(ILS, BrickLink value · new/sealed)</span>
     <span class="rangebtns" role="group" aria-label="Chart range">
       
       <button class="rangebtn" data-range="365">1Y</button>
@@ -378,6 +428,34 @@ addEventListener("error", (e) => {
 </div>
 
 
+<div class="two-col">
+  
+  
+  <div class="card">
+    <h3>Price per piece</h3>
+    <div class="tiles" style="grid-template-columns:1fr 1fr">
+      <div class="tile" style="background:transparent;border:0;padding:0">
+        <div class="label">This set</div>
+        <div class="value" style="font-size:22px">₪0.82</div>
+        <div class="delta">137 parts</div>
+      </div>
+      
+      <div class="tile" style="background:transparent;border:0;padding:0">
+        <div class="label">Gabby&#39;s Dollhouse average</div>
+        <div class="value" style="font-size:22px">₪0.53</div>
+        <div class="delta down">
+          53% vs theme
+        </div>
+      </div>
+      
+    </div>
+    <div style="color:var(--muted);font-size:12px;margin-top:8px">
+      Lower is better for part-out; higher usually means minifig- or licence-driven value.
+    </div>
+  </div>
+  
+</div>
+
 
 
 <div class="card">
@@ -397,22 +475,14 @@ addEventListener("error", (e) => {
     
       
       
-      <div class="offer">
-        
+      <div class="best">
+        <span class="tag">Best deal</span>
         <div><span class="dot" style="background:var(--s3)"></span> <b><a href="https://www.ebay.com/sch/i.html?_nkw=lego+11214&amp;LH_BIN=1" target="_blank" rel="noopener" title="Open this item on the marketplace">eBay ↗</a></b></div>
-        <div class="price">₪85.90</div>
-        <div class="meta">₪10.60 asked + shipping and any VAT<br>$3.52 native<br>“11214 LEGO® Technic Axle Pin 3L with Friction Ridges, 20 Pieces, Red, New Opens in a new window or tab”</div>
+        <div class="price">₪128</div>
+        <div class="meta">₪52.92 asked + shipping and any VAT<br>$17.57 native<br>“Lego 11214 - 50x Connector Axis / Technic Axle 1L with Pin 2L - Red Red - NEW Opens in a new window or tab”</div>
       </div>
       
     
-      
-      
-      <div class="best">
-        <span class="tag">Best deal</span>
-        <div><span class="dot" style="background:var(--s4)"></span> <b><a href="https://www.brickowl.com/search/catalog?query=11214" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickOwl ↗</a></b></div>
-        <div class="price">₪75.33</div>
-        <div class="meta">₪0.03 asked + shipping and any VAT<br>₪0.03 native<br>“New Red Axle Pin 3 with Friction 7 ILS 0.031 ILS 51.22 LS BRICKS LLC (915) Shipping ILS 51.19”</div>
-      </div>
       
     
   </div>
@@ -422,6 +492,57 @@ addEventListener("error", (e) => {
 
 
 
+
+<div class="card" id="importCard"
+     data-vat="18.0"
+     data-vat-free-usd="75.0"
+     data-ship-usd="25.0"
+     data-ship-rate="3.0118"
+     data-ccy="ILS">
+  <h3>Cost to import <span class="soft">— buying abroad and shipping to Israel</span></h3>
+  <div class="table-scroll">
+  <table>
+    <thead>
+      <tr><th>Condition</th><th class="num">BrickLink value</th>
+          <th class="num">VAT 18%</th>
+          <th class="num">Shipping</th><th class="num">Landed cost</th>
+          <th class="num" title="An estimate, not recorded local sales: from what it sells for abroad to what importing one at that price costs.">Est. value in Israel</th></tr>
+    </thead>
+    <tbody>
+      
+      
+      
+      <tr data-cond="new" data-base="112.08">
+        <td>New / sealed</td>
+        <td class="num">₪112</td>
+        <td class="num">₪0.00</td>
+        <td class="num import-ship">₪75.30</td>
+        <td class="num import-total"><b>₪187</b></td>
+        <td class="num">₪112–<span class="import-top">₪187</span></td>
+      </tr>
+      
+      
+      
+      
+      
+    </tbody>
+  </table>
+  </div>
+  <div class="searchrow" style="margin-top:12px">
+    <label class="chip" style="gap:8px">Shipping&nbsp;$
+      <input class="inp" type="number" id="importShip" min="0" step="1"
+             value="25"
+             style="border:0;background:transparent;padding:0;width:64px"
+             aria-label="Shipping cost in US dollars">
+    </label>
+    <span class="soft" style="font-size:12px">Courier rates vary by weight and service — set your own and the table follows.</span>
+  </div>
+  <div style="color:var(--muted);font-size:12px;margin-top:8px">
+    VAT is applied to the item price only, as specified. Israeli customs actually levies it on
+    item + shipping + insurance, so a real bill runs slightly higher. Goods worth up to
+    $75 are counted as VAT-exempt, and above $500 duty may apply on top. Treat this as a floor.
+  </div>
+</div>
 
 
 <div>
@@ -436,7 +557,7 @@ addEventListener("error", (e) => {
       <tr>
         <td style="white-space:nowrap"><span class="dot" style="background:var(--s2)"></span>
             <a href="https://www.bricklink.com/v2/catalog/catalogitem.page?S=11214-1#T=P" target="_blank" rel="noopener" title="Open this item on the marketplace">BrickLink ↗</a>
-            <span class="chip" style="color:var(--ok)" title="The official value is this site's 6-month sold average">value</span>
+            <span class="chip" style="color:var(--ok)" title="The value comes from this site's prices">value</span>
             </td>
         <td class="num">₪158</td>
         <td class="num">—</td>
@@ -478,8 +599,8 @@ addEventListener("error", (e) => {
     </table>
     </div>
     <div style="color:var(--muted);font-size:12px;margin-top:8px">
-      The headline value is <b>BrickLink's 6-month sold average</b> — completed sales, so it is
-      what the set is actually worth. eBay and BrickOwl are still scraped and still power the
+      The value combines <b>BrickLink's completed sales and its current listings</b>;
+      <a href="#how">see the calculation</a>. eBay and BrickOwl are still scraped and still power the
       "cheapest right now" panel, but they do not move the valuation: eBay asks run 2–3× over
       what the same set sells for, and BrickOwl is a thin market. Where BrickLink has no figure,
       <a href="https://www.brickowl.com/search/catalog?query=11214" target="_blank" rel="noopener">Brick Owl's</a>
@@ -509,7 +630,7 @@ addEventListener("error", (e) => {
     <a class="relcard" href="../sets/11212.html">
       <img src="https://img.bricklink.com/ItemImage/SN/0/11212-1.png" alt="" loading="lazy" onerror="this.style.visibility='hidden'">
       <div class="relname"><b>11212</b> Kitty Fairy&#39;s Garden House</div>
-      <div class="relmeta">2026 · ₪42.59
+      <div class="relmeta">2026 · ₪39.72
         </div>
     </a>
     
@@ -552,9 +673,9 @@ addEventListener("error", (e) => {
   Set photos are © the LEGO Group. Values are estimates, not offers.
   
 </footer>
-<script src="../static/towers.js?v=1798657394"></script>
-<script src="../static/inventory.js?v=1798657394" defer></script>
-<script src="../static/shop.js?v=1798657394" defer></script>
-<script src="../static/app.js?v=1798657394"></script>
+<script src="../static/towers.js?v=1798676752"></script>
+<script src="../static/inventory.js?v=1798676752" defer></script>
+<script src="../static/shop.js?v=1798676752" defer></script>
+<script src="../static/app.js?v=1798676752"></script>
 </body>
 </html>
